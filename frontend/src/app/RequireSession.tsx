@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { hasDemoAccess, isLocalDemoSession } from '@/lib/auth';
-import { supabase, supabaseConfigured } from '@/lib/supabase';
+import { getSupabase, supabaseConfigured } from '@/lib/supabase';
 
 type SessionCheck = 'checking' | 'signed-in' | 'signed-out';
 
@@ -20,21 +20,41 @@ type SessionCheck = 'checking' | 'signed-in' | 'signed-out';
  */
 export function RequireSession() {
   const location = useLocation();
-  const open = !supabaseConfigured || !supabase || isLocalDemoSession() || hasDemoAccess();
+  // `supabaseConfigured` is false exactly when getSupabase() resolves to null,
+  // so this stays a synchronous decision and never waits on the SDK chunk.
+  const open = !supabaseConfigured || isLocalDemoSession() || hasDemoAccess();
   const [check, setCheck] = useState<SessionCheck>(open ? 'signed-in' : 'checking');
 
   useEffect(() => {
-    if (open || !supabase) return undefined;
+    if (open) return undefined;
     let cancelled = false;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) setCheck(data.session ? 'signed-in' : 'signed-out');
-    });
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!cancelled) setCheck(session ? 'signed-in' : 'signed-out');
-    });
+    let unsubscribe: (() => void) | undefined;
+    // Creating the client here also lets detectSessionInUrl consume an auth
+    // redirect that lands on a protected route.
+    getSupabase()
+      .then((supabase) => {
+        if (cancelled) return;
+        // Fail closed: with no client there is no session to confirm.
+        if (!supabase) {
+          setCheck('signed-out');
+          return;
+        }
+        const sessionRead = supabase.auth.getSession().then(({ data }) => {
+          if (!cancelled) setCheck(data.session ? 'signed-in' : 'signed-out');
+        });
+        const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (!cancelled) setCheck(session ? 'signed-in' : 'signed-out');
+        });
+        unsubscribe = () => subscription.subscription.unsubscribe();
+        return sessionRead;
+      })
+      .catch(() => {
+        // The SDK failed to load or the session read failed: treat as signed out.
+        if (!cancelled) setCheck('signed-out');
+      });
     return () => {
       cancelled = true;
-      subscription.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [open]);
 

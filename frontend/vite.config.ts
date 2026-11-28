@@ -69,9 +69,11 @@ export default defineConfig({
             return 'react-vendor';
           if (!id.includes('node_modules')) return undefined;
           // Exact node_modules/<name>/ boundaries: react-router, react-redux and
-          // react-reconciler must not match here.
+          // react-reconciler must not match here. tslib is shared by @supabase
+          // and eager UI deps; left unpinned it lands in the supabase chunk and
+          // the entry imports that chunk statically.
           if (
-            /node_modules\/(react|react-dom|scheduler|use-sync-external-store|@babel\/runtime|clsx|tailwind-merge|react-is)\//.test(
+            /node_modules\/(react|react-dom|scheduler|use-sync-external-store|@babel\/runtime|clsx|tailwind-merge|react-is|tslib)\//.test(
               id,
             )
           )

@@ -1,5 +1,5 @@
 import { api } from './api';
-import { supabase, supabaseConfigured } from './supabase';
+import { getSupabase, supabaseConfigured } from './supabase';
 
 const LOCAL_DEMO_TOKEN_KEY = 'rehabloop-local-demo-token';
 
@@ -39,6 +39,7 @@ export function hasDemoAccess(): boolean {
 
 /** Real Supabase Auth only. Demo access is a separate, clearly labelled path. */
 export async function signInWithPassword(email: string, password: string) {
+  const supabase = await getSupabase();
   if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(error.message);
@@ -46,6 +47,7 @@ export async function signInWithPassword(email: string, password: string) {
 }
 
 export async function signUpWithPassword(email: string, password: string) {
+  const supabase = await getSupabase();
   if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
   const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw new Error(error.message);
@@ -57,6 +59,7 @@ export async function signOut() {
   // the tab looking signed in.
   clearLocalDemoToken();
   if (typeof window !== 'undefined') window.sessionStorage.removeItem(DEMO_ACCESS_KEY);
+  const supabase = await getSupabase();
   if (supabase) await supabase.auth.signOut();
 }
 

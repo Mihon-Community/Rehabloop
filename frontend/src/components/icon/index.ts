@@ -114,7 +114,10 @@ export const Box = /*#__PURE__*/ wrap('Box', LucideBox);
 export const CalendarCheck2 = /*#__PURE__*/ wrap('CalendarCheck2', LucideCalendarCheck2);
 export const CalendarClock = /*#__PURE__*/ wrap('CalendarClock', LucideCalendarClock);
 export const Camera = /*#__PURE__*/ wrap('Camera', LucideCamera);
-export const ChartNoAxesCombined = /*#__PURE__*/ wrap('ChartNoAxesCombined', LucideChartNoAxesCombined);
+export const ChartNoAxesCombined = /*#__PURE__*/ wrap(
+  'ChartNoAxesCombined',
+  LucideChartNoAxesCombined,
+);
 export const Check = /*#__PURE__*/ wrap('Check', LucideCheck);
 export const CheckCircle2 = /*#__PURE__*/ wrap('CheckCircle2', LucideCheckCircle2);
 export const ChevronDown = /*#__PURE__*/ wrap('ChevronDown', LucideChevronDown);
