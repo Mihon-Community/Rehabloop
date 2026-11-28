@@ -8,7 +8,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { TrendChart } from '../../components/TrendChart';
-import { demoPatients, demoProtocols, loadProgress } from '../../lib/data';
+import { ApiError } from '../../lib/api';
+import {
+  demoPatients,
+  demoProtocols,
+  isUuid,
+  loadProgress,
+  saveProtocolVersion,
+} from '../../lib/data';
+import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import type { DemoProtocol } from '../../types';
 import {
@@ -30,10 +38,50 @@ export function ClinicianDashboardScreen() {
   const [revoked, setRevoked] = useState(false);
   const [draft, setDraft] = useState<DemoProtocol>(demoProtocols[0]);
   const [confirmed, setConfirmed] = useState(false);
-  const [savedVersion, setSavedVersion] = useState<number | null>(null);
+  /* What the last save attempt actually did. 'local' is the fixture path: the
+     backend only accepts real UUIDs, so nothing was sent and nothing was saved. */
+  const [saveOutcome, setSaveOutcome] = useState<
+    | { kind: 'local'; version: number }
+    | { kind: 'saved'; version: number; persisted: boolean }
+    | { kind: 'error'; message: string }
+    | null
+  >(null);
+  const [saving, setSaving] = useState(false);
   const progress = useAsync(() => loadProgress(patientId), [patientId]);
   const patient = demoPatients.find((p) => p.id === patientId) ?? demoPatients[0];
   const flaggedSessions = progress.data?.filter((s) => s.quality_flags.length > 0).length ?? 0;
+
+  async function saveDraft() {
+    setSaving(true);
+    setSaveOutcome(null);
+    try {
+      if (!isUuid(patientId)) {
+        // Fixture patient: never sent to the backend, so never described as saved.
+        setDraft({ ...draft, version: draft.version + 1 });
+        setSaveOutcome({ kind: 'local', version: draft.version + 1 });
+        return;
+      }
+      const result = await saveProtocolVersion({ patientId, draft });
+      setDraft(result.protocol);
+      setSaveOutcome({
+        kind: 'saved',
+        version: result.protocol.version,
+        persisted: result.persisted,
+      });
+    } catch (error) {
+      // The server's own validation and ownership messages, not a generic one.
+      setSaveOutcome({
+        kind: 'error',
+        message:
+          error instanceof ApiError
+            ? (error.body.detail ?? `The protocol could not be saved (${error.status}).`)
+            : 'The protocol could not be saved.',
+      });
+    } finally {
+      setConfirmed(false);
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="screen-stack">
@@ -165,6 +213,7 @@ export function ClinicianDashboardScreen() {
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge variant="record">{p.id}</Badge>
                     <span className="meta">{p.protocol_name}</span>
+                    <Link to={`/follow-up/${p.id}`}>Follow-up record</Link>
                   </span>
                 </li>
               ))}
@@ -220,6 +269,38 @@ export function ClinicianDashboardScreen() {
                   value={draft.target_angle_max_deg ?? ''}
                   onChange={(event) =>
                     setDraft({ ...draft, target_angle_max_deg: Number(event.target.value) })
+                  }
+                />
+              </label>
+              <label>
+                Rest range minimum (° projected estimate)
+                <Input
+                  type="number"
+                  min="0"
+                  max="180"
+                  value={draft.rest_angle_min_deg ?? ''}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      rest_angle_min_deg:
+                        event.target.value === '' ? undefined : Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Rest range maximum (° projected estimate)
+                <Input
+                  type="number"
+                  min="0"
+                  max="180"
+                  value={draft.rest_angle_max_deg ?? ''}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      rest_angle_max_deg:
+                        event.target.value === '' ? undefined : Number(event.target.value),
+                    })
                   }
                 />
               </label>
@@ -287,30 +368,54 @@ export function ClinicianDashboardScreen() {
                 type="button"
                 variant="confirm"
                 size="lg"
-                disabled={!confirmed}
-                onClick={() => {
-                  setDraft({ ...draft, version: draft.version + 1 });
-                  setSavedVersion(draft.version + 1);
-                  setConfirmed(false);
-                }}
+                disabled={!confirmed || saving}
+                onClick={() => void saveDraft()}
               >
                 <ClipboardCheck aria-hidden="true" />
-                Save as new version
+                {saving ? 'Saving…' : 'Save as new version'}
               </Button>
             </div>
-            {savedVersion ? (
-              <Card triage="stable" className="mt-4">
+            {saveOutcome?.kind === 'local' ? (
+              <Card triage="caution" className="mt-4" role="status">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <span className="icon-chip" aria-hidden="true">
                     <GitBranch className="size-4" />
                   </span>
-                  <StatusPill tone="good">Version {savedVersion} saved</StatusPill>
+                  <StatusPill tone="warn">Version {saveOutcome.version} — not saved</StatusPill>
                   <p className="meta min-w-0 flex-1">
-                    Recorded as an explicit clinician action. No automatic change to the patient’s
-                    care plan.
+                    Simulated record: this demo patient is not a real account, so nothing was sent
+                    to the backend and the change is lost on reload.
                   </p>
                 </div>
               </Card>
+            ) : null}
+            {saveOutcome?.kind === 'saved' ? (
+              <Card
+                triage={saveOutcome.persisted ? 'stable' : 'caution'}
+                className="mt-4"
+                role="status"
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="icon-chip" aria-hidden="true">
+                    <GitBranch className="size-4" />
+                  </span>
+                  <StatusPill tone={saveOutcome.persisted ? 'good' : 'warn'}>
+                    {saveOutcome.persisted
+                      ? `Version ${saveOutcome.version} saved`
+                      : `Version ${saveOutcome.version} created — not saved`}
+                  </StatusPill>
+                  <p className="meta min-w-0 flex-1">
+                    {saveOutcome.persisted
+                      ? 'Recorded as an explicit clinician action. No automatic change to the patient’s care plan.'
+                      : 'The server is using temporary memory, so this version may be lost when it restarts.'}
+                  </p>
+                </div>
+              </Card>
+            ) : null}
+            {saveOutcome?.kind === 'error' ? (
+              <StateMessage kind="error" title="Protocol was not saved">
+                {saveOutcome.message}
+              </StateMessage>
             ) : null}
           </Card>
 
@@ -392,7 +497,7 @@ export function ClinicianDashboardScreen() {
                     {progress.data.map((session) => (
                       <tr key={session.id}>
                         <th scope="row" className="whitespace-nowrap">
-                          {session.started_at.slice(0, 10)}
+                          {formatSessionDate(session.started_at)}
                         </th>
                         <td>
                           <Badge variant="record">{session.id}</Badge>

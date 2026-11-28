@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import type { Role } from '@/types';
 import {
   destinationAfterSignIn,
+  markDemoAccess,
   signInWithPassword,
   signUpWithPassword,
   supabaseConfigured,
@@ -131,6 +132,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   function continueWithDemo() {
+    markDemoAccess();
     setCameraMode('review');
     navigate(role === 'clinician' ? '/clinician' : '/home');
   }

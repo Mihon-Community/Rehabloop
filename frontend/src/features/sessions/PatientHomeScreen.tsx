@@ -8,6 +8,7 @@ import { StatusPill } from '../../components/StatusPill';
 import { StepCards } from '../../components/StepCards';
 import { TrendChart } from '../../components/TrendChart';
 import { loadProtocols, loadSessions } from '../../lib/data';
+import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import type { DemoProtocol } from '../../types';
 import {
@@ -84,8 +85,7 @@ export function PatientHomeScreen() {
             <div>
               <dt className="vitals-label">Target range</dt>
               <dd className="vitals-value">
-                {next.target_angle_min_deg !== undefined &&
-                next.target_angle_max_deg !== undefined
+                {next.target_angle_min_deg !== undefined && next.target_angle_max_deg !== undefined
                   ? `${next.target_angle_min_deg}–${next.target_angle_max_deg}°`
                   : 'Not configured'}
               </dd>
@@ -302,7 +302,7 @@ export function PatientHomeScreen() {
             {recent.slice(0, 3).map((session) => (
               <MetricCard
                 key={session.id}
-                label={session.started_at.slice(0, 10)}
+                label={formatSessionDate(session.started_at)}
                 value={session.completed_reps ?? '—'}
                 unit={session.completed_reps !== undefined ? 'reps' : undefined}
                 hint={`${session.status} · ${session.usable_frame_pct ?? '?'}% usable frames`}
@@ -312,6 +312,15 @@ export function PatientHomeScreen() {
         ) : null}
         {sessions.status === 'ready' && recent.length === 0 ? (
           <StateMessage kind="empty" title="No sessions recorded yet" />
+        ) : null}
+        {sessions.status === 'ready' && recent.length > 0 ? (
+          <div className="button-row">
+            <Button asChild variant="outline">
+              <Link to="/follow-up">
+                Open follow-up record <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </section>
 

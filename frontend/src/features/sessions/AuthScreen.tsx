@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { PageHeader } from '../../components/PageHeader';
@@ -5,6 +6,7 @@ import { SafetyBanner } from '../../components/SafetyBanner';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
+import { markDemoAccess } from '../../lib/auth';
 import { loadMe } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import { ThemePicker } from '@/components/layout/ThemePicker';
@@ -30,6 +32,10 @@ const ROLE_OPTIONS: { value: Role; label: string; Icon: IconComponent }[] = [
 export function AuthScreen() {
   const { role, setRole, setCameraMode } = useDemo();
   const navigate = useNavigate();
+  /* This page is the display-only demo entry: remember that for the route guard. */
+  useEffect(() => {
+    markDemoAccess();
+  }, []);
   const { status, data, source, error, reload } = useAsync(() => loadMe(), []);
 
   return (

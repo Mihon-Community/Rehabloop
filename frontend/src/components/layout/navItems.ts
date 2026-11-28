@@ -1,6 +1,7 @@
 import {
   Activity,
   Box,
+  CalendarClock,
   ClipboardList,
   FileText,
   Home,
@@ -38,6 +39,7 @@ export const navGroups: { name: string; items: NavItem[] }[] = [
     name: 'Clinical record',
     items: [
       { to: '/protocols/protocol-demo-1', label: 'Protocol', icon: ClipboardList },
+      { to: '/follow-up', label: 'Follow-up record', icon: CalendarClock },
       { to: '/clinician', label: 'Clinician', icon: Stethoscope },
     ],
   },

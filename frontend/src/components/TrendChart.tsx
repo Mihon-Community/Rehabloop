@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { ChartCard, ChartTooltip, type ChartRange } from './ChartCard';
 import type { DataSource, SessionRecord } from '@/types';
+import { formatSessionDate, shortDateLabel } from '@/lib/format';
 import { Activity, ChartNoAxesCombined, Gauge } from '@/components/icon';
 
 // Both charts plot a SINGLE series, so both use var(--chart-1) only. Slot 2 is
@@ -28,15 +29,17 @@ const DAY_MS = 86_400_000;
 function filterByRange(sessions: SessionRecord[], range: ChartRange): SessionRecord[] {
   if (range === 'all' || !sessions.length) return sessions;
   const days = range === '7d' ? 7 : 30;
-  const times = sessions.map((s) => Date.parse(s.started_at)).filter((t) => !Number.isNaN(t));
-  if (!times.length) return sessions;
+  // Without dates there is nothing to filter on, and nothing to invent: show all.
+  const times = sessions.map((s) => Date.parse(s.started_at ?? '')).filter((t) => !Number.isNaN(t));
+  if (times.length < sessions.length) return sessions;
   const cutoff = Math.max(...times) - days * DAY_MS;
-  return sessions.filter((s) => Date.parse(s.started_at) > cutoff);
+  return sessions.filter((s) => Date.parse(s.started_at ?? '') > cutoff);
 }
 
 function toPoints(list: SessionRecord[]) {
-  return list.map((session) => ({
-    date: session.started_at.slice(0, 10),
+  return list.map((session, index) => ({
+    // An undated record is labelled by its position, never given a made-up date.
+    date: session.started_at ? formatSessionDate(session.started_at) : `Session ${index + 1}`,
     reps: session.completed_reps ?? null,
     quality: session.usable_frame_pct ?? null,
     status: session.status,
@@ -58,7 +61,7 @@ function makeTable(rows: SessionRecord[]) {
       <tbody>
         {rows.map((session) => (
           <tr key={session.id}>
-            <td>{session.started_at.slice(0, 10)}</td>
+            <td>{formatSessionDate(session.started_at)}</td>
             <td>{session.completed_reps ?? 'not reported'}</td>
             <td>
               {session.usable_frame_pct !== undefined
@@ -123,7 +126,7 @@ export function TrendChart({ sessions: allSessions, source }: Props) {
                 tick={axisTick}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(value: string) => value.slice(5)}
+                tickFormatter={shortDateLabel}
                 interval="preserveStartEnd"
                 minTickGap={16}
                 label={{
@@ -228,7 +231,7 @@ export function TrendChart({ sessions: allSessions, source }: Props) {
                 tick={axisTick}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(value: string) => value.slice(5)}
+                tickFormatter={shortDateLabel}
                 interval="preserveStartEnd"
                 minTickGap={16}
                 label={{

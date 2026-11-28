@@ -1,10 +1,12 @@
 ﻿import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { MetricCard } from '../../components/MetricCard';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { ApiError } from '../../lib/api';
+import { ComparisonSection } from '../follow-up/ComparisonSection';
 import { loadSession, loadSummary, type SummaryResult } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import type { SessionDetail } from '../../types';
@@ -45,7 +47,19 @@ function summaryErrorMessage(error: unknown): string {
   return 'The summary request could not be completed.';
 }
 
-/** Screen 6 — canonical stored numbers first, AI explanation beside them. */
+/** What the backend says about whether a record outlives the server process. */
+function storageLabel(session: SessionDetail): { tone: 'good' | 'warn' | 'neutral'; text: string } {
+  if (session.simulated) {
+    return { tone: 'neutral', text: 'Demonstration data — nothing was saved' };
+  }
+  if (session.persisted === true) return { tone: 'good', text: 'Saved to the database' };
+  if (session.persisted === false) {
+    return { tone: 'warn', text: 'Not saved — held in temporary memory and may be lost on reload' };
+  }
+  return { tone: 'neutral', text: 'Storage status was not reported' };
+}
+
+/** Screen 6 — canonical stored numbers first, explanation beside them. */
 export function SessionResultScreen() {
   const { id } = useParams();
   const sessionState = useAsync(() => loadSession(id ?? 'session-demo-1'), [id]);
@@ -216,10 +230,32 @@ export function SessionResultScreen() {
                 <StatusPill tone="good">No quality flags recorded</StatusPill>
               )}
             </dd>
+            <dt>Record storage</dt>
+            <dd>
+              <StatusPill tone={storageLabel(session).tone}>
+                {storageLabel(session).text}
+              </StatusPill>
+            </dd>
             <dt>Raw video stored</dt>
             <dd>no ({String(session.raw_video_stored)})</dd>
           </dl>
         </Card>
+      ) : null}
+
+      {session ? (
+        <ComparisonSection
+          current={session}
+          comparison={summary?.data.comparison}
+          load={
+            summaryState.phase === 'ready'
+              ? 'ready'
+              : summaryState.phase === 'error'
+                ? 'error'
+                : 'loading'
+          }
+          source={sessionState.source ?? 'simulated'}
+          summaryPersisted={summary?.data.persisted}
+        />
       ) : null}
 
       {session ? (
@@ -270,7 +306,11 @@ export function SessionResultScreen() {
             <div className="min-w-0">
               <p className="section-kicker mb-0">Explanation, second</p>
               <h2 id="explanation-heading" className="card-chart-title">
-                AI-generated explanation of recorded measurements
+                {summary?.data.source === 'nvidia'
+                  ? 'AI-generated explanation of recorded measurements'
+                  : summary
+                    ? 'Explanation of recorded measurements (fixed template)'
+                    : 'Explanation of recorded measurements'}
               </h2>
             </div>
             <SimulatedBadge source={summary?.source ?? sessionState.source ?? 'simulated'} />
@@ -305,6 +345,12 @@ export function SessionResultScreen() {
               </ul>
               <p className="meta">Data quality: {summary.data.data_quality_note}</p>
               <p className="meta">Clinician review: {summary.data.clinician_review_note}</p>
+              {summary.data.disclaimer ? <p className="meta">{summary.data.disclaimer}</p> : null}
+              {summary.data.persisted === false ? (
+                <p className="meta">
+                  This explanation was generated for this view and was not saved.
+                </p>
+              ) : null}
               <p className="meta">
                 <StatusPill tone="warn">No clinical advice</StatusPill> This explanation does not
                 diagnose, prescribe or say whether an exercise is safe.
@@ -385,10 +431,15 @@ export function SessionResultScreen() {
           size="lg"
           type="button"
           onClick={() =>
-            window.alert('Report prepared for the assigned physiotherapist to review.')
+            toast.info('Sharing is not connected yet — nothing was sent.', {
+              description: 'Show this record to your physiotherapist at your next visit.',
+            })
           }
         >
           Share with assigned clinician
+        </Button>
+        <Button variant="outline" size="lg" asChild>
+          <Link to="/follow-up">View follow-up record</Link>
         </Button>
         <Button variant="ghost" size="lg" asChild>
           <Link to="/twin">View Recovery Twin</Link>
