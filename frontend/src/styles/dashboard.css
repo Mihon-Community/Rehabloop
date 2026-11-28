@@ -1,0 +1,65 @@
+/* Dashboard / card system additions (dashboards-cards). Tokens from index.css. */
+.metric-card-aurora {
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+.metric-numeral {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.metric-numeral small {
+  margin-left: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.trend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--muted-bg);
+  color: var(--muted-foreground);
+}
+.trend-chip-up {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.trend-chip-down {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.glass-row {
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+.glass-row:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lifted);
+}
+.settings-section {
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-row:hover {
+    transform: none;
+  }
+}

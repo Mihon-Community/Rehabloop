@@ -4,6 +4,7 @@ import type {
   QualityWarningEvent,
   SessionDetail,
   SessionRecord,
+  SummaryComparison,
   SummaryPayload,
 } from '../../types';
 
@@ -137,6 +138,7 @@ export const demoSessionDetail: SessionDetail = {
   session_id: 'session-demo-1',
   protocol_id: 'protocol-demo-1',
   protocol_version: 2,
+  started_at: '2026-11-24T09:15:00Z',
   model_version: 'fixture-simulated',
   keypoint_mapping_version: 'fixture-knee-map',
   analytics_version: 'fixture-engine-0.1.0',
@@ -171,6 +173,30 @@ export const demoSummary: SummaryPayload = {
     'The assigned physiotherapist can review this session alongside the patient’s care plan.',
 };
 
+/**
+ * Synthetic earlier session for the demo follow-up view. Same protocol, version
+ * and (fixture) measurement versions as demoSessionDetail, as the backend would
+ * require. The numbers are illustrative fixtures, not recordings.
+ */
+export const demoComparison: SummaryComparison = {
+  previous_session_id: 'session-demo-2',
+  previous_started_at: '2026-11-20T09:12:00Z',
+  protocol_id: 'protocol-demo-1',
+  protocol_version: 2,
+  model_version: 'fixture-simulated',
+  keypoint_mapping_version: 'fixture-knee-map',
+  analytics_version: 'fixture-engine-0.1.0',
+  metrics: {
+    completed_reps: 8,
+    target_reps: 8,
+    projected_knee_angle_min_deg: 72.0,
+    projected_knee_angle_max_deg: 116.6,
+    projected_range_deg: 44.6,
+    usable_frame_pct: 94.1,
+  },
+  quality_flags: [],
+};
+
 /** Deterministic fallback when the language-model summary is unavailable. */
 export function deterministicSummary(session: SessionDetail): SummaryPayload {
   const m = session.metrics;
@@ -184,6 +210,8 @@ export function deterministicSummary(session: SessionDetail): SummaryPayload {
     ],
     data_quality_note: `${m.usable_frame_pct}% of sampled frames met the configured landmark quality checks.`,
     clinician_review_note: 'The assigned physiotherapist can review these recorded measurements.',
+    // Only the demo record has a synthetic earlier session to compare with.
+    comparison: session.session_id === demoSessionDetail.session_id ? demoComparison : null,
   };
 }
 

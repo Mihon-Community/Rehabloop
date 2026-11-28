@@ -1,0 +1,150 @@
+/* Styles for src/components/ui (Aurora Clinical). Imported by the ui components. */
+@keyframes ui-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.ui-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--card) 70%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes ui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ui-slide-right {
+  from {
+    transform: translateX(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ui-slide-left {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ui-slide-up {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ui-slide-down {
+  from {
+    transform: translateY(-110%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Dialog content is centred with transforms, so its pop animation must keep them. */
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+[data-ui-anim='pop'][data-state='open'] {
+  animation: ui-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='dialog'][data-state='open'] {
+  animation: ui-dialog-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='fade'][data-state='open'] {
+  animation: ui-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='right'][data-state='open'] {
+  animation: ui-slide-right 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='left'][data-state='open'] {
+  animation: ui-slide-left 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='bottom'][data-state='open'] {
+  animation: ui-slide-up 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-ui-anim='top'][data-state='open'] {
+  animation: ui-slide-down 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floating-surface {
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--glass-border) 88%, var(--primary));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 18px 48px -18px color-mix(in srgb, var(--shadow-ink) 48%, transparent),
+    0 8px 22px -14px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.floating-menu-item {
+  position: relative;
+  overflow: hidden;
+  transition:
+    color var(--dur-hover) var(--ease-aurora),
+    background-color var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora);
+}
+.floating-menu-item[data-highlighted],
+.floating-menu-item[data-state='checked'] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 94%, transparent),
+    color-mix(in srgb, var(--accent) 58%, var(--glass-strong))
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent),
+    0 8px 16px -14px color-mix(in srgb, var(--primary) 40%, transparent);
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast],
+  [data-sonner-toast] * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+  .ui-skeleton {
+    animation: none;
+    background-image: none;
+  }
+  [data-ui-anim] {
+    animation: none !important;
+  }
+}

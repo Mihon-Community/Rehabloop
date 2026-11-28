@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { PageHeader } from '../../components/PageHeader';
@@ -5,6 +6,7 @@ import { SafetyBanner } from '../../components/SafetyBanner';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
+import { markDemoAccess } from '../../lib/auth';
 import { loadMe } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import { ThemePicker } from '@/components/layout/ThemePicker';
@@ -18,6 +20,7 @@ import {
 } from '@/components/icon';
 import { Button, Card } from '@/components/base';
 import { cn } from '@/lib/utils';
+import '@/styles/auth.css';
 import type { Role } from '@/types';
 
 const ROLE_OPTIONS: { value: Role; label: string; Icon: IconComponent }[] = [
@@ -29,10 +32,14 @@ const ROLE_OPTIONS: { value: Role; label: string; Icon: IconComponent }[] = [
 export function AuthScreen() {
   const { role, setRole, setCameraMode } = useDemo();
   const navigate = useNavigate();
+  /* This page is the display-only demo entry: remember that for the route guard. */
+  useEffect(() => {
+    markDemoAccess();
+  }, []);
   const { status, data, source, error, reload } = useAsync(() => loadMe(), []);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div className="auth-page">
       {/* This route sits outside the app shell, so it carries the same public
           header as the sign-in pages rather than floating with no chrome. */}
       <header className="app-topbar sticky top-0 z-40">
@@ -42,7 +49,7 @@ export function AuthScreen() {
             className="flex shrink-0 items-center gap-2 font-bold"
             aria-label="RehabLoop home"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary bg-[image:var(--gradient-brand)] text-primary-foreground">
               <HeartPulse className="size-5" aria-hidden="true" />
             </span>
             <span className="hidden sm:inline" aria-hidden="true">

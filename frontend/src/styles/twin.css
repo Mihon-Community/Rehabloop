@@ -1,0 +1,147 @@
+/* Recovery Twin viewer: Aurora Clinical stage, keys and transport.
+   Chrome only; nothing here animates the figure or any measured value. */
+
+.twin-fallback-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.twin-fallback-note {
+  position: absolute;
+  inset-inline: 0.75rem;
+  top: 0.6rem;
+  margin: 0;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+/* Stage: lit backdrop inside a bezel. */
+.twin-stage .twin-canvas {
+  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(
+      70% 60% at 50% 36%,
+      color-mix(in srgb, var(--card) 96%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 50% at 18% 90%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 88% 12%,
+      color-mix(in srgb, var(--chart-2) 10%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--muted-bg), color-mix(in oklab, var(--muted-bg) 86%, var(--card)));
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--card) 70%, transparent),
+    0 0 0 7px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+}
+
+/* Raised view-control keys. */
+.twin-keys .twin-viewer-button {
+  background: linear-gradient(
+    180deg,
+    var(--glass-strong),
+    color-mix(in srgb, var(--glass-strong) 82%, var(--muted-bg))
+  );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 6px 14px -8px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+.twin-keys .twin-viewer-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glow-ring);
+}
+.twin-keys .twin-viewer-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: inset 0 2px 6px -2px color-mix(in srgb, var(--shadow-ink) 35%, transparent);
+}
+
+/* Floating glass transport bar. */
+.twin-transport {
+  position: sticky;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  margin-top: 1rem;
+  padding: 0.6rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+}
+@media (min-width: 1024px) {
+  .twin-transport {
+    bottom: 1rem;
+  }
+}
+.twin-transport button {
+  border-radius: var(--radius-pill);
+}
+.twin-timeline {
+  margin-top: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass) 80%, transparent);
+}
+
+/* Pill compare toggle: state shown by fill AND the changing label text. */
+.twin-compare-toggle {
+  border-radius: var(--radius-pill);
+}
+.twin-compare-toggle[aria-pressed='true'] {
+  background: var(--gradient-brand-soft);
+  border-color: color-mix(in srgb, var(--chart-2) 55%, var(--glass-border));
+  color: var(--foreground);
+}
+
+/* Vitals as big-number tiles. */
+.twin-vitals {
+  gap: 0.75rem;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.twin-vitals > * {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px;
+  padding: 0.9rem 1.1rem;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+}
+.twin-vitals .vitals-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}

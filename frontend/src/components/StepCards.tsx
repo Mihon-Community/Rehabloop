@@ -61,15 +61,15 @@ export function StepCards({
               <span className="icon-chip">
                 <step.icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="text-xs font-bold tracking-widest text-[var(--muted-foreground)]">
+              <span className="font-display text-2xl leading-none font-extrabold tracking-tight text-[var(--primary)] tabular-nums opacity-40">
                 {step.number}
               </span>
             </div>
-            <h3 className="mt-0 text-base font-semibold">{step.title}</h3>
+            <h3 className="font-display mt-0 text-base font-bold tracking-tight">{step.title}</h3>
             <p className="mb-4 flex-1 text-sm text-[var(--muted-foreground)]">{step.description}</p>
             <Link
               to={step.to}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--primary)] hover:underline"
+              className="group inline-flex min-h-11 items-center gap-1 self-start rounded-full text-sm font-semibold text-[var(--primary)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
             >
               {step.action} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

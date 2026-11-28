@@ -1,6 +1,6 @@
 ﻿import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
-import { MetricCard } from '../../components/MetricCard';
+import { MetricCard, MetricCardSkeleton } from '../../components/MetricCard';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
@@ -8,6 +8,7 @@ import { StatusPill } from '../../components/StatusPill';
 import { StepCards } from '../../components/StepCards';
 import { TrendChart } from '../../components/TrendChart';
 import { loadProtocols, loadSessions } from '../../lib/data';
+import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import type { DemoProtocol } from '../../types';
 import {
@@ -22,6 +23,7 @@ import {
   ShieldAlert,
 } from '@/components/icon';
 import { Badge, Button, Card } from '@/components/base';
+import '@/styles/dashboard.css';
 
 /** Screen 2 — assigned protocol, next guidance, recent status and read-only mode. */
 export function PatientHomeScreen() {
@@ -83,8 +85,7 @@ export function PatientHomeScreen() {
             <div>
               <dt className="vitals-label">Target range</dt>
               <dd className="vitals-value">
-                {next.target_angle_min_deg !== undefined &&
-                next.target_angle_max_deg !== undefined
+                {next.target_angle_min_deg !== undefined && next.target_angle_max_deg !== undefined
                   ? `${next.target_angle_min_deg}–${next.target_angle_max_deg}°`
                   : 'Not configured'}
               </dd>
@@ -164,6 +165,14 @@ export function PatientHomeScreen() {
         </div>
       ) : null}
 
+      {protocols.status === 'loading' ? (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3" aria-hidden="true">
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+        </div>
+      ) : null}
+
       {protocolsReady && next ? <StepCards protocolId={next.id} cameraMode={cameraMode} /> : null}
 
       {/* The plan itself as a record: the read-only state above already
@@ -202,7 +211,7 @@ export function PatientHomeScreen() {
             <>
               <ul className="item-list motion-stagger">
                 {approved.map((protocol) => (
-                  <li key={protocol.id} className="list-card">
+                  <li key={protocol.id} className="list-card glass-row">
                     <div className="min-w-[12rem] flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <strong>{protocol.name}</strong>
@@ -293,7 +302,7 @@ export function PatientHomeScreen() {
             {recent.slice(0, 3).map((session) => (
               <MetricCard
                 key={session.id}
-                label={session.started_at.slice(0, 10)}
+                label={formatSessionDate(session.started_at)}
                 value={session.completed_reps ?? '—'}
                 unit={session.completed_reps !== undefined ? 'reps' : undefined}
                 hint={`${session.status} · ${session.usable_frame_pct ?? '?'}% usable frames`}
@@ -303,6 +312,15 @@ export function PatientHomeScreen() {
         ) : null}
         {sessions.status === 'ready' && recent.length === 0 ? (
           <StateMessage kind="empty" title="No sessions recorded yet" />
+        ) : null}
+        {sessions.status === 'ready' && recent.length > 0 ? (
+          <div className="button-row">
+            <Button asChild variant="outline">
+              <Link to="/follow-up">
+                Open follow-up record <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </section>
 
