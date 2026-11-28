@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+﻿import { Suspense, lazy, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { PageHeader } from '../../components/PageHeader';
@@ -20,6 +20,8 @@ export function ProtocolDetailScreen() {
   const navigate = useNavigate();
   const { status, data, source, error, reload } = useAsync(() => loadProtocols(), []);
   const protocol = data?.find((p) => p.id === id);
+  const targetMin = protocol?.target_angle_min_deg;
+  const targetMax = protocol?.target_angle_max_deg;
 
   return (
     <div className="screen-stack">
@@ -60,9 +62,6 @@ export function ProtocolDetailScreen() {
             <span className="patient-banner-field">
               Version <strong>{protocol.version}</strong>
             </span>
-            <span className="patient-banner-field">
-              Configured by <strong>{protocol.clinician_name}</strong>
-            </span>
           </div>
 
           <Card surface="paper" role="region" aria-labelledby="prescribed-heading">
@@ -86,16 +85,22 @@ export function ProtocolDetailScreen() {
             <dl className="vitals-strip">
               <div className="min-w-0">
                 <dt className="vitals-label">Target side</dt>
-                <dd className="vitals-value capitalize">{protocol.side}</dd>
+                <dd className="vitals-value capitalize">
+                  {protocol.side ?? 'Not configured'}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="vitals-label">Target reps</dt>
-                <dd className="vitals-value">{protocol.target_reps}</dd>
+                <dd className="vitals-value">
+                  {protocol.target_reps ?? 'Not configured'}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="vitals-label">Target angle range</dt>
                 <dd className="vitals-value">
-                  {protocol.target_angle_min_deg}–{protocol.target_angle_max_deg}°
+                  {targetMin !== undefined && targetMax !== undefined
+                    ? `${targetMin}–${targetMax}°`
+                    : 'Not configured'}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -115,7 +120,11 @@ export function ProtocolDetailScreen() {
                   : 'Not configured'}
               </dd>
               <dt>Camera view</dt>
-              <dd>{protocol.camera_view} view; hip, knee and ankle visible</dd>
+              <dd>
+                {protocol.camera_view
+                  ? `${protocol.camera_view} view; hip, knee and ankle visible`
+                  : 'Not configured'}
+              </dd>
               {protocol.notes ? (
                 <>
                   <dt>Clinician notes</dt>
@@ -124,41 +133,43 @@ export function ProtocolDetailScreen() {
               ) : null}
             </dl>
 
-            <div className="twin-preview mt-4">
-              <Suspense
-                fallback={
-                  <p className="meta" role="status">
-                    Loading schematic preview…
+            {targetMax !== undefined ? (
+              <div className="twin-preview mt-4">
+                <Suspense
+                  fallback={
+                    <p className="meta" role="status">
+                      Loading schematic preview…
+                    </p>
+                  }
+                >
+                  <TwinAvatar angle={targetMax} variant="primary" kind="target" />
+                </Suspense>
+                <div>
+                  <p className="meta" style={{ marginTop: 0 }}>
+                    Preview of the far end of the target range above ({targetMax}°) — a goal your
+                    clinician configured, not a measurement of you.
                   </p>
-                }
-              >
-                <TwinAvatar angle={protocol.target_angle_max_deg} variant="primary" kind="target" />
-              </Suspense>
-              <div>
-                <p className="meta" style={{ marginTop: 0 }}>
-                  Preview of the far end of the target range above ({protocol.target_angle_max_deg}
-                  °) — a goal your clinician configured, not a measurement of you.
-                </p>
+                </div>
               </div>
-            </div>
+            ) : null}
           </Card>
 
-          <Card role="region" aria-labelledby="instructions-heading">
-            <div className="card-chart-head">
-              <span className="icon-chip" aria-hidden="true">
-                <ClipboardList className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <h2 id="instructions-heading" className="card-chart-title">
-                  Instructions
-                </h2>
-                <p className="card-chart-meta">How your clinician asked you to perform this.</p>
+          {protocol.instructions ? (
+            <Card role="region" aria-labelledby="instructions-heading">
+              <div className="card-chart-head">
+                <span className="icon-chip" aria-hidden="true">
+                  <ClipboardList className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="instructions-heading" className="card-chart-title">
+                    Instructions
+                  </h2>
+                  <p className="card-chart-meta">How your clinician asked you to perform this.</p>
+                </div>
               </div>
-            </div>
-            {/* Instructions carry the weight of the page's text: full body size
-                and measure, not the muted meta treatment used for footnotes. */}
-            <p className="max-w-[70ch] text-[0.95rem] leading-relaxed">{protocol.instructions}</p>
-          </Card>
+              <p className="max-w-[70ch] text-[0.95rem] leading-relaxed">{protocol.instructions}</p>
+            </Card>
+          ) : null}
 
           {/* The stop instruction is the one line on this screen that must not be
               skimmed past, so it gets its own panel with a caution spine — paired
@@ -176,7 +187,8 @@ export function ProtocolDetailScreen() {
               </div>
             </div>
             <p className="max-w-[70ch] text-[0.95rem] font-semibold leading-relaxed">
-              {protocol.stop_instructions}
+              {protocol.stop_instructions ??
+                'No stop instructions are recorded. Ask your physiotherapist before beginning.'}
             </p>
             <p className="meta max-w-[70ch]">
               The camera only measures estimated movement — it does not decide whether an exercise

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard, MetricCardSkeleton } from '../../components/MetricCard';
 import { PageHeader } from '../../components/PageHeader';
@@ -79,17 +79,22 @@ export function PatientHomeScreen() {
           <dl className="vitals-strip mt-5">
             <div>
               <dt className="vitals-label">Side</dt>
-              <dd className="vitals-value capitalize">{next.side}</dd>
+              <dd className="vitals-value capitalize">{next.side ?? 'Not configured'}</dd>
             </div>
             <div>
               <dt className="vitals-label">Target range</dt>
               <dd className="vitals-value">
-                {next.target_angle_min_deg}–{next.target_angle_max_deg}°
+                {next.target_angle_min_deg !== undefined &&
+                next.target_angle_max_deg !== undefined
+                  ? `${next.target_angle_min_deg}–${next.target_angle_max_deg}°`
+                  : 'Not configured'}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="vitals-label">Configured by</dt>
-              <dd className="vitals-value truncate">{next.clinician_name}</dd>
+              <dt className="vitals-label">Target repetitions</dt>
+              <dd className="vitals-value">
+                {next.target_reps !== undefined ? `${next.target_reps} reps` : 'Not configured'}
+              </dd>
             </div>
           </dl>
 
@@ -140,8 +145,8 @@ export function PatientHomeScreen() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3 motion-stagger">
           <MetricCard
             label="Target repetitions"
-            value={next.target_reps}
-            unit="reps"
+            value={next.target_reps ?? 'Not set'}
+            unit={next.target_reps === undefined ? undefined : 'reps'}
             hint="Clinician-configured"
             icon={<Repeat className="size-4" aria-hidden="true" />}
           />
@@ -213,8 +218,10 @@ export function PatientHomeScreen() {
                         <Badge variant="record">v{protocol.version}</Badge>
                       </div>
                       <p className="meta">
-                        Configured by {protocol.clinician_name} · {protocol.side} side · target{' '}
-                        {protocol.target_reps} reps
+                        {protocol.side ? `${protocol.side} side` : 'Side not configured'} · target{' '}
+                        {protocol.target_reps !== undefined
+                          ? `${protocol.target_reps} reps`
+                          : 'not configured'}
                       </p>
                     </div>
                     {/* Secondary by design: the filled button at the top of the

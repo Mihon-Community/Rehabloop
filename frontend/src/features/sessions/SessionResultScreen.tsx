@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+﻿import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MetricCard } from '../../components/MetricCard';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
+import { ApiError } from '../../lib/api';
 import { loadSession, loadSummary, type SummaryResult } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import type { SessionDetail } from '../../types';
@@ -25,22 +26,41 @@ import { Alert, AlertDescription, AlertTitle, Badge, Button, Card } from '@/comp
 
 const TwinAvatar = lazy(() => import('../recovery-twin/TwinAvatar'));
 
+type SummaryState =
+  | { phase: 'loading' }
+  | { phase: 'ready'; result: SummaryResult }
+  | { phase: 'error'; message: string };
+
+function metricValue(value: number | null | undefined): number | string {
+  return value ?? 'Not recorded';
+}
+
+function summaryErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) {
+      return 'This session was never completed, so there are no final measurements to explain. Record and finish a session first.';
+    }
+    return error.body.detail ?? `The summary request failed (${error.status}).`;
+  }
+  return 'The summary request could not be completed.';
+}
+
 /** Screen 6 — canonical stored numbers first, AI explanation beside them. */
 export function SessionResultScreen() {
   const { id } = useParams();
   const sessionState = useAsync(() => loadSession(id ?? 'session-demo-1'), [id]);
-  const [summary, setSummary] = useState<SummaryResult | null>(null);
+  const [summaryState, setSummaryState] = useState<SummaryState>({ phase: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
     if (!sessionState.data) return;
-    setSummary(null);
+    setSummaryState({ phase: 'loading' });
     loadSummary(sessionState.data as SessionDetail)
       .then((result) => {
-        if (!cancelled) setSummary(result);
+        if (!cancelled) setSummaryState({ phase: 'ready', result });
       })
-      .catch(() => {
-        if (!cancelled) setSummary(null);
+      .catch((error: unknown) => {
+        if (!cancelled) setSummaryState({ phase: 'error', message: summaryErrorMessage(error) });
       });
     return () => {
       cancelled = true;
@@ -48,6 +68,8 @@ export function SessionResultScreen() {
   }, [sessionState.data]);
 
   const session = sessionState.data;
+  const summary = summaryState.phase === 'ready' ? summaryState.result : null;
+  const peakAngle = session?.metrics.projected_knee_angle_max_deg;
 
   return (
     <div className="screen-stack">
@@ -131,45 +153,49 @@ export function SessionResultScreen() {
           <div className="metric-grid motion-stagger">
             <MetricCard
               label="Completed repetitions"
-              value={session.metrics.completed_reps}
+              value={metricValue(session.metrics.completed_reps)}
               unit="/ target"
-              hint={`Target: ${session.metrics.target_reps}`}
+              hint={
+                session.metrics.target_reps == null
+                  ? 'Target not recorded'
+                  : `Target: ${session.metrics.target_reps}`
+              }
               icon={<Repeat className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Projected knee angle estimate — min"
-              value={session.metrics.projected_knee_angle_min_deg}
+              value={metricValue(session.metrics.projected_knee_angle_min_deg)}
               unit="°"
               icon={<Gauge className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Projected knee angle estimate — max"
-              value={session.metrics.projected_knee_angle_max_deg}
+              value={metricValue(session.metrics.projected_knee_angle_max_deg)}
               unit="°"
               icon={<Gauge className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Projected range estimate"
-              value={session.metrics.projected_range_deg}
+              value={metricValue(session.metrics.projected_range_deg)}
               unit="°"
               icon={<ArrowLeftRight className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Target range hits"
-              value={session.metrics.target_range_hit_count}
+              value={metricValue(session.metrics.target_range_hit_count)}
               unit="times"
               icon={<CheckCircle2 className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Median repetition duration"
-              value={session.metrics.median_rep_duration_seconds}
+              value={metricValue(session.metrics.median_rep_duration_seconds)}
               unit="s"
               hint="Timing cue only, not clinical tempo"
               icon={<Timer className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Usable frames"
-              value={session.metrics.usable_frame_pct}
+              value={metricValue(session.metrics.usable_frame_pct)}
               unit="%"
               icon={<Video className="size-4" aria-hidden="true" />}
             />
@@ -217,12 +243,20 @@ export function SessionResultScreen() {
                 </p>
               }
             >
-              <TwinAvatar angle={session.metrics.projected_knee_angle_max_deg} variant="primary" />
+              {peakAngle == null ? (
+                <p className="meta">
+                  A schematic preview is unavailable because no valid angle was recorded.
+                </p>
+              ) : (
+                <TwinAvatar angle={peakAngle} variant="primary" />
+              )}
             </Suspense>
-            <p className="meta" style={{ marginTop: 0 }}>
-              Schematic replay at this session&rsquo;s peak projected knee angle estimate — the same
-              number shown above, not an additional measurement.
-            </p>
+            {peakAngle != null ? (
+              <p className="meta" style={{ marginTop: 0 }}>
+                Schematic replay at this session&rsquo;s peak projected knee angle estimate — the
+                same number shown above, not an additional measurement.
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -241,9 +275,14 @@ export function SessionResultScreen() {
             </div>
             <SimulatedBadge source={summary?.source ?? sessionState.source ?? 'simulated'} />
           </div>
-          {!summary ? (
+          {summaryState.phase === 'loading' ? (
             <StateMessage kind="loading" title="Preparing explanation…">
               Requesting a constrained summary; numbers below come only from the stored session.
+            </StateMessage>
+          ) : null}
+          {summaryState.phase === 'error' ? (
+            <StateMessage kind="error" title="No explanation available">
+              {summaryState.message} The stored measurements above are unaffected.
             </StateMessage>
           ) : null}
           {summary ? (
@@ -338,7 +377,7 @@ export function SessionResultScreen() {
       <div className="button-row">
         <Button size="lg" asChild>
           <Link to="/home">
-            Save and return home <ArrowRight aria-hidden="true" />
+            Return home <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
         <Button
