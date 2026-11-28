@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import httpx
@@ -10,6 +12,12 @@ from ..core.config import Settings
 
 CAMERA_CONSENT_VERSION = "camera-processing-v1"
 CAMERA_CONSENT_PURPOSE = "camera_processing"
+ABORTABLE_STATUSES = ("draft", "ready", "active", "paused")
+REP_EVENTS_NOT_STORED = "REP_EVENTS_NOT_STORED"
+# PostgREST's error code when an RPC function does not exist in its schema cache.
+_MISSING_FUNCTION_CODE = "PGRST202"
+
+_logger = logging.getLogger(__name__)
 
 
 class SupabaseRepository:
@@ -82,6 +90,37 @@ class SupabaseRepository:
             },
         )
         return bool(rows)
+
+    async def list_clinician_patients(self, clinician_id: str) -> list[dict[str, Any]]:
+        links = await self._request(
+            "GET",
+            "clinician_patient_links",
+            params={
+                "select": "patient_id",
+                "clinician_id": f"eq.{clinician_id}",
+                "status": "eq.active",
+                "order": "created_at.asc",
+            },
+        )
+        patient_ids = [str(link["patient_id"]) for link in links or []]
+        if not patient_ids:
+            return []
+        profiles = await self._request(
+            "GET",
+            "profiles",
+            params={
+                "select": "id,display_name",
+                "id": f"in.({','.join(patient_ids)})",
+                "role": "eq.patient",
+            },
+        )
+        names = {str(row["id"]): row.get("display_name") for row in profiles or []}
+        # A link whose profile is missing or is not a patient is not listed.
+        return [
+            {"patient_id": patient_id, "display_name": names[patient_id]}
+            for patient_id in patient_ids
+            if patient_id in names
+        ]
 
     async def get_profile(self, user_id: str) -> dict[str, Any] | None:
         rows = await self._request(
@@ -199,27 +238,62 @@ class SupabaseRepository:
         )
         if not rows:
             return None
-        row = rows[0]
-        protocol = await self.get_protocol(row["protocol_id"])
+        sessions = await self._assemble_sessions(rows)
+        return sessions[0] if sessions else None
+
+    async def _assemble_sessions(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Attach protocol, metrics and flags to session rows in three batched
+        reads, regardless of how many sessions there are."""
+        if not rows:
+            return []
+        session_ids = ",".join(str(row["id"]) for row in rows)
+        protocol_ids = ",".join(sorted({str(row["protocol_id"]) for row in rows}))
+        protocol_rows = await self._request(
+            "GET",
+            "exercise_protocols",
+            params={"select": "id,version,clinician_id", "id": f"in.({protocol_ids})"},
+        )
         metric_rows = await self._request(
             "GET",
             "session_metrics",
             params={
-                "select": "metric_key,numeric_value,text_value",
-                "session_id": f"eq.{session_id}",
+                "select": "session_id,metric_key,numeric_value,text_value",
+                "session_id": f"in.({session_ids})",
             },
         )
-        metrics = {
-            metric["metric_key"]: metric["numeric_value"]
-            if metric["numeric_value"] is not None
-            else metric["text_value"]
-            for metric in metric_rows
-        }
         flag_rows = await self._request(
             "GET",
             "session_flags",
-            params={"select": "flag_code", "session_id": f"eq.{session_id}"},
+            params={"select": "session_id,flag_code", "session_id": f"in.({session_ids})"},
         )
+        protocols = {str(protocol["id"]): protocol for protocol in protocol_rows or []}
+        metrics: dict[str, dict[str, Any]] = {}
+        for metric in metric_rows or []:
+            metrics.setdefault(str(metric["session_id"]), {})[metric["metric_key"]] = (
+                metric["numeric_value"]
+                if metric["numeric_value"] is not None
+                else metric["text_value"]
+            )
+        flags: dict[str, list[str]] = {}
+        for flag in flag_rows or []:
+            flags.setdefault(str(flag["session_id"]), []).append(flag["flag_code"])
+        return [
+            self._session_record(
+                row,
+                protocols.get(str(row["protocol_id"])),
+                metrics.get(str(row["id"]), {}),
+                flags.get(str(row["id"]), []),
+            )
+            for row in rows
+        ]
+
+    @staticmethod
+    def _session_record(
+        row: dict[str, Any],
+        protocol: dict[str, Any] | None,
+        metrics: dict[str, Any],
+        flags: list[str],
+    ) -> dict[str, Any]:
         return {
             "session_id": row["id"],
             "protocol_id": row["protocol_id"],
@@ -231,7 +305,7 @@ class SupabaseRepository:
             "analytics_version": row.get("analytics_version") or "unknown",
             "status": row["status"],
             "metrics": metrics,
-            "quality_flags": [flag["flag_code"] for flag in flag_rows],
+            "quality_flags": flags,
             "raw_video_stored": False,
             "persisted": True,
             "started_at": row.get("started_at"),
@@ -280,20 +354,36 @@ class SupabaseRepository:
         ended_at: str,
         metrics: dict[str, Any],
         quality_flags: list[str],
+        rep_events: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any] | None:
         session = await self.get_session(session_id)
         if session is None:
             return None
-        result = await self._request(
-            "POST",
-            "rpc/backend_complete_session",
-            body={
-                "p_session_id": session_id,
-                "p_ended_at": ended_at,
-                "p_metrics": metrics,
-                "p_flags": quality_flags,
-            },
-        )
+        body: dict[str, Any] = {
+            "p_session_id": session_id,
+            "p_ended_at": ended_at,
+            "p_metrics": metrics,
+            "p_flags": quality_flags,
+        }
+        try:
+            result = await self._request(
+                "POST",
+                "rpc/backend_complete_session_with_reps",
+                body={**body, "p_rep_events": rep_events or []},
+            )
+        except httpx.HTTPStatusError as exc:
+            if not _is_missing_function(exc.response):
+                raise
+            # Migration 20261128120000 not applied yet: still complete the
+            # session atomically, but record that rep events were not stored
+            # rather than implying they were.
+            _logger.warning(
+                "backend_complete_session_with_reps is unavailable; completing without "
+                "rep events (apply migration 20261128120000_backend_rep_events.sql)"
+            )
+            quality_flags = sorted({*quality_flags, REP_EVENTS_NOT_STORED})
+            body["p_flags"] = quality_flags
+            result = await self._request("POST", "rpc/backend_complete_session", body=body)
         if not isinstance(result, list) or not result:
             return None
         row = result[0] if isinstance(result[0], dict) else {}
@@ -318,10 +408,42 @@ class SupabaseRepository:
         rows = await self._request(
             "GET",
             "sessions",
-            params={"select": "id", "patient_id": f"eq.{patient_id}", "order": "created_at.desc"},
+            params={"select": "*", "patient_id": f"eq.{patient_id}", "order": "created_at.desc"},
         )
-        sessions = [await self.get_session(row["id"]) for row in rows]
-        return [session for session in sessions if session is not None]
+        return await self._assemble_sessions(rows or [])
+
+    async def checkpoint_metrics(self, session_id: str, metrics: dict[str, Any]) -> None:
+        await self._save_metrics(session_id, metrics)
+
+    async def abort_session(self, session_id: str, ended_at: str) -> dict[str, Any] | None:
+        # The status filter makes this a single compare-and-set, like pause.
+        rows = await self._request(
+            "PATCH",
+            "sessions",
+            params={"id": f"eq.{session_id}", "status": f"in.({','.join(ABORTABLE_STATUSES)})"},
+            body={"status": "aborted", "ended_at": ended_at},
+            prefer="return=representation",
+        )
+        if not rows:
+            return None
+        return await self.get_session(session_id)
+
+    async def abort_stale_sessions(self, cutoff: str, exclude_ids: list[str]) -> list[str]:
+        params = {
+            "status": f"in.({','.join(ABORTABLE_STATUSES)})",
+            "or": f"(started_at.lt.{cutoff},and(started_at.is.null,created_at.lt.{cutoff}))",
+            "select": "id",
+        }
+        if exclude_ids:
+            params["id"] = f"not.in.({','.join(exclude_ids)})"
+        rows = await self._request(
+            "PATCH",
+            "sessions",
+            params=params,
+            body={"status": "aborted", "ended_at": datetime.now(UTC).isoformat()},
+            prefer="return=representation",
+        )
+        return [str(row["id"]) for row in rows or []]
 
     async def save_summary(self, session_id: str, summary: dict[str, Any]) -> bool:
         row = {
@@ -395,3 +517,13 @@ class SupabaseRepository:
             "active": row["active"],
             "persisted": True,
         }
+
+
+def _is_missing_function(response: httpx.Response) -> bool:
+    if response.status_code != 404:
+        return False
+    try:
+        payload = response.json()
+    except ValueError:
+        return False
+    return isinstance(payload, dict) and payload.get("code") == _MISSING_FUNCTION_CODE

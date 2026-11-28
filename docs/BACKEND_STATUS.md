@@ -174,3 +174,38 @@ Branch: `feature/lennox`
 The "Implemented"/"Validation"/"Limits and follow-up" sections above describe
 the 2026-11-25 work, which is already committed and pushed to
 `feature/lennox`; no branch was deleted or force-pushed.
+
+## 2026-11-28 — post-discharge follow-up comparison
+
+- Implemented `docs/post_discharge_follow_up_backend.md` with no migration.
+  Session/progress responses include `started_at`. Summaries include a
+  backend-selected `comparison` (or `null`) for the latest earlier completed
+  session with the same patient, protocol ID/version and measurement versions.
+  The deterministic fallback now shows the same side-by-side values.
+- Added `GET /api/v1/clinicians/me/patients` (active assignments only).
+- `SessionMetrics` tolerates missing angle keys, as Supabase stores numeric
+  metrics only.
+- All API additions are PROPOSED and pending Steve's review.
+- Resuming a paused session now keeps its original `started_at`. Sessions
+  with unknown measurement versions are never compared.
+- Validation: backend pytest 69 passed / 1 live skipped; ruff, format and mypy
+  clean. Two live NVIDIA comparison calls with synthetic metrics passed
+  validation. The real Supabase path was exercised through mocked PostgREST
+  only; it has not been re-verified live (see the credential-rotation item in
+  `TASK_TRACKER.md`).
+
+## 2026-11-29 — robustness pass
+
+- Vision fixture mode replays `clean_8_reps.json`; the live demo now counts reps.
+- Removed per-frame session reads from Supabase. Before: 15 frames in 26 s,
+  0 reps. After: 199 frames in 30 s, 9 reps, on the live Docker stack with
+  Supabase storage and synthetic accounts.
+- Added background metric checkpoints, `PROCESSING_STATE_LOST`, the abort
+  endpoint, the idle sweep, batched history reads, rep-event completion with
+  a `REP_EVENTS_NOT_STORED` fallback, and summary label/tidy changes.
+- Applied `20261128120000_backend_rep_events.sql` (MCP `apply_migration`).
+  Advisors showed nothing new, and a live session stored 7 of 7 rep events.
+  Ran `supabase/tests/rls_matrix.sql`: 43 of 43 checks passed, all rolled back.
+- Validation: backend 80 passed / 1 skipped; vision 29 passed; lint, format
+  and typecheck clean on both.
+

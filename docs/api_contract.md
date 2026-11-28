@@ -264,3 +264,41 @@ and need review before integration:
 - Projected angles are rounded to one decimal place. Memory responses report
   persisted=false; only canonical numeric metrics, never frames or keypoints,
   can be sent to the NVIDIA summary service.
+- Session responses (create, start, complete, get) and every item in
+  `GET /api/v1/patients/{id}/progress` `sessions[]` add `started_at`: the
+  session's existing UTC ISO-8601 start time, or `null` before it is started.
+  It is the first start; resuming a paused session does not change it.
+- Summary responses add `comparison`, the earlier session the backend compared
+  against, or `null` when none is comparable. The backend selects it; the
+  client cannot choose it. It is the same patient's latest completed session
+  that started before the current one, with the same `protocol_id` and
+  `protocol_version` and the same `model_version`, `keypoint_mapping_version`
+  and `analytics_version` (sessions with missing or `unknown` versions are
+  never compared). Shape:
+  `{previous_session_id, previous_started_at, protocol_id, protocol_version,
+  model_version, keypoint_mapping_version, analytics_version, metrics,
+  quality_flags}`. `metrics` and `quality_flags` are that session's canonical
+  stored values, identical to `GET /api/v1/sessions/{previous_session_id}`; no
+  difference, rate or interpretation is computed. When a comparison exists,
+  the generated or deterministic `observed_values` list current and previous
+  values side by side. Summaries cached before this field existed return
+  `comparison: null`, and a cached summary keeps the comparison it was
+  generated with until `regenerate: true` is requested.
+- `GET /api/v1/clinicians/me/patients` (clinician only; other roles get 403)
+  returns `{clinician_id, patients: [{patient_id, display_name}], persisted}`
+  for the caller's `active` `clinician_patient_links` rows only. It never lists
+  another clinician's assignments and has no path or query parameters.
+- `POST /api/v1/sessions/{id}/abort` (patient owner or assigned clinician)
+  moves a `draft`, `ready`, `active` or `paused` session to `aborted`, with a
+  409 response for any other state. It returns `SessionSummary`. Aborted sessions
+  cannot be started, summarized or used as a comparison. The backend also
+  aborts unfinished sessions with no activity for `SESSION_IDLE_TIMEOUT_SECONDS`
+  (default 7200).
+- New `quality_flags` values: `PROCESSING_STATE_LOST` means the session was
+  completed after a backend restart lost its in-progress processing state.
+  Its metrics are the last stored checkpoint (written every few seconds while
+  streaming and on stream close), not the full session. A session in that state
+  cannot be restarted (409); complete or abort it and start a new one.
+  `REP_EVENTS_NOT_STORED` means per-repetition events could not be saved
+  because the `20261128120000_backend_rep_events` migration has not been
+  applied. The session's aggregate metrics are unaffected.

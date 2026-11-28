@@ -78,6 +78,26 @@ NUMBER_WORDS = {
     "eighty": 80,
     "ninety": 90,
 }
+# Exact plain-English names for each metric, given to the model so it stops
+# de-snaking field names into labels such as "projected knee angle max deg".
+# Every key of SessionMetrics must have one (enforced by a test). No label may
+# contain a number word or disallowed claim, or valid summaries would be rejected.
+METRIC_LABELS: dict[str, str] = {
+    "completed_reps": "completed repetitions",
+    "target_reps": "configured target repetitions",
+    "projected_knee_angle_min_deg": "lowest projected knee angle (degrees)",
+    "projected_knee_angle_max_deg": "highest projected knee angle (degrees)",
+    "projected_range_deg": "projected knee-angle range (degrees)",
+    "target_range_hit_count": "times the configured target angle range was reached",
+    "usable_frame_pct": "sampled frames that passed quality checks (percent)",
+    "median_rep_duration_seconds": "median repetition duration (seconds)",
+    "session_duration_seconds": "session duration (seconds)",
+}
+_LEADING_JUNK = re.compile(r"^[\s,;:\-\u2013\u2014\u2022*]+")
+_UNIT_WORDS = (
+    (re.compile(r"\bdeg\b", re.IGNORECASE), "degrees"),
+    (re.compile(r"\bpct\b", re.IGNORECASE), "percent"),
+)
 NUMBER_WORD_PATTERN = re.compile(
     r"\b(?:" + "|".join(NUMBER_WORDS) + r")\b",
     re.IGNORECASE,
@@ -122,6 +142,11 @@ def build_prompt(
         "usable-frames percentage indicates about how much of the session was usable. Never use "
         "the literal field names below (the snake_case keys such as completed_reps or "
         "usable_frame_pct) in any field — always translate them into plain English words. "
+        "Name each measurement with exactly these labels: "
+        + "; ".join(f"{key} is {label}" for key, label in METRIC_LABELS.items())
+        + ". Measurements missing from the input were not recorded; do not mention them. "
+        "Start every observed_values entry with the measurement label itself, with no "
+        "leading punctuation, and write units as the words degrees, percent or seconds. "
         "observed_values must be an array of strings. "
         "Write each observed_values entry as a short readable phrase naming the measurement, the "
         "value supplied for it, and its unit, taking the unit from the field name: deg means "
@@ -132,7 +157,11 @@ def build_prompt(
         "view, not validated anatomical measurements."
     )
     if previous_metrics is None:
-        user = json.dumps(metrics.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        user = json.dumps(
+            metrics.model_dump(mode="json", exclude_none=True),
+            sort_keys=True,
+            separators=(",", ":"),
+        )
         return system, user
 
     # AGENTS.md permits reporting a measured change across sessions, but only
@@ -147,8 +176,8 @@ def build_prompt(
         "measurement, not state the current value alone — do not put the comparison in "
         "clinician_review_note or any other field, only in observed_values. For every measurement "
         "that exists in both current and previous, state the two supplied numbers side by side as "
-        "a plain comparison, for example naming the current value and the previous value for the "
-        "same measurement. Never compute, round, or state a "
+        "a plain comparison, labelling each value with the words current session or previous "
+        "session so the reader can tell which video it came from. Never compute, round, or state a "
         "difference, percentage change, or rate of change — state only the two numbers exactly as "
         "supplied. Never describe the comparison as better, worse, improved, declined, progress, "
         "or regression, and never say whether it is a good or bad sign — state only that the two "
@@ -157,8 +186,8 @@ def build_prompt(
     )
     user = json.dumps(
         {
-            "current": metrics.model_dump(mode="json"),
-            "previous": previous_metrics.model_dump(mode="json"),
+            "current": metrics.model_dump(mode="json", exclude_none=True),
+            "previous": previous_metrics.model_dump(mode="json", exclude_none=True),
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -235,31 +264,103 @@ def validate_summary(
     return content
 
 
-def deterministic_summary(metrics: SessionMetrics) -> SummaryResult:
-    """Build a stable, non-clinical summary without claiming persistence."""
+def _angle_range_text(metrics: SessionMetrics) -> str | None:
     if metrics.projected_knee_angle_min_deg is None or metrics.projected_knee_angle_max_deg is None:
-        angle_note = (
-            "Projected angle range was unavailable because no valid estimates were collected."
+        return None
+    return (
+        f"{metrics.projected_knee_angle_min_deg:g} to "
+        f"{metrics.projected_knee_angle_max_deg:g} degrees"
+    )
+
+
+def tidy_summary(content: SummaryContent) -> SummaryContent:
+    """Remove leading punctuation and expand deg/pct unit abbreviations.
+
+    Purely cosmetic: it cannot add a number or a claim, and the caller
+    re-validates the result and keeps the original if validation fails.
+    """
+
+    def tidy(text: str) -> str:
+        text = _LEADING_JUNK.sub("", text).strip()
+        for pattern, word in _UNIT_WORDS:
+            text = pattern.sub(word, text)
+        return text
+
+    return SummaryContent(
+        headline=tidy(content.headline),
+        what_was_measured=tidy(content.what_was_measured),
+        observed_values=list(
+            dict.fromkeys(tidy(value) for value in content.observed_values if tidy(value))
+        ),
+        data_quality_note=tidy(content.data_quality_note),
+        clinician_review_note=content.clinician_review_note,
+    )
+
+
+def deterministic_summary(
+    metrics: SessionMetrics, previous_metrics: SessionMetrics | None = None
+) -> SummaryResult:
+    """Build a stable, non-clinical summary without claiming persistence.
+
+    With previous_metrics (the backend-selected comparable earlier session),
+    each measure is stated side by side for the current and previous video,
+    using only the recorded values. No difference, rate or direction is
+    computed or described, so the fallback stays useful without the provider
+    and never says more than the canonical metrics do.
+    """
+    if previous_metrics is None:
+        current_range = _angle_range_text(metrics)
+        if current_range is None:
+            angle_note = (
+                "Projected angle range was unavailable because no valid estimates were collected."
+            )
+        else:
+            angle_note = f"The projected angle range recorded was {current_range}."
+        return SummaryResult(
+            headline="Session measurements recorded",
+            what_was_measured=(
+                "The application measured projected knee movement and counted completed "
+                "repetitions."
+            ),
+            observed_values=[
+                f"{metrics.completed_reps} of {metrics.target_reps} configured "
+                "repetitions were counted.",
+                angle_note,
+            ],
+            data_quality_note=(
+                f"{metrics.usable_frame_pct:g}% of sampled frames met the configured landmark "
+                "quality checks."
+            ),
+            clinician_review_note=CLINICIAN_REVIEW_NOTE,
+            source="deterministic_fallback",
+            model_id=None,
+            disclaimer=NON_CLINICAL_DISCLAIMER,
+            generated_by="deterministic",
         )
-    else:
-        angle_note = (
-            "The projected angle range recorded was "
-            f"{metrics.projected_knee_angle_min_deg:g} to "
-            f"{metrics.projected_knee_angle_max_deg:g} degrees."
-        )
+
+    unavailable = "unavailable (no valid estimates were collected)"
+    current_range = _angle_range_text(metrics) or unavailable
+    previous_range = _angle_range_text(previous_metrics) or unavailable
     return SummaryResult(
-        headline="Session measurements recorded",
+        headline="Current and previous session measurements recorded",
         what_was_measured=(
-            "The application measured projected knee movement and counted completed repetitions."
+            "The application measured projected knee movement and counted completed "
+            "repetitions in the current video and in the previous video on the same protocol."
         ),
         observed_values=[
-            f"{metrics.completed_reps} of {metrics.target_reps} configured "
-            "repetitions were counted.",
-            angle_note,
+            "Completed repetitions of configured target: current video "
+            f"{metrics.completed_reps} of {metrics.target_reps}; previous video "
+            f"{previous_metrics.completed_reps} of {previous_metrics.target_reps}.",
+            f"Projected knee-angle range: current video {current_range}; "
+            f"previous video {previous_range}.",
+            f"Usable sampled frames: current video {metrics.usable_frame_pct:g}%; "
+            f"previous video {previous_metrics.usable_frame_pct:g}%.",
         ],
         data_quality_note=(
-            f"{metrics.usable_frame_pct:g}% of sampled frames met the configured landmark "
-            "quality checks."
+            "Usable sampled frames are the share of frames that met the configured landmark "
+            "quality checks. Angles are rounded 2D projected estimates from a single camera view, "
+            "not validated anatomical measurements. The values are listed as recorded; no "
+            "difference between the current and previous videos was calculated."
         ),
         clinician_review_note=CLINICIAN_REVIEW_NOTE,
         source="deterministic_fallback",
@@ -280,13 +381,11 @@ async def generate_summary(
 
     previous_metrics, when supplied, is the same patient's previous completed
     session on the same protocol — see build_prompt for how that changes the
-    request. The deterministic fallback stays single-session: it is a fixed
-    template with no model risk, but comparison text is exactly the kind of
-    prose this project writes by hand and reviews, not something to add to a
-    hard-coded string casually.
+    request. The deterministic fallback receives it too and lists the same
+    measures side by side, so a comparison stays available without the provider.
     """
     if not settings.nvidia_api_key.get_secret_value() or not settings.nvidia_model_id:
-        return deterministic_summary(metrics)
+        return deterministic_summary(metrics, previous_metrics)
 
     system, user = build_prompt(metrics, previous_metrics)
     timeout = httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0)
@@ -323,6 +422,11 @@ async def generate_summary(
                         _attempt + 1,
                     )
                     continue
+            tidied = validate_summary(
+                tidy_summary(validated).model_dump(), metrics, previous_metrics
+            )
+            if tidied is not None:
+                validated = tidied
             return SummaryResult(
                 **validated.model_dump(exclude={"clinician_review_note"}),
                 source="nvidia",
@@ -351,4 +455,4 @@ async def generate_summary(
         "NVIDIA summary unavailable after 2 attempts (model=%s); using deterministic template",
         settings.nvidia_model_id,
     )
-    return deterministic_summary(metrics)
+    return deterministic_summary(metrics, previous_metrics)

@@ -146,12 +146,24 @@ def test_session_runs_through_real_routes_and_fixture_stream() -> None:
         paused = client.get(f"/api/v1/sessions/{session_id}", headers=PATIENT).json()
         assert paused["status"] == "paused"
         assert paused["persisted"] is False
+        # Closing the stream checkpoints aggregates, so a restart now would
+        # not lose the counted repetitions.
+        assert paused["metrics"]["completed_reps"] == 8
 
         completed = client.post(f"/api/v1/sessions/{session_id}/complete", headers=PATIENT, json={})
         assert completed.status_code == 200
         assert completed.json()["status"] == "completed"
         assert completed.json()["metrics"]["completed_reps"] == 8
         assert completed.json()["raw_video_stored"] is False
+        assert "PROCESSING_STATE_LOST" not in completed.json()["quality_flags"]
+        rep_events = client.app.state.repository.rep_events_for(session_id)
+        assert [event["rep_index"] for event in rep_events] == list(range(1, 9))
+        assert all(
+            set(event)
+            == {"rep_index", "start_ms", "end_ms", "min_angle_deg", "max_angle_deg", "valid"}
+            for event in rep_events
+        )
+        assert all(event["end_ms"] > event["start_ms"] for event in rep_events)
 
         summary = client.post(f"/api/v1/sessions/{session_id}/summary", headers=PATIENT, json={})
         assert summary.status_code == 200
@@ -192,3 +204,56 @@ def test_server_drops_frames_that_exceed_configured_rate() -> None:
         assert event["type"] == "error"
         assert event["code"] == "RATE_LIMITED"
         assert vision.calls == 1
+
+
+def test_streaming_does_not_reread_storage_per_frame_and_stops_after_abort() -> None:
+    """Regression: re-reading the session from Supabase on every frame made live
+    streams fall behind the engine's gap limit, so nothing was counted."""
+    data, vision = _fixture_frames()
+    with _make_client(vision) as client:
+        session_id, token = _create_and_start(client)
+        repository = client.app.state.repository
+        reads = 0
+        original = repository.get_session
+
+        async def counting_get_session(sid: str) -> dict[str, Any] | None:
+            nonlocal reads
+            reads += 1
+            return await original(sid)
+
+        repository.get_session = counting_get_session
+        with client.websocket_connect(
+            f"/api/v1/sessions/{session_id}/stream?token={token}"
+        ) as websocket:
+            for source in data["frames"][:20]:
+                websocket.send_json(
+                    {
+                        "type": "frame",
+                        "session_id": session_id,
+                        "sequence": source["sequence"],
+                        "timestamp_ms": source["timestamp_ms"],
+                        "image_b64": "c3ludGhldGlj",
+                    }
+                )
+                assert websocket.receive_json()["type"] == "measurement"
+                time.sleep(0.02)
+            assert reads == 1  # the connect-time check only
+
+            # Ending the session elsewhere stops the open stream's frames.
+            assert (
+                client.post(f"/api/v1/sessions/{session_id}/abort", headers=PATIENT).status_code
+                == 200
+            )
+            time.sleep(0.02)
+            source = data["frames"][20]
+            websocket.send_json(
+                {
+                    "type": "frame",
+                    "session_id": session_id,
+                    "sequence": source["sequence"],
+                    "timestamp_ms": source["timestamp_ms"],
+                    "image_b64": "c3ludGhldGlj",
+                }
+            )
+            rejected = websocket.receive_json()
+            assert rejected["type"] == "error" and rejected["code"] == "INVALID_STATE"

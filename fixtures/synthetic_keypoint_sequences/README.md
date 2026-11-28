@@ -20,6 +20,12 @@ Regenerate the six current fixtures with:
 python backend/scripts/generate_synthetic_fixtures.py
 ```
 
+`clean_8_reps.json` is also what the vision service replays in
+`VISION_MODE=fixture` (override with `FIXTURE_SEQUENCE_PATH`; see
+`vision_service/README.md`). The service refuses to start on a file that is not
+labelled `simulated: true` with this mapping version, so keep the labels intact
+when regenerating.
+
 Every consumer must preserve the top-level `simulated: true` label. Coordinate
 values and configured angle bands are engineering fixtures, not clinical
 thresholds or model-accuracy evidence.

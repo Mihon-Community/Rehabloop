@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -90,11 +91,27 @@ def create_app(
     )
     vision = vision_client or VisionClient(config.vision_service_url)
 
+    async def sweep_idle_sessions(service: SessionService) -> None:
+        # Single worker only: another worker's live sessions would look idle here.
+        while True:
+            try:
+                await service.sweep_idle_sessions()
+            except Exception as exc:  # noqa: BLE001 - housekeeping must not stop the API
+                _logger.warning("Idle-session sweep failed (%s)", type(exc).__name__)
+            await asyncio.sleep(config.session_sweep_interval_seconds)
+
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_: FastAPI) -> AsyncIterator[None]:
+        sweeper = (
+            asyncio.create_task(sweep_idle_sessions(app_.state.session_service))
+            if config.session_sweep_interval_seconds > 0
+            else None
+        )
         try:
             yield
         finally:
+            if sweeper is not None:
+                sweeper.cancel()
             for resource in (auth_verifier, vision):
                 close = getattr(resource, "aclose", None)
                 if close is not None:

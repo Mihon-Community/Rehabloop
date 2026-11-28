@@ -334,7 +334,76 @@ detailed validation log this is summarized from; update both together.
   environment-sourced setting field explicitly. Verified live:
   `docker compose exec vision_service pytest` now passes all 9.
 
-## Outstanding
+## Implemented 2026-11-28 (uncommitted, feature/lennox) — post-discharge follow-up
+
+Per `docs/post_discharge_follow_up_backend.md` and `docs/backend_guide.md` §14–15.
+All additive API changes are under **PROPOSED** in `docs/api_contract.md` and
+need Steve's review before merge. No migration, no new table.
+
+- `started_at` in session responses and progress `sessions[]` items.
+- Prior-session selection tightened (`SessionService._previous_comparable_session`):
+  same patient, completed, started strictly earlier (parsed instants, not string
+  order), same protocol ID + version, same model/mapping/analytics versions.
+- Summary response adds structured `comparison` (prior session ID, start time,
+  identity, canonical metrics, quality flags) or `null`. Stored inside the
+  existing `ai_summaries.body`; older cached summaries return `null`.
+- Deterministic fallback lists current vs previous values side by side, with no
+  difference computed. It is tested to pass `validate_summary` itself. The first
+  draft failed that check because "one camera view" counted as the number 1,
+  so the template avoids number words.
+- NVIDIA comparison prompt now requires "current session"/"previous session"
+  labels. Live-checked twice with synthetic metrics only; both responses passed
+  validation (`source: nvidia`).
+- New `GET /api/v1/clinicians/me/patients`: the caller's active assignments only,
+  403 for non-clinicians.
+- Fix: `SessionMetrics` angle fields default to `None`. Supabase stores only
+  numeric metrics, so a no-valid-frames session read back from Supabase
+  previously failed validation when a summary was requested.
+- Independent QA pass (agent, live HTTP/WebSocket on fixture stack) found two
+  issues, both fixed with tests. First, resuming a paused session overwrote
+  `started_at`, which could reorder comparisons; it now keeps the first start.
+  Second, sessions with `unknown`/missing measurement versions matched each
+  other; they are now never compared.
+- Backend: 69 passed / 1 live skipped; vision 9 passed; ruff, format, mypy clean.
+- The NVIDIA key used for the live check is the one listed below as not yet
+  confirmed rotated. It was read from the ignored `.env` and never printed.
+
+## Implemented 2026-11-28/29 (uncommitted) — robustness pass
+
+Each item was checked against the code or the live database first.
+
+- **Demo now counts reps.** Vision fixture mode replays the labelled
+  `clean_8_reps.json` (configurable `FIXTURE_SEQUENCE_PATH`; fails closed if
+  missing or mislabelled) instead of 4 hand-written frames at 141–170°, which
+  never entered the seeded protocol's bands. Protocol thresholds are unchanged.
+  Vision 29 passed.
+- **Per-frame storage reads removed.** Found during the live run: every frame
+  re-read the session from Supabase, so the live stack processed 15 frames in
+  26 s and counted 0 reps. It now uses in-process stream state. Live re-run:
+  199 frames in 30 s, 9 reps (8 per fixture pass), 99.5% usable.
+- **Restart safety.** Background aggregate checkpoints, `PROCESSING_STATE_LOST`
+  on lost engines, no resume of a lost started session, and checkpoint/complete
+  race prevention (tested).
+- **Abort endpoint and idle sweep** (PROPOSED). On first reload the sweep
+  aborted exactly the two stuck synthetic sessions from 2026-11-27, matching a
+  read-only dry run done beforehand.
+- **Rep events.** Code plus migration `20261128120000_backend_rep_events.sql`,
+  **applied 2026-11-29** via Supabase MCP `apply_migration` (with user
+  approval). A rollback test run beforehand caught a missing `select` grant
+  that the upsert needs; it was fixed before applying. After applying: the
+  advisors showed no new findings, and a live session stored all 7 counted
+  reps in `rep_events` with no `REP_EVENTS_NOT_STORED` flag.
+- **Batched history reads**: 4 requests total, tested at 25 sessions.
+- **Summary wording**: exact metric labels in the prompt, unrecorded metrics
+  omitted from the model input, cosmetic tidy (leading punctuation, deg/pct)
+  that is re-validated. Live: labels are now plain words. Validation
+  rejections still happen intermittently and fall back to the template.
+- **RLS matrix test** `supabase/tests/rls_matrix.sql`: **run 2026-11-29**
+  against the live project (user approved). `RLS_MATRIX_PASSED (43 checks)`:
+  5 roles x 7 tables, plus client writes blocked for 4 users. All fixtures
+  were rolled back (verified afterwards).
+- Backend: 80 passed / 1 live skipped; ruff, format, mypy clean.
+
 
 - **Resolved 2026-11-27**: the live project held three rows that were stale
   relative to the checked-in seed, each breaking a different step of the

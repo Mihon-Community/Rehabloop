@@ -8,10 +8,15 @@ import json
 import httpx
 import pytest
 from app.core.config import Settings
+from app.schemas.summary import SummaryContent, SummaryResult
 from app.services.nvidia_summary import (
     CLINICIAN_REVIEW_NOTE,
+    DISALLOWED_CLAIMS,
+    METRIC_LABELS,
     NON_CLINICAL_DISCLAIMER,
+    NUMBER_WORD_PATTERN,
     build_prompt,
+    deterministic_summary,
     generate_summary,
     summary_response_format,
     validate_summary,
@@ -125,7 +130,9 @@ def test_sends_only_minimal_metrics_and_returns_validated_metadata() -> None:
     assert result.disclaimer == NON_CLINICAL_DISCLAIMER
     assert len(seen) == 1
     body = json.loads(seen[0].content)
-    assert json.loads(body["messages"][1]["content"]) == METRICS.model_dump(mode="json")
+    assert json.loads(body["messages"][1]["content"]) == METRICS.model_dump(
+        mode="json", exclude_none=True
+    )
     assert body["response_format"] == summary_response_format()
     assert body["stream"] is False
     assert "Authorization" in seen[0].headers
@@ -190,14 +197,14 @@ def test_single_session_prompt_is_unchanged_without_previous_metrics() -> None:
     """Regression: adding the comparison feature must not alter the existing,
     already-tested single-session request shape."""
     _, user = build_prompt(METRICS)
-    assert json.loads(user) == METRICS.model_dump(mode="json")
+    assert json.loads(user) == METRICS.model_dump(mode="json", exclude_none=True)
 
 
 def test_comparison_prompt_nests_current_and_previous() -> None:
     system, user = build_prompt(METRICS, PREVIOUS_METRICS)
     assert json.loads(user) == {
-        "current": METRICS.model_dump(mode="json"),
-        "previous": PREVIOUS_METRICS.model_dump(mode="json"),
+        "current": METRICS.model_dump(mode="json", exclude_none=True),
+        "previous": PREVIOUS_METRICS.model_dump(mode="json", exclude_none=True),
     }
     assert "never" in system.lower() and "difference" in system.lower()
 
@@ -247,8 +254,8 @@ def test_generate_summary_sends_both_sessions_when_previous_is_supplied() -> Non
     body = json.loads(seen[0].content)
     sent_user = json.loads(body["messages"][1]["content"])
     assert sent_user == {
-        "current": METRICS.model_dump(mode="json"),
-        "previous": PREVIOUS_METRICS.model_dump(mode="json"),
+        "current": METRICS.model_dump(mode="json", exclude_none=True),
+        "previous": PREVIOUS_METRICS.model_dump(mode="json", exclude_none=True),
     }
 
 
@@ -262,3 +269,85 @@ def test_unconfigured_client_returns_deterministic_fallback() -> None:
     assert result.source == "deterministic_fallback"
     assert result.model_id is None
     assert result.disclaimer == NON_CLINICAL_DISCLAIMER
+
+
+def _content(result: SummaryResult) -> dict[str, object]:
+    return result.model_dump(include=set(SummaryContent.model_fields))
+
+
+def test_deterministic_fallback_lists_previous_values_side_by_side() -> None:
+    result = deterministic_summary(METRICS, PREVIOUS_METRICS)
+    assert result.source == "deterministic_fallback"
+    assert result.observed_values == [
+        "Completed repetitions of configured target: current video 4 of 8; previous video 2 of 8.",
+        "Projected knee-angle range: current video 70 to 120.5 degrees; "
+        "previous video 75 to 115 degrees.",
+        "Usable sampled frames: current video 87.5%; previous video 92%.",
+    ]
+    assert "projected estimates" in result.data_quality_note
+    # The fixed template must itself pass the provider-output safety checks:
+    # no verdict/clinical language and no number outside the two sessions.
+    assert validate_summary(_content(result), METRICS, PREVIOUS_METRICS) is not None
+    assert validate_summary(_content(result), METRICS) is None
+
+
+def test_deterministic_fallback_marks_unavailable_angles_in_comparison() -> None:
+    no_angles = PREVIOUS_METRICS.model_copy(
+        update={"projected_knee_angle_min_deg": None, "projected_knee_angle_max_deg": None}
+    )
+    result = deterministic_summary(METRICS, no_angles)
+    assert (
+        "previous video unavailable (no valid estimates were collected)"
+        in (result.observed_values[1])
+    )
+    assert validate_summary(_content(result), METRICS, no_angles) is not None
+
+
+def test_single_session_fallback_text_is_unchanged() -> None:
+    result = deterministic_summary(METRICS)
+    assert result.observed_values == [
+        "4 of 8 configured repetitions were counted.",
+        "The projected angle range recorded was 70 to 120.5 degrees.",
+    ]
+    assert result.comparison is None
+
+
+def test_provider_failure_falls_back_to_side_by_side_comparison() -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(503))
+    result = asyncio.run(
+        generate_summary(
+            METRICS, _settings(), previous_metrics=PREVIOUS_METRICS, transport=transport
+        )
+    )
+    assert result.source == "deterministic_fallback"
+    assert "previous video 2 of 8" in result.observed_values[0]
+
+
+def test_every_metric_has_a_plain_label_that_passes_the_safety_checks() -> None:
+    assert set(METRIC_LABELS) == set(SessionMetrics.model_fields)
+    system, _ = build_prompt(METRICS)
+    for key, label in METRIC_LABELS.items():
+        assert f"{key} is {label}" in system
+        assert not DISALLOWED_CLAIMS.search(label)
+        assert not NUMBER_WORD_PATTERN.search(label)
+
+
+def test_provider_text_is_tidied_and_revalidated() -> None:
+    content = {
+        **VALID_CONTENT,
+        "observed_values": [
+            ", highest projected knee angle: current session 120.5 deg, previous session 115 deg",
+            "- sampled frames: current session 87.5 pct, previous session 92 pct",
+        ],
+    }
+    transport = httpx.MockTransport(lambda request: _provider_response(content))
+    result = asyncio.run(
+        generate_summary(
+            METRICS, _settings(), previous_metrics=PREVIOUS_METRICS, transport=transport
+        )
+    )
+    assert result.source == "nvidia"
+    assert result.observed_values == [
+        "highest projected knee angle: current session 120.5 degrees, previous session 115 degrees",
+        "sampled frames: current session 87.5 percent, previous session 92 percent",
+    ]

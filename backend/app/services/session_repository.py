@@ -11,6 +11,10 @@ class SessionRepository(Protocol):
 
     async def clinician_has_patient(self, clinician_id: str, patient_id: str) -> bool: ...
 
+    async def list_clinician_patients(self, clinician_id: str) -> list[dict[str, Any]]:
+        """Active assignments only, as ``{patient_id, display_name}`` rows."""
+        ...
+
     async def get_profile(self, user_id: str) -> dict[str, Any] | None: ...
 
     async def consent_is_valid(self, consent_id: str, patient_id: str) -> bool: ...
@@ -51,7 +55,25 @@ class SessionRepository(Protocol):
         ended_at: str,
         metrics: dict[str, Any],
         quality_flags: list[str],
-    ) -> dict[str, Any] | None: ...
+        rep_events: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any] | None:
+        """Atomically store aggregates, flags and per-rep events and mark the
+        session completed, only while it is active or paused."""
+        ...
+
+    async def checkpoint_metrics(self, session_id: str, metrics: dict[str, Any]) -> None:
+        """Store in-progress aggregate metrics (never frames) for restart recovery."""
+        ...
+
+    async def abort_session(self, session_id: str, ended_at: str) -> dict[str, Any] | None:
+        """Compare-and-set to 'aborted' from draft/ready/active/paused only.
+        Returns the updated session, or None if it was not in an abortable state."""
+        ...
+
+    async def abort_stale_sessions(self, cutoff: str, exclude_ids: list[str]) -> list[str]:
+        """Abort unfinished sessions whose start (or creation, if never started)
+        is older than ``cutoff``, except ``exclude_ids``. Returns aborted IDs."""
+        ...
 
     async def list_sessions(self, patient_id: str) -> list[dict[str, Any]]: ...
 

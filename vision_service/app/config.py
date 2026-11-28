@@ -13,6 +13,10 @@ class VisionSettings(BaseSettings):
     movenet_target_side: str = "left"
     log_level: str = "INFO"
     max_frame_rate: int = Field(default=8)
+    # Labelled synthetic sequence replayed in fixture mode. Empty selects
+    # fixtures/synthetic_keypoint_sequences/clean_8_reps.json, which resolves to
+    # the repo-root fixtures/ locally and the read-only /fixtures mount in Docker.
+    fixture_sequence_path: str = ""
 
     @property
     def mode(self) -> str:
