@@ -461,7 +461,12 @@ class SessionService:
         metrics = SessionMetrics.model_validate(session["metrics"])
         previous = await self._previous_comparable_session(session)
         previous_metrics = previous[1] if previous is not None else None
-        result = await generate_summary(metrics, self.settings, previous_metrics=previous_metrics)
+        result = await generate_summary(
+            metrics,
+            self.settings,
+            previous_metrics=previous_metrics,
+            quality_flags=session.get("quality_flags", []),
+        )
         comparison = self._comparison(previous[0]) if previous is not None else None
         result = result.model_copy(update={"comparison": comparison})
         stored_copy = result.model_copy(
@@ -620,11 +625,38 @@ class SessionService:
             target_reps = integer_parameter("target_reps")
             if target_reps < 1:
                 raise ValueError("target_reps must be positive")
+            follow_up_interval_days(parameters)
         except (TypeError, ValueError, OverflowError) as exc:
             raise HTTPException(
                 status_code=422, detail="Invalid clinician protocol parameters"
             ) from exc
         return config, target_reps
+
+
+# Accepted range for the optional clinician-set follow-up interval. These are
+# input-validation limits only; there is deliberately no default interval.
+FOLLOW_UP_INTERVAL_MIN_DAYS = 1
+FOLLOW_UP_INTERVAL_MAX_DAYS = 365
+
+
+def follow_up_interval_days(parameters: dict[str, Any]) -> int | None:
+    """The optional clinician-set ``follow_up_interval_days`` protocol parameter.
+
+    Returns None when the clinician did not set one; no default is ever
+    assumed. Raises ValueError unless the value is a plain ``int`` (not a bool,
+    float or string) within the accepted range.
+    """
+    if "follow_up_interval_days" not in parameters:
+        return None
+    value = parameters["follow_up_interval_days"]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("follow_up_interval_days must be an integer")
+    if not FOLLOW_UP_INTERVAL_MIN_DAYS <= value <= FOLLOW_UP_INTERVAL_MAX_DAYS:
+        raise ValueError(
+            f"follow_up_interval_days must be between {FOLLOW_UP_INTERVAL_MIN_DAYS} "
+            f"and {FOLLOW_UP_INTERVAL_MAX_DAYS}"
+        )
+    return value
 
 
 def _unknown_version(value: object) -> bool:

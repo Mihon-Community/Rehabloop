@@ -18,7 +18,8 @@ this repo's code and against the running containers, not assumed.
 3. **Input preprocessing**: `vision_service/app/movenet_runner.py` —
    base64-decoded JPEG/PNG → RGB → resize-with-pad to 192×192 (MoveNet's
    fixed input size) → raw pixel array. Frame rate is capped by
-   `MAX_FRAME_RATE` (default 8 fps) and enforced server-side in the WebSocket
+   `MAX_FRAME_RATE` (default 10 fps since 2026-11-29; the frontend samples at
+   8 fps) and enforced server-side in the WebSocket
    handler (`backend/app/api/v1/router.py`).
 4. **Keypoint output**: full COCO-17 output read from the model, then mapped
    down to three named points (`selected_hip`/`selected_knee`/`selected_ankle`)

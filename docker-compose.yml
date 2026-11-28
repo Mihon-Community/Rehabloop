@@ -16,7 +16,7 @@ services:
       MOVENET_MODEL_NAME: ${MOVENET_MODEL_NAME:-movenet-singlepose-lightning}
       MOVENET_TARGET_SIDE: ${MOVENET_TARGET_SIDE:-left}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      MAX_FRAME_RATE: ${MAX_FRAME_RATE:-8}
+      MAX_FRAME_RATE: ${MAX_FRAME_RATE:-10}
     volumes:
       # Source bind mount for live reload; checkpoints are NEVER written here.
       - ./vision_service:/app
@@ -55,7 +55,7 @@ services:
       NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
       NVIDIA_MODEL_ID: ${NVIDIA_MODEL_ID:-}
       STORE_RAW_VIDEO: ${STORE_RAW_VIDEO:-false}
-      MAX_FRAME_RATE: ${MAX_FRAME_RATE:-8}
+      MAX_FRAME_RATE: ${MAX_FRAME_RATE:-10}
       VISION_SERVICE_URL: ${VISION_SERVICE_URL:-http://vision_service:8001}
       SESSION_TOKEN_TTL_SECONDS: ${SESSION_TOKEN_TTL_SECONDS:-300}
       MOVENET_MODEL_NAME: ${MOVENET_MODEL_NAME:-movenet-singlepose-lightning}

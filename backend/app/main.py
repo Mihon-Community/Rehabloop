@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.v1.follow_up import router as v1_follow_up_router
 from .api.v1.router import router as v1_router
 from .core.auth import DevAuthVerifier, SessionTokenStore, SupabaseJWTAuthVerifier
 from .core.config import Settings, get_settings
@@ -138,6 +139,7 @@ def create_app(
     app.state.session_service = SessionService(config, storage, app.state.token_store)
     app.state.vision_client = vision
     app.include_router(v1_router)
+    app.include_router(v1_follow_up_router)
 
     @app.get("/", include_in_schema=False)
     def root() -> dict[str, str]:

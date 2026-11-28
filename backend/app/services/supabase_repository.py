@@ -14,6 +14,8 @@ CAMERA_CONSENT_VERSION = "camera-processing-v1"
 CAMERA_CONSENT_PURPOSE = "camera_processing"
 ABORTABLE_STATUSES = ("draft", "ready", "active", "paused")
 REP_EVENTS_NOT_STORED = "REP_EVENTS_NOT_STORED"
+# Read only these rep_events columns: never the row id or the quality blob.
+REP_EVENT_COLUMNS = "rep_index,start_ms,end_ms,min_angle_deg,max_angle_deg,valid"
 # PostgREST's error code when an RPC function does not exist in its schema cache.
 _MISSING_FUNCTION_CODE = "PGRST202"
 
@@ -411,6 +413,18 @@ class SupabaseRepository:
             params={"select": "*", "patient_id": f"eq.{patient_id}", "order": "created_at.desc"},
         )
         return await self._assemble_sessions(rows or [])
+
+    async def list_rep_events(self, session_id: str) -> list[dict[str, Any]]:
+        rows = await self._request(
+            "GET",
+            "rep_events",
+            params={
+                "select": REP_EVENT_COLUMNS,
+                "session_id": f"eq.{session_id}",
+                "order": "rep_index.asc",
+            },
+        )
+        return [dict(row) for row in rows or []]
 
     async def checkpoint_metrics(self, session_id: str, metrics: dict[str, Any]) -> None:
         await self._save_metrics(session_id, metrics)

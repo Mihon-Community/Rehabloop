@@ -27,7 +27,9 @@ class Settings(BaseSettings):
     nvidia_model_id: str = ""
 
     store_raw_video: bool = False
-    max_frame_rate: int = Field(default=8, ge=1, le=60)
+    # Server-side frame cap. Kept above the frontend's 8 fps sampling so timer
+    # jitter does not drop frames (at 8 = 8 about a third were dropped).
+    max_frame_rate: int = Field(default=10, ge=1, le=60)
     vision_service_url: str = "http://vision_service:8001"
     session_token_ttl_seconds: int = Field(default=300, ge=1, le=3600)
     # Operational session housekeeping (not clinical parameters). Sessions left

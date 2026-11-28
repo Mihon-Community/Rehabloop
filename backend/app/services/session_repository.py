@@ -77,6 +77,16 @@ class SessionRepository(Protocol):
 
     async def list_sessions(self, patient_id: str) -> list[dict[str, Any]]: ...
 
+    async def list_rep_events(self, session_id: str) -> list[dict[str, Any]]:
+        """Stored per-repetition rows for one session, ordered by ``rep_index``.
+
+        Read-only. Each row has ``rep_index``, ``start_ms``, ``end_ms``,
+        ``min_angle_deg``, ``max_angle_deg`` and ``valid``: timing and projected
+        angle estimates only, never frames or landmarks. Callers authorize the
+        session first; this method does not.
+        """
+        ...
+
     async def save_summary(self, session_id: str, summary: dict[str, Any]) -> bool: ...
 
     async def get_summary(self, session_id: str) -> dict[str, Any] | None: ...

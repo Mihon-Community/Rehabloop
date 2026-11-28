@@ -69,7 +69,9 @@ detailed validation log this is summarized from; update both together.
   review required"). Now a fixed constant. Regression test added.
 - Supabase demo seed (`001_synthetic_demo.sql`) had stale protocol
   parameter keys that no longer match `_protocol_configuration`. Fixed in
-  the repo; not applied to the live project.
+  the repo. Checked 2026-11-29: the live demo protocol's parameters already
+  match the corrected seed exactly (its clinician link and consents are
+  present too), so nothing needed applying.
 
 ## Fixed 2026-11-27 (uncommitted — left staged for review per this session's instructions)
 
@@ -387,7 +389,7 @@ Each item was checked against the code or the live database first.
 - **Abort endpoint and idle sweep** (PROPOSED). On first reload the sweep
   aborted exactly the two stuck synthetic sessions from 2026-11-27, matching a
   read-only dry run done beforehand.
-- **Rep events.** Code plus migration `20261128120000_backend_rep_events.sql`,
+- **Rep events.** Code plus migration `20261128213609_backend_rep_events.sql`,
   **applied 2026-11-29** via Supabase MCP `apply_migration` (with user
   approval). A rollback test run beforehand caught a missing `select` grant
   that the upsert needs; it was fixed before applying. After applying: the
@@ -468,7 +470,7 @@ Each item was checked against the code or the live database first.
   separate for clarity; indexes expected unused on a low-traffic/synthetic
   project). No new action; status unconfirmed today since advisors
   couldn't be re-run.
-- **Migration documentation nuance**: `supabase/migrations/20261124120200_advisor_fixes.sql`
+- **Migration documentation nuance**: `supabase/migrations/20261124120628_advisor_fixes.sql`
   moves the `on_auth_user_created` trigger (on `auth.users`) from calling
   `public.handle_new_user()` to `private.handle_new_user()` and drops the
   old public function. A future remote-schema check should expect
@@ -507,6 +509,21 @@ Each item was checked against the code or the live database first.
   in scope — see `AGENTS.md`'s "Safety and data handling" section for the
   exact, controlling wording. `CLAUDE.md`'s "Dataset and model-handling
   rules" updated to match.
+
+## Implemented 2026-11-29 (uncommitted) — session report rewrite
+
+- The live NVIDIA report was unreadable: the small model
+  (`nemotron-3.5-bolt-e4b`) wrote every line, producing label dumps, a broken
+  headline and unpunctuated value rows. Now the backend generates the headline,
+  measurement rows (current value plus previous session) and a data-quality
+  note that explains flags in plain words. The model writes only a short
+  overview with no numbers, gated by `validate_overview()`.
+- Live: 3 of 3 overviews were accepted after tightening to 60 words. The real
+  report for session `7798df20` was checked in the browser.
+- Backend: 91 passed / 1 live skipped; lint, format and types clean.
+- Frontend follow-ups for Steve: the card is still titled "AI-generated
+  explanation" although only the overview is model-written; rows have no
+  spacing or table; the `comparison` dates are not shown.
 
 ## Explicitly not planned
 

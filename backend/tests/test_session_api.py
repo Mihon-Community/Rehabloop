@@ -644,7 +644,7 @@ def test_follow_up_summary_returns_structured_side_by_side_comparison() -> None:
         )
         assert first_summary.status_code == 200
         assert first_summary.json()["comparison"] is None
-        assert len(first_summary.json()["observed_values"]) == 2
+        assert first_summary.json()["observed_values"][0] == "Repetitions counted: 3 of 8 target."
 
         second = _complete_session(client, protocol_id)
         response = client.post(
@@ -667,10 +667,12 @@ def test_follow_up_summary_returns_structured_side_by_side_comparison() -> None:
             "quality_flags": previous["quality_flags"],
         }
         observed = " ".join(body["observed_values"])
-        assert "current video 0 of 8; previous video 3 of 8" in observed
-        assert "previous video 72.5 to 111 degrees" in observed
-        assert "current video unavailable" in observed
-        assert "previous video 64%" in observed
+        assert "Repetitions counted: 0 of 8 target (previous session: 3)." in observed
+        assert "not available (no valid angle estimates)" in observed
+        assert "(previous session: 72.5 to 111 degrees)" in observed
+        assert "Frames that passed quality checks: 0% (previous session: 64%)." in observed
+        assert body["headline"] == "No measurable movement was recorded in this session"
+        assert "no movement could be measured" in body["data_quality_note"]
 
         # The earlier session's summary is not retroactively compared with
         # the later one.

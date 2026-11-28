@@ -58,7 +58,7 @@ backend/tests/              # auth, health, session/stream, summaries, movement 
 vision_service/app/{main,inference,keypoint_adapter,schemas,config}.py
 vision_service/config/movenet_keypoint_mapping.yaml
 vision_service/tests/
-supabase/migrations/20261124120000_initial_schema.sql
+supabase/migrations/20261124120501_initial_schema.sql
 supabase/seed/001_synthetic_demo.sql
 fixtures/synthetic_keypoint_sequences/ + approved_test_frames/ (labelled synthetic JSON traces)
 ```
@@ -169,9 +169,11 @@ math only, not MoveNet accuracy or clinical performance.
   Supabase MCP `apply_migration`. Never edit an applied
   migration — add a new one. After applying, run the security and performance
   advisors and fix RLS findings in a new migration.
-- This connected project's MCP ledger assigns server-generated versions that
-  differ from local filename timestamps, including for earlier migrations.
-  Do not run `supabase db push` until local and remote history is reconciled.
+- Local migration filenames match the remote ledger versions. They were
+  reconciled on 2026-11-29 by renaming the local files to the versions
+  `list_migrations` reports; contents are unchanged. The MCP `apply_migration`
+  assigns its own version, so after applying a new migration, rename the local
+  file to the version `list_migrations` reports for it.
 - RLS is enabled on every exposed table. Policy pattern: patient reads own rows;
   assigned clinician reads linked patients via `clinician_link_active()`;
   metrics, rep events, flags, and summaries are readable through the parent
@@ -200,8 +202,8 @@ The read-only Section 12 review identified client-side write paths for
 clinician links, sessions, and in-place protocol changes, broad clinician
 access to audit rows, missing indexes on two session child tables, and no
 database constraint on raw-video metadata. The new
-20261124120300_backend_write_boundaries.sql and
-20261124200048_backend_atomic_session_writes_and_service_grants.sql migrations
+20261125090352_backend_write_boundaries.sql and
+20261125090508_backend_atomic_session_writes_and_service_grants.sql migrations
 address these issues and add atomic protocol/session writes. Both were applied
 through Supabase MCP. The synthetic patient/clinician RLS matrix and both RPCs
 passed in a transaction that was rolled back.
@@ -215,6 +217,19 @@ passed in a transaction that was rolled back.
   draft a clinician note repeating measured values and missing data.
   Disallowed: diagnosis, recovery/safety claims, new exercises or target
   changes, invented values, low-confidence → confident statements.
+- **Report composition (2026-11-29).** The backend generates `headline`,
+  `observed_values` and `data_quality_note` from the stored metrics and
+  quality flags, so every number is the stored value. The layout is fixed:
+  repetitions against target, projected knee-angle range, usable frames,
+  median time per repetition, and recording length, each with the previous
+  session's value when a comparison exists. The provider writes only
+  `what_was_measured`, a short overview with no numbers, requested as
+  `{"overview": ...}` with a strict schema. `validate_overview()` rejects any
+  digit or number word, disallowed claim, snake_case, label-list dump, or text
+  outside 15–70 words. Quality flags are never sent to the provider. On
+  rejection or failure a fixed overview is used and `source` is
+  `deterministic_fallback`. `source: nvidia` therefore means only the overview
+  paragraph was model-written.
 - Strict JSON schema (`headline`, `what_was_measured`, `observed_values`,
   `data_quality_note`, `clinician_review_note`). `validate_summary()` rejects
   disallowed claims and any invented number; the UI renders canonical stored
@@ -352,7 +367,7 @@ the same narrow integration using the existing movement-session records.
   nothing.
 - **Rep events.** Completion sends each counted repetition's timing and
   projected angle range to `backend_complete_session_with_reps`
-  (`20261128120000_backend_rep_events.sql`). Until that migration is applied,
+  (`20261128213609_backend_rep_events.sql`). Until that migration is applied,
   completion falls back to `backend_complete_session` and adds
   `REP_EVENTS_NOT_STORED`. Rep events are stored only; no API returns them yet.
 - **History reads** use four batched PostgREST requests however many
@@ -380,9 +395,8 @@ the same narrow integration using the existing movement-session records.
 5. Complete clinical, privacy, and legal review before any patient-facing use
    of MoveNet measurements or generated summaries. Projected angles remain
    unvalidated estimates.
-6. Enable leaked-password protection in Supabase Auth and reconcile
-   MCP-generated remote migration versions with local migration filenames
-   before returning to the Supabase CLI workflow.
+6. Enable leaked-password protection in Supabase Auth. (The migration ledger
+   was reconciled on 2026-11-29; see §7.)
 7. Re-run the NVIDIA synthetic numeric-summary smoke check after changing the
    provider or model configuration. Keep credentials in ignored server-side
    configuration only.

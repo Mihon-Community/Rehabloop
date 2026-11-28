@@ -161,6 +161,9 @@ class InMemoryRepository:
     def rep_events_for(self, session_id: str) -> list[dict[str, Any]]:
         return deepcopy(self._rep_events.get(session_id, []))
 
+    async def list_rep_events(self, session_id: str) -> list[dict[str, Any]]:
+        return sorted(self.rep_events_for(session_id), key=lambda event: event["rep_index"])
+
     async def list_sessions(self, patient_id: str) -> list[dict[str, Any]]:
         return [
             deepcopy(session)
