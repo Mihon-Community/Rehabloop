@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import '@/styles/dashboard.css';
 import { X } from '@/components/icon';
 
 export interface StackNotification {
@@ -56,7 +57,7 @@ export function NotificationList({
         {shown.map((item) => (
           <li
             key={item.id}
-            className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"
+            className="glass-row flex items-start gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-3 shadow-[var(--shadow-soft)]"
           >
             {item.icon}
             <div className="min-w-0 flex-1">

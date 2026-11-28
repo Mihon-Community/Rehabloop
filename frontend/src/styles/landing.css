@@ -1,0 +1,236 @@
+/* Aurora Clinical - public landing page. Tokens come from index.css. */
+
+.landing-root {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: var(--foreground);
+  background: var(--background);
+}
+
+/* Fixed mesh gradient behind everything; never flat. */
+.landing-root::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 38rem at 12% -6%, var(--mesh-1), transparent 70%),
+    radial-gradient(42rem 36rem at 92% 8%, var(--mesh-2), transparent 70%),
+    radial-gradient(46rem 40rem at 50% 108%, var(--mesh-3), transparent 70%);
+}
+
+/* Sticky glass header. */
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--shadow-ink) 28%, transparent);
+}
+
+.landing-nav-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  padding: 0 0.85rem;
+  color: var(--muted-foreground);
+  transition:
+    color var(--dur-hover) var(--ease-aurora),
+    background-color var(--dur-hover) var(--ease-aurora);
+}
+.landing-nav-link:hover {
+  color: var(--primary);
+  background: var(--gradient-brand-soft);
+}
+
+.landing-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.8rem;
+  color: var(--primary-foreground);
+  background: var(--gradient-brand);
+  box-shadow: var(--glow-ring);
+}
+
+.landing-section {
+  scroll-margin-top: 5.5rem;
+}
+
+.landing-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--accent-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.landing-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.landing-gradient-text {
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* Frosted glass card. */
+.landing-glass {
+  position: relative;
+  padding: 1.5rem;
+  border-radius: var(--radius-xl);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+.landing-glass:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+}
+
+.landing-glass-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.landing-glass-meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.landing-chip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.9rem;
+  color: var(--accent-foreground);
+  background: var(--gradient-brand-soft);
+  border: 1px solid var(--glass-border);
+}
+
+.landing-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+.landing-head > :nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.landing-step-no {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Band that separates sections without a hard border. */
+.landing-band {
+  background: color-mix(in srgb, var(--card) 38%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.landing-hero-card {
+  padding: 1.5rem;
+  border-radius: 26px;
+}
+
+/* Static pre-rendered poster shown until the live canvas enters view. */
+.landing-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.landing-twin-frame {
+  height: 160px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--muted-bg) 70%, transparent);
+}
+.landing-twin-frame .twin-canvas {
+  height: 160px;
+}
+
+/* A chart mark must not pulse idly or imply a live reading. */
+.landing-root .hero-pulse {
+  animation: none;
+  opacity: 1;
+}
+
+.landing-footer {
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+.landing-cta-panel {
+  border-radius: 28px;
+  padding: 2rem;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-glass,
+  .landing-glass:hover {
+    transform: none;
+    transition: none;
+  }
+}

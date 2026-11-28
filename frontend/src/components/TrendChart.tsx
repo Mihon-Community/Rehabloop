@@ -1,148 +1,53 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import {
   Area,
+  Bar,
+  BarChart,
   CartesianGrid,
   ComposedChart,
-  LabelList,
   Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { useTheme } from '@/app/themeStore';
-import {
-  EChartsBarChart,
-  type ChartConfig,
-} from '@/components/evilcharts/charts/echarts-bar-chart';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { SimulatedBadge } from './SimulatedBadge';
+import { ChartCard, ChartTooltip, type ChartRange } from './ChartCard';
 import type { DataSource, SessionRecord } from '@/types';
-import { Activity, ChartNoAxesCombined, Gauge, TableProperties } from '@/components/icon';
-import { Button } from '@/components/base';
+import { formatSessionDate, shortDateLabel } from '@/lib/format';
+import { Activity, ChartNoAxesCombined, Gauge } from '@/components/icon';
 
-// Series colours reference the active theme's own tokens (see src/index.css),
-// so every chart matches the active theme — never a fixed hex. Both charts here
-// plot a SINGLE series, so both take slot 1: the hue means "the measured
-// series", and the two are told apart by title and axis, not by colour. Slot 2
-// stays reserved for the one real two-mark comparison (the Recovery Twin).
-const qualityChartConfig = {
-  quality: { label: 'Usable frames (%)', colors: { light: ['var(--chart-1)'] } },
-} satisfies ChartConfig;
-
+// Both charts plot a SINGLE series, so both use var(--chart-1) only. Slot 2 is
+// reserved for the Recovery Twin comparison.
 interface Props {
   sessions: SessionRecord[];
   source: DataSource;
 }
 
-/** Branded tooltip so charts read as part of the design system, not a raw Recharts default. */
-function ChartTooltip({
-  active,
-  payload,
-  label,
-  formatValue,
-}: {
-  active?: boolean;
-  payload?: Array<{ value: number | string; color?: string; name?: string }>;
-  label?: string;
-  formatValue: (value: number | string, name?: string) => string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="chart-tooltip">
-      <p className="chart-tooltip-label">Session on {label}</p>
-      {payload.map((entry, index) => (
-        <p className="chart-tooltip-row" key={index}>
-          <span
-            className="chart-tooltip-dot"
-            style={{ background: entry.color }}
-            aria-hidden="true"
-          />
-          {formatValue(entry.value, entry.name)}
-        </p>
-      ))}
-    </div>
-  );
+const DAY_MS = 86_400_000;
+
+/** Filters already-loaded sessions, relative to the latest loaded session. */
+function filterByRange(sessions: SessionRecord[], range: ChartRange): SessionRecord[] {
+  if (range === 'all' || !sessions.length) return sessions;
+  const days = range === '7d' ? 7 : 30;
+  // Without dates there is nothing to filter on, and nothing to invent: show all.
+  const times = sessions.map((s) => Date.parse(s.started_at ?? '')).filter((t) => !Number.isNaN(t));
+  if (times.length < sessions.length) return sessions;
+  const cutoff = Math.max(...times) - days * DAY_MS;
+  return sessions.filter((s) => Date.parse(s.started_at ?? '') > cutoff);
 }
 
-function ChartCard({
-  titleId,
-  title,
-  icon,
-  caption,
-  ariaLabel,
-  source,
-  showTable,
-  onToggle,
-  children,
-  table,
-}: {
-  titleId: string;
-  title: string;
-  icon: ReactNode;
-  caption: string;
-  ariaLabel: string;
-  source: DataSource;
-  showTable: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-  table: ReactNode;
-}) {
-  return (
-    <section className="card chart-card card-chart-paper" aria-labelledby={titleId}>
-      <div className="card-chart-head flex-wrap">
-        <span className="icon-chip" aria-hidden="true">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <h2 id={titleId} className="card-chart-title">
-            {title}
-          </h2>
-          <SimulatedBadge source={source} />
-        </div>
-        <Button variant="outline" size="sm" onClick={onToggle} aria-expanded={showTable}>
-          <TableProperties aria-hidden="true" />
-          {showTable ? 'Hide data table' : 'Show data table'}
-        </Button>
-      </div>
-      <figure>
-        <figcaption className="meta mb-3">{caption}</figcaption>
-        <div className="h-56 w-full" role="group" aria-label={ariaLabel}>
-          {children}
-        </div>
-      </figure>
-      {/* The table has four columns of numbers that cannot usefully be
-          squeezed below about 30rem, so it scrolls sideways within the card
-          rather than widening the page. */}
-      {showTable ? <div className="mt-4 overflow-x-auto">{table}</div> : null}
-    </section>
-  );
-}
-
-/** Stored session values only. Two complementary views with table alternatives. */
-export function TrendChart({ sessions, source }: Props) {
-  const [showRepTable, setShowRepTable] = useState(false);
-  const [showQualityTable, setShowQualityTable] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const { themeId } = useTheme();
-  const rawId = useId().replace(/:/g, '');
-  const lineTitleId = `reps-title-${rawId}`;
-  const barTitleId = `quality-title-${rawId}`;
-  const gradientId = `reps-fill-${rawId}`;
-
-  const data = sessions.map((session) => ({
-    date: session.started_at.slice(0, 10),
+function toPoints(list: SessionRecord[]) {
+  return list.map((session, index) => ({
+    // An undated record is labelled by its position, never given a made-up date.
+    date: session.started_at ? formatSessionDate(session.started_at) : `Session ${index + 1}`,
     reps: session.completed_reps ?? null,
     quality: session.usable_frame_pct ?? null,
     status: session.status,
   }));
-  const repCount = data.filter((point) => point.reps !== null).length;
-  const qualityCount = data.filter((point) => point.quality !== null).length;
-  // Index of the most recent reported value — the only point that gets a
-  // direct label.
-  const lastRepIndex = data.reduce((last, point, i) => (point.reps !== null ? i : last), -1);
+}
 
-  const table = (
+function makeTable(rows: SessionRecord[]) {
+  return (
     <table className="data-table">
       <caption>Recorded session values (repetitions are counts; quality is a percentage)</caption>
       <thead>
@@ -154,9 +59,9 @@ export function TrendChart({ sessions, source }: Props) {
         </tr>
       </thead>
       <tbody>
-        {sessions.map((session) => (
+        {rows.map((session) => (
           <tr key={session.id}>
-            <td>{session.started_at.slice(0, 10)}</td>
+            <td>{formatSessionDate(session.started_at)}</td>
             <td>{session.completed_reps ?? 'not reported'}</td>
             <td>
               {session.usable_frame_pct !== undefined
@@ -169,9 +74,29 @@ export function TrendChart({ sessions, source }: Props) {
       </tbody>
     </table>
   );
+}
 
-  const axisTick = { fill: 'var(--muted-foreground)', fontSize: 12 };
-  const axisLabel = { fill: 'var(--muted-foreground)', fontSize: 12 };
+const axisTick = { fill: 'var(--muted-foreground)', fontSize: 12 };
+const axisLabel = { fill: 'var(--muted-foreground)', fontSize: 12 };
+const gridStroke = 'var(--chart-paper)';
+
+/** Stored session values only. Two complementary views with table alternatives. */
+export function TrendChart({ sessions: allSessions, source }: Props) {
+  const [repRange, setRepRange] = useState<ChartRange>('all');
+  const [qualityRange, setQualityRange] = useState<ChartRange>('all');
+  const rawId = useId().replace(/:/g, '');
+  const lineTitleId = `reps-title-${rawId}`;
+  const barTitleId = `quality-title-${rawId}`;
+  const gradientId = `reps-fill-${rawId}`;
+
+  const repSessions = filterByRange(allSessions, repRange);
+  const qualitySessions = filterByRange(allSessions, qualityRange);
+  const repData = toPoints(repSessions);
+  const qualityData = toPoints(qualitySessions);
+  const repCount = repData.filter((point) => point.reps !== null).length;
+  const qualityCount = qualityData.filter((point) => point.quality !== null).length;
+  // Most recent reported value: the only point that gets a direct label.
+  const lastRepIndex = repData.reduce((last, point, i) => (point.reps !== null ? i : last), -1);
 
   return (
     <div className="screen-stack">
@@ -182,24 +107,26 @@ export function TrendChart({ sessions, source }: Props) {
         caption={`Line chart of completed repetitions from ${repCount} recorded session${repCount === 1 ? '' : 's'}. X axis: session date. Y axis: repetitions (count). Missing values appear as gaps and as “not reported” in the table.`}
         ariaLabel="Line chart of completed repetitions by session date"
         source={source}
-        showTable={showRepTable}
-        onToggle={() => setShowRepTable((value) => !value)}
-        table={table}
+        range={repRange}
+        onRangeChange={setRepRange}
+        table={makeTable(repSessions)}
       >
         {repCount ? (
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+            <ComposedChart data={repData} margin={{ top: 16, right: 16, bottom: 8, left: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+                  <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
                   <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <CartesianGrid stroke={gridStroke} strokeDasharray="3 5" vertical={false} />
               <XAxis
                 dataKey="date"
                 tick={axisTick}
-                tickFormatter={(value: string) => value.slice(5)}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={shortDateLabel}
                 interval="preserveStartEnd"
                 minTickGap={16}
                 label={{
@@ -212,14 +139,19 @@ export function TrendChart({ sessions, source }: Props) {
               <YAxis
                 width={54}
                 tick={axisTick}
+                axisLine={false}
+                tickLine={false}
                 label={{ value: 'Reps (count)', angle: -90, position: 'insideLeft', ...axisLabel }}
                 allowDecimals={false}
               />
-              {/* A hairline crosshair rather than Recharts' default grey band,
-                  and no legend: one series needs no legend box — the card
-                  title already names it. */}
+              {/* Hairline dashed crosshair; no legend because one series is
+                  already named by the card title. */}
               <Tooltip
-                cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1 }}
+                cursor={{
+                  stroke: 'var(--muted-foreground)',
+                  strokeWidth: 1,
+                  strokeDasharray: '3 3',
+                }}
                 content={
                   <ChartTooltip formatValue={(value) => `Completed reps: ${value} repetitions`} />
                 }
@@ -230,7 +162,7 @@ export function TrendChart({ sessions, source }: Props) {
                 stroke="none"
                 fill={`url(#${gradientId})`}
                 connectNulls={false}
-                isAnimationActive={!reducedMotion}
+                isAnimationActive={false}
                 animationDuration={450}
                 legendType="none"
               />
@@ -239,48 +171,37 @@ export function TrendChart({ sessions, source }: Props) {
                 dataKey="reps"
                 name="Completed repetitions (count)"
                 stroke="var(--chart-1)"
-                strokeWidth={2}
+                strokeWidth={2.5}
                 dot={{ r: 4, fill: 'var(--chart-1)', stroke: 'var(--card)', strokeWidth: 2 }}
                 activeDot={{ r: 6, stroke: 'var(--card)', strokeWidth: 2 }}
                 connectNulls={false}
-                isAnimationActive={!reducedMotion}
+                isAnimationActive={false}
                 animationDuration={450}
-              >
-                {/* One direct label, on the latest session only. A value beside
-                    every point goes unread; the newest number is the one a
-                    patient looks for, and the axis plus tooltip carry the rest. */}
-                <LabelList
-                  dataKey="reps"
-                  position="top"
-                  offset={10}
-                  fontSize={12}
-                  fontWeight={700}
-                  fill="var(--foreground)"
-                  content={(props) => {
-                    const { x, y, value, index } = props as {
-                      x?: number;
-                      y?: number;
-                      value?: number | null;
-                      index?: number;
-                    };
-                    if (index !== lastRepIndex || value == null || x == null || y == null) {
-                      return null;
-                    }
-                    return (
-                      <text
-                        x={x}
-                        y={y - 10}
-                        textAnchor="middle"
-                        fontSize={12}
-                        fontWeight={700}
-                        fill="var(--foreground)"
-                      >
-                        {value}
-                      </text>
-                    );
-                  }}
-                />
-              </Line>
+                label={(props: unknown) => {
+                  const { x, y, value, index } = props as {
+                    x?: number;
+                    y?: number;
+                    value?: number | null;
+                    index?: number;
+                  };
+                  if (index !== lastRepIndex || value == null || x == null || y == null) {
+                    return <g />;
+                  }
+                  return (
+                    <text
+                      x={x}
+                      y={y - 12}
+                      textAnchor="middle"
+                      fontSize={13}
+                      fontWeight={700}
+                      fill="var(--foreground)"
+                      style={{ fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      {value}
+                    </text>
+                  );
+                }}
+              />
             </ComposedChart>
           </ResponsiveContainer>
         ) : (
@@ -297,32 +218,57 @@ export function TrendChart({ sessions, source }: Props) {
         caption={`Bar chart of usable frames from ${qualityCount} recorded session${qualityCount === 1 ? '' : 's'}. X axis: session date. Y axis: usable frames (%). Missing values appear as “not reported” in the table.`}
         ariaLabel="Bar chart of usable frame percentage by session date"
         source={source}
-        showTable={showQualityTable}
-        onToggle={() => setShowQualityTable((value) => !value)}
-        table={table}
+        range={qualityRange}
+        onRangeChange={setQualityRange}
+        table={makeTable(qualitySessions)}
       >
         {qualityCount ? (
-          <EChartsBarChart
-            key={themeId}
-            data={data}
-            config={qualityChartConfig}
-            xDataKey="date"
-            className="h-full w-full"
-            barRadius={4}
-          >
-            <EChartsBarChart.XAxis
-              dataKey="date"
-              tickFormatter={(value) => value.slice(5)}
-              label="Session date"
-            />
-            <EChartsBarChart.YAxis
-              tickFormatter={(value) => `${value}%`}
-              label="Usable frames (%)"
-            />
-            <EChartsBarChart.Grid />
-            <EChartsBarChart.Tooltip />
-            <EChartsBarChart.Bar dataKey="quality" />
-          </EChartsBarChart>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={qualityData} margin={{ top: 16, right: 16, bottom: 8, left: 0 }}>
+              <CartesianGrid stroke={gridStroke} strokeDasharray="3 5" vertical={false} />
+              <XAxis
+                dataKey="date"
+                tick={axisTick}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={shortDateLabel}
+                interval="preserveStartEnd"
+                minTickGap={16}
+                label={{
+                  value: 'Session date',
+                  position: 'insideBottom',
+                  offset: -4,
+                  ...axisLabel,
+                }}
+              />
+              <YAxis
+                width={54}
+                tick={axisTick}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(value: number) => `${value}%`}
+                label={{
+                  value: 'Usable frames (%)',
+                  angle: -90,
+                  position: 'insideLeft',
+                  ...axisLabel,
+                }}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--muted-bg)', fillOpacity: 0.5 }}
+                content={<ChartTooltip formatValue={(value) => `Usable frames: ${value}%`} />}
+              />
+              <Bar
+                dataKey="quality"
+                name="Usable frames (%)"
+                fill="var(--chart-1)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+                isAnimationActive={false}
+                animationDuration={450}
+              />
+            </BarChart>
+          </ResponsiveContainer>
         ) : (
           <div className="chart-empty" role="status">
             No quality data is available yet.

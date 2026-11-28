@@ -26,7 +26,7 @@ export function StateMessage({ kind, title, children, action }: Props) {
     <Alert
       variant={kind === 'error' ? 'destructive' : kind === 'empty' ? 'neutral' : 'info'}
       icon={icon}
-      className={`state-message state-${kind === 'success' ? 'loading' : kind}`}
+      className={`state-message state-${kind === 'success' ? 'loading' : kind} rounded-[22px]`}
     >
       <AlertTitle>{title}</AlertTitle>
       {children ? <AlertDescription>{children}</AlertDescription> : null}

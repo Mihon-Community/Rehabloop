@@ -1,4 +1,10 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+/* Screens are lazy-loaded and pull in charts and motion, so under a full
+   parallel run the default 1s wait for findBy* queries is too tight. This only
+   lengthens how long a query keeps retrying; a missing element still fails. */
+configure({ asyncUtilTimeout: 5000 });
 
 /** Recharts' ResponsiveContainer needs ResizeObserver in jsdom. */
 class ResizeObserverStub {

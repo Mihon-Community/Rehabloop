@@ -2,18 +2,19 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { pickVariants, type VariantProps } from './variants';
 
-const BASE = 'relative flex gap-3 rounded-xl border p-4 text-sm';
+const BASE =
+  'relative flex gap-3 rounded-[18px] border border-l-4 p-4 text-sm shadow-[var(--shadow-soft)] backdrop-blur-[16px]';
 
 const VARIANTS = {
   variant: {
-    info: 'border-[var(--border)] border-l-[var(--primary)] bg-[var(--info-soft)] text-[var(--foreground)]',
+    info: 'border-[var(--glass-border)] border-l-[var(--primary)] bg-[var(--info-soft)] text-[var(--foreground)]',
     success:
-      'border-[var(--border)] border-l-[var(--success)] bg-[var(--success-soft)] text-[var(--foreground)]',
+      'border-[var(--glass-border)] border-l-[var(--success)] bg-[var(--success-soft)] text-[var(--foreground)]',
     warning:
-      'border-[var(--border)] border-l-[var(--warning)] bg-[var(--warning-soft)] text-[var(--foreground)]',
+      'border-[var(--glass-border)] border-l-[var(--warning)] bg-[var(--warning-soft)] text-[var(--foreground)]',
     destructive:
-      'border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-soft)] text-[var(--foreground)]',
-    neutral: 'border-[var(--border)] bg-[var(--muted-bg)] text-[var(--foreground)]',
+      'border-[var(--glass-border)] border-l-[var(--danger)] bg-[var(--danger-soft)] text-[var(--foreground)]',
+    neutral: 'border-[var(--glass-border)] bg-[var(--muted-bg)] text-[var(--foreground)]',
   },
 } as const;
 

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '../../app/ThemeProvider';
 import { ApiError } from '../../lib/api';
 import { demoSessionDetail, deterministicSummary } from '../../lib/mocks/fixtures';
 import { SessionResultScreen } from './SessionResultScreen';
@@ -14,9 +15,11 @@ import { loadSession, loadSummary } from '../../lib/data';
 
 function renderResult() {
   render(
-    <MemoryRouter>
-      <SessionResultScreen />
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter>
+        <SessionResultScreen />
+      </MemoryRouter>
+    </ThemeProvider>,
   );
 }
 
@@ -40,6 +43,47 @@ describe('session result explanation', () => {
     expect(await screen.findByText(/no explanation available/i)).toBeInTheDocument();
     expect(screen.getByText(/never completed/i)).toBeInTheDocument();
     expect(screen.queryByText(/preparing explanation/i)).not.toBeInTheDocument();
+  });
+
+  it('does not call a backend template AI-generated, and says when nothing was saved', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      data: { ...demoSessionDetail, simulated: undefined, persisted: false },
+      source: 'live',
+    });
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: {
+        ...deterministicSummary(demoSessionDetail),
+        source: 'deterministic_fallback',
+        disclaimer: 'Explanatory text only; not clinical advice.',
+        persisted: false,
+      },
+      source: 'live',
+      fallback: true,
+      reason: 'The language-model provider was not used for this summary',
+    });
+    renderResult();
+
+    expect(await screen.findByRole('heading', { name: /fixed template/i })).toBeInTheDocument();
+    expect(screen.queryByText(/AI-generated explanation/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/explanatory text only; not clinical advice/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/was not saved/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/not saved — held in temporary memory/i).length).toBeGreaterThan(0);
+  });
+
+  it('only calls it AI-generated when the backend says a model wrote it', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      data: { ...demoSessionDetail, simulated: undefined, persisted: true },
+      source: 'live',
+    });
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: { ...deterministicSummary(demoSessionDetail), source: 'nvidia', persisted: true },
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(await screen.findByText(/AI-generated explanation/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/saved to the database/i).length).toBeGreaterThan(0);
   });
 
   it('renders the explanation when one is returned', async () => {

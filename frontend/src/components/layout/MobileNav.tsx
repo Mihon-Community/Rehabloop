@@ -1,6 +1,9 @@
 import { NavLink } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Activity, Box, Home, type IconComponent, Menu, Video } from '@/components/icon';
+import '@/styles/nav.css';
 
 interface Tab {
   to: string;
@@ -20,9 +23,9 @@ const tabs: Tab[] = [
 ];
 
 /**
- * Thumb-reachable navigation for phones and small tablets, where the sidebar
- * is collapsed into a drawer. Hidden from `lg` up, so it never duplicates the
- * permanent sidebar.
+ * Floating pill navigation for phones and small tablets, where the sidebar is
+ * collapsed into a drawer. Hidden from `lg` up. Safe-area padding is applied
+ * by the .mobile-nav margin.
  */
 export function MobileNav({
   onMoreClick,
@@ -31,6 +34,7 @@ export function MobileNav({
   onMoreClick: () => void;
   menuOpen: boolean;
 }) {
+  const reduced = useReducedMotion();
   return (
     <nav
       aria-label="Primary"
@@ -40,6 +44,16 @@ export function MobileNav({
         <NavLink key={to} to={to} end={end} className="mobile-nav-link">
           {({ isActive }) => (
             <>
+              {isActive ? (
+                <motion.span
+                  layoutId="mobile-nav-indicator"
+                  className="mobile-nav-indicator"
+                  aria-hidden="true"
+                  transition={
+                    reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }
+                  }
+                />
+              ) : null}
               <span className={cn('mobile-nav-icon', isActive && 'is-active')}>
                 <Icon className="size-5" aria-hidden="true" />
               </span>
