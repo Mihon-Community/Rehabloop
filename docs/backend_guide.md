@@ -377,6 +377,23 @@ the same narrow integration using the existing movement-session records.
   Run it through Supabase MCP `execute_sql` after any RLS or grant change.
   `RLS_MATRIX_PASSED (43 checks)` on 2026-11-29.
 
+### Follow-up after discharge: review endpoints (2026-11-29, PROPOSED)
+
+- `GET /clinicians/me/follow-up` (`app/services/follow_up.py`): for each
+  actively assigned patient, the completed session count, last session, days
+  since it, and `follow_up_status`. Overdue flagging uses only the optional,
+  clinician-set protocol parameter `follow_up_interval_days` (an integer from 1
+  to 365, validated in `_protocol_configuration`). There is no default; without
+  it nothing is flagged. On Supabase it costs up to 5 requests per patient, run
+  8 patients at a time; a dedicated repository query would be cheaper.
+- `GET /sessions/{id}/review-record[?format=markdown]`
+  (`app/services/review_record.py`): a dated, printable record for the
+  physiotherapist, built only from stored data. It reuses the summary
+  report's labels and quality sentences, so the two never disagree.
+- `GET /sessions/{id}/rep-events`: the stored per-repetition timing and angle
+  range.
+- Live-checked on 2026-11-29 with the synthetic accounts against Supabase.
+
 ## 15. Remaining integration and readiness steps
 
 1. `started_at` is now in session and progress responses (additive, under

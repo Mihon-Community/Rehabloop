@@ -210,3 +210,13 @@ the 2026-11-25 work, which is already committed and pushed to
 - Validation: backend 80 passed / 1 skipped; vision 29 passed; lint, format
   and typecheck clean on both.
 
+## 2026-11-29 — follow-up endpoints, ledger, frame rate
+
+- Added the follow-up overview (with optional clinician-set overdue
+  interval), the review record (JSON and markdown) and the rep-events
+  endpoints. All are PROPOSED.
+- Reconciled the migration ledger by renaming local files to the remote
+  versions. Raised `MAX_FRAME_RATE` to 10. The seed file needed nothing.
+- Validation: backend 127 passed / 1 skipped; vision 29 passed. The new
+  endpoints were checked live with the synthetic accounts.
+

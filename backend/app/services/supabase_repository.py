@@ -376,12 +376,12 @@ class SupabaseRepository:
         except httpx.HTTPStatusError as exc:
             if not _is_missing_function(exc.response):
                 raise
-            # Migration 20261128120000 not applied yet: still complete the
+            # Migration 20261128213609 not applied yet: still complete the
             # session atomically, but record that rep events were not stored
             # rather than implying they were.
             _logger.warning(
                 "backend_complete_session_with_reps is unavailable; completing without "
-                "rep events (apply migration 20261128120000_backend_rep_events.sql)"
+                "rep events (apply migration 20261128213609_backend_rep_events.sql)"
             )
             quality_flags = sorted({*quality_flags, REP_EVENTS_NOT_STORED})
             body["p_flags"] = quality_flags

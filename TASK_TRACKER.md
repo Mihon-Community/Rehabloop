@@ -525,6 +525,28 @@ Each item was checked against the code or the live database first.
   explanation" although only the overview is model-written; rows have no
   spacing or table; the `comparison` dates are not shown.
 
+## Implemented 2026-11-29 — follow-up track and backend loose ends
+
+Done with 2 parallel agents (follow-up; review record/rep events), with
+integration and the remaining items done directly.
+
+- `GET /clinicians/me/follow-up`, plus optional `follow_up_interval_days`
+  overdue flagging (clinician-set; no default).
+- `GET /sessions/{id}/review-record` (JSON and printable markdown) and
+  `GET /sessions/{id}/rep-events`.
+- Migration ledger reconciled: the local files were renamed to the remote
+  versions (pure renames). Local and remote now match for all 6.
+- `MAX_FRAME_RATE` raised from 8 to 10 (config default, `.env.example`,
+  compose defaults, local `.env`). The backend container was recreated and
+  reports 10.
+- Seed file: the live demo protocol already matches; nothing to apply.
+- Checks: backend 127 passed / 1 live skipped; vision 29 passed; lint, format
+  and types clean. Live read-only calls with the synthetic clinician and
+  patient: follow-up 200 (patient 403), 7 rep events, review record with the
+  correct previous session, markdown rendered.
+- All new API surface is PROPOSED in `docs/api_contract.md`; it needs Steve's
+  review and frontend wiring.
+
 ## Explicitly not planned
 
 - Still no model that infers injury, danger, clinical status, recovery,

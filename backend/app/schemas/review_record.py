@@ -18,10 +18,10 @@ class RepEventItem(BaseModel):
 
     rep_index: int = Field(description="1-based order of the counted repetition.")
     start_ms: int | None = Field(
-        description="Repetition start, in milliseconds since the session's first frame."
+        description="Repetition start: the stream frame clock (frame timestamp_ms), in ms."
     )
     end_ms: int | None = Field(
-        description="Repetition end, in milliseconds since the session's first frame."
+        description="Repetition end: the stream frame clock (frame timestamp_ms), in ms."
     )
     projected_angle_min_deg: float | None = Field(
         description=(
@@ -143,7 +143,7 @@ class ReviewContextNote(BaseModel):
 
 class ReviewRecordResponse(BaseModel):
     """A dated, structured measurement record of one completed video session,
-    for the assigned physiotherapist to review. Not a clinical progress note."""
+    for the assigned physiotherapist to review. Not a complete physiotherapy record."""
 
     model_config = ConfigDict(extra="forbid")
 

@@ -308,3 +308,58 @@ and need review before integration:
   plain words, never as raw codes. Only `what_was_measured` is model-written,
   and only when `source` is `nvidia`; it never contains numbers. The response
   shape is unchanged.
+- `GET /api/v1/clinicians/me/follow-up` (clinician only; 403 for other roles,
+  401 unauthenticated). It takes no parameters and lists only the caller's
+  active patient assignments. Response:
+  `{clinician_id, generated_at, persisted, patients: [...]}`, where each patient
+  is `{patient_id, display_name, completed_session_count, last_completed_session:
+  {session_id, started_at, protocol_id, protocol_version, quality_flags} | null,
+  days_since_last_session: int | null, active_protocol: {protocol_id,
+  protocol_name, version, approved_at, follow_up_interval_days} | null,
+  follow_up_status}`. `follow_up_status` is one of `overdue`,
+  `no_sessions_recorded`, `no_interval_set` or `within_interval`. It describes
+  only when sessions were recorded relative to a clinician-set schedule, never
+  the measurements or the patient's clinical status. `active_protocol` is the
+  most recently approved active protocol. Patients are sorted `overdue` first,
+  then `no_sessions_recorded`, then the rest, each group by display name.
+- New optional protocol parameter `follow_up_interval_days` (in `parameters` on
+  `POST /protocols` and `PATCH /protocols/{id}`): an integer from 1 to 365,
+  in whole days. A bool, float, string or null value gets a 422. If it is
+  absent, nothing is flagged and no default is assumed. `overdue` means the
+  last completed session started more than that many whole UTC days ago or,
+  with no completed sessions, the protocol was approved more than that many
+  days ago.
+- `GET /api/v1/sessions/{session_id}/rep-events` (patient owner or assigned
+  clinician; 401 unauthenticated; 404 for unknown or unauthorized sessions; 422
+  for a non-UUID id). Read-only. Response: `{session_id, session_status,
+  rep_events: [{rep_index, start_ms, end_ms, projected_angle_min_deg,
+  projected_angle_max_deg}], simulated, persisted}`. Events are stored only when
+  a session completes, so `rep_events` is `[]` for any other status (never a
+  409) and for completed sessions flagged `REP_EVENTS_NOT_STORED`. Only counted
+  repetitions are listed, ordered by `rep_index`. `start_ms`/`end_ms` use the
+  stream's frame clock (the frames' `timestamp_ms`). Angles are projected 2D
+  estimates from a single camera view, rounded to 0.1 degree. `simulated` is
+  true for `model_version: "fixture-simulated"` or a `SIMULATED_INPUT` flag.
+  Sent with `Cache-Control: no-store`.
+- `GET /api/v1/sessions/{session_id}/review-record` (same authorization; 409
+  `INVALID_STATE` unless the session is `completed`). A read-only, dated
+  measurement record for the assigned physiotherapist, built only from stored
+  data; no language model is involved. JSON fields: `schema_version`
+  (`rehabloop-review-record-1.0`), `context` (session, patient, protocol
+  `{id, name, version}`, current start and end times, `persisted`,
+  `simulated`, measurement versions), `previous` (`{session_id, started_at,
+  ended_at, quality_flags, quality_notes}` or null), `measures` (fixed, ordered
+  rows `{key, label, unit, note, current: {value, display}, previous: {value,
+  display} | null}` for `completed_reps`, `target_reps`, the min and max
+  projected knee angle, `usable_frame_pct`, `median_rep_duration_seconds` and
+  `session_duration_seconds`), `quality` (`{usable_frame_pct, notes, flags}`),
+  `rep_count_stored`, and `review_context` (`{statement, comparison_note,
+  clinician_review_note, disclaimer}`). `previous` uses the same selection
+  rule as `summary.comparison`, and clients cannot choose it. Values are the
+  stored metrics, with null shown as "not available"; no difference, percentage
+  or direction is calculated. The response contains no display names.
+  `?format=markdown` returns the same record as `text/markdown` with a
+  `| Measure | Current video (YYYY-MM-DD) | Previous video (YYYY-MM-DD) | Notes |`
+  table. Dates are the UTC date of each `started_at`, and stored text is
+  escaped. Any other `format` value gets a 422. Sent with `Cache-Control:
+  no-store`.
