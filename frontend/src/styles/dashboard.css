@@ -18,25 +18,10 @@
   font-weight: 600;
   color: var(--muted-foreground);
 }
-.trend-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  width: fit-content;
-  padding: 0.15rem 0.6rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--muted-bg);
-  color: var(--muted-foreground);
-}
-.trend-chip-up {
-  background: var(--success-soft);
-  color: var(--success);
-}
-.trend-chip-down {
-  background: var(--warning-soft);
-  color: var(--warning);
+/* Tiny static line under a metric card's headline number. */
+.sparkline {
+  width: 100%;
+  height: 2rem;
 }
 .glass-row {
   transition:

@@ -1,6 +1,9 @@
 # Post-discharge video follow-up: frontend implementation
 
-**Status:** Frontend implementation proposal. This is a small addition to
+**Status (2026-11-29):** Frontend implemented on `feature/jess` and merged to
+`develop` (PR #33). The dated comparison only shows live data once the backend's
+PROPOSED `started_at` and `comparison` fields reach `develop`; see
+[Implementation status](#implementation-status). This is a small addition to
 RehabLoop's existing video-session result and history screens, not a new
 follow-up or appointment system.
 
@@ -15,20 +18,44 @@ clinician review; it does not interpret them as clinical progress.
 The comparison rule is owned by the backend. The frontend renders the selected
 comparison and must not pick a prior session from another patient or protocol.
 
-## Current frontend starting point
+## Implementation status
 
-- `SessionResultScreen` already displays the current session's numeric
-  measurements and summary text.
-- `GET /api/v1/patients/{id}/progress` and a `loadProgress` helper already
-  exist. The clinician dashboard uses the helper, while the patient home screen
-  currently loads recent sessions from demo fixtures.
-- The backend session response and frontend `SessionSummary` type do not
-  currently include a session start time. The frontend `SessionRecord` shape
-  expects a timestamp and flattened metrics, while the live progress response
-  contains nested session metrics. `loadProgress` currently casts the response
-  instead of mapping it into that display shape.
-- The summary response contains explanatory text, not a structured previous
-  session. The UI must not try to extract measurement values from that prose.
+What exists in `frontend/` now:
+
+- **Data:** `SessionSummary.started_at` and `SummaryPayload.comparison` are
+  typed (`types/index.ts`). `loadProgress` maps `session_id` and nested
+  `metrics` into the display record and keeps `started_at` when supplied;
+  missing metrics stay undefined. Patient home calls the progress endpoint for
+  the signed-in patient.
+- **Comparison rules:** `features/follow-up/comparison.ts` builds the table rows
+  from the current session and the backend's `comparison`. It returns "no
+  comparison" for `null`, refuses a comparison whose protocol ID or version
+  differs, writes "Not recorded" for missing values, and computes no change.
+- **Session result:** `SessionResultScreen` shows a **Session-to-session
+  measurement comparison** section (`ComparisonSection.tsx`) below the stored
+  measurements, with a link to the follow-up record.
+- **Follow-up record page:** `/follow-up` (signed-in patient) and
+  `/follow-up/:patientId` (clinician view of a selected patient) show a dated
+  session history and the comparison for the latest completed, dated session.
+  It is linked from the sidebar, patient home and each clinician dashboard
+  patient row.
+- **Tests:** `comparison.test.ts` and `FollowUpScreen.test.tsx` cover pairing,
+  missing values, refusing cross-version comparisons, no judging language,
+  neutral states and simulated labelling.
+
+Still open:
+
+- **Backend fields:** `started_at` and `comparison` are implemented on
+  `feature/lennox` and recorded under **PROPOSED** in its `api_contract.md`, but
+  are not on `develop`. Until they merge, live records show "Date not recorded"
+  and "No earlier session to compare with". The demo record shows a complete,
+  labelled-simulated example.
+- **Clinician patient list:** the dashboard still lists fixture patients, so the
+  clinician view reaches live records only with a real patient ID. Wiring
+  `GET /api/v1/clinicians/me/patients` (also PROPOSED on `feature/lennox`)
+  closes this.
+- **Review:** Steve's review of the contract additions, and a browser check of
+  the rendered pages, are still needed.
 
 ## Required contract and data handling
 
@@ -104,16 +131,24 @@ control.
 
 ## Acceptance criteria
 
-- A result shows the current session and, when supplied by the backend, the
-  correct previous completed session on the same protocol, with both dates.
-- Missing or incomparable previous data produces a clear neutral state; the
-  current session record remains visible.
-- Patient history uses the authenticated patient's records in live mode and
-  labels synthetic fallback data as simulated.
-- The same comparison can be reviewed in the clinician's existing patient
-  progress view without weakening server-side authorization.
-- The display contains no calculated clinical judgment and makes the projected
-  angle and recording-quality limits clear.
+Status as of 2026-11-29. "Met in the frontend" means implemented and covered by
+unit/component tests; nothing here has been checked in a browser or against a
+backend that returns the PROPOSED fields.
+
+- **Waiting on backend.** A result shows the current session and, when supplied
+  by the backend, the correct previous completed session on the same protocol,
+  with both dates. The frontend renders this; it needs `started_at` and
+  `comparison` on `develop`.
+- **Met in the frontend.** Missing or incomparable previous data produces a
+  clear neutral state; the current session record remains visible.
+- **Met in the frontend.** Patient history uses the authenticated patient's
+  records in live mode and labels synthetic fallback data as simulated.
+- **Partly met.** The same comparison can be reviewed in the clinician view
+  (`/follow-up/:patientId`) without weakening server-side authorization. The
+  clinician patient list is still fixtures until the assigned-patients endpoint
+  is wired.
+- **Met in the frontend.** The display contains no calculated clinical judgment
+  and makes the projected angle and recording-quality limits clear.
 
 ## Ownership and related documents
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
+import { finiteOrUndefined, oneDecimal, toSessionPoints } from '../../components/charts/points';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,12 +24,32 @@ import {
   AlertTriangle,
   CalendarClock,
   ClipboardCheck,
+  Gauge,
   GitBranch,
+  Repeat,
   SlidersHorizontal,
   Stethoscope,
   Users,
 } from '@/components/icon';
 import { Badge, Button, Card, Input, Textarea } from '@/components/base';
+
+/** How many recent sessions the overview sparklines show. */
+const SPARKLINE_SESSIONS = 8;
+
+/**
+ * The stored protocol a fixture patient was seeded with, matched by name. Real
+ * (UUID) patients have none until a version is saved here: a demo protocol's
+ * targets are never shown against a real record.
+ */
+function fixtureProtocolFor(patientId: string): DemoProtocol | undefined {
+  if (isUuid(patientId)) return undefined;
+  const patient = demoPatients.find((p) => p.id === patientId);
+  return patient ? demoProtocols.find((p) => p.name === patient.protocol_name) : undefined;
+}
+
+/** Empty or non-numeric form input clears the field instead of becoming 0. */
+const inputNumber = (raw: string): number | undefined =>
+  raw.trim() === '' ? undefined : finiteOrUndefined(Number(raw));
 
 /** Screen 7 — patient list, protocol versioning, session review and trends. */
 export function ClinicianDashboardScreen() {
@@ -37,6 +58,10 @@ export function ClinicianDashboardScreen() {
   const [noPatients, setNoPatients] = useState(false);
   const [revoked, setRevoked] = useState(false);
   const [draft, setDraft] = useState<DemoProtocol>(demoProtocols[0]);
+  /* Protocol versions the server returned after an explicit save, per patient.
+     Chart targets come only from here (or the fixture's stored protocol), never
+     from the unsaved editor draft. */
+  const [savedProtocols, setSavedProtocols] = useState<Record<string, DemoProtocol>>({});
   const [confirmed, setConfirmed] = useState(false);
   /* What the last save attempt actually did. 'local' is the fixture path: the
      backend only accepts real UUIDs, so nothing was sent and nothing was saved. */
@@ -50,6 +75,18 @@ export function ClinicianDashboardScreen() {
   const progress = useAsync(() => loadProgress(patientId), [patientId]);
   const patient = demoPatients.find((p) => p.id === patientId) ?? demoPatients[0];
   const flaggedSessions = progress.data?.filter((s) => s.quality_flags.length > 0).length ?? 0;
+  // Oldest first, matching the trend charts; only the most recent sessions.
+  const recentPoints = toSessionPoints(progress.data ?? []).slice(-SPARKLINE_SESSIONS);
+  const latestReps = [...recentPoints].reverse().find((p) => p.reps !== null)?.reps ?? null;
+  const latestUsable = [...recentPoints].reverse().find((p) => p.usable !== null)?.usable ?? null;
+  const activeProtocol = savedProtocols[patientId] ?? fixtureProtocolFor(patientId);
+  const chartTarget = activeProtocol
+    ? {
+        reps: finiteOrUndefined(activeProtocol.target_reps),
+        angleMin: finiteOrUndefined(activeProtocol.target_angle_min_deg),
+        angleMax: finiteOrUndefined(activeProtocol.target_angle_max_deg),
+      }
+    : undefined;
 
   async function saveDraft() {
     setSaving(true);
@@ -63,6 +100,7 @@ export function ClinicianDashboardScreen() {
       }
       const result = await saveProtocolVersion({ patientId, draft });
       setDraft(result.protocol);
+      setSavedProtocols((saved) => ({ ...saved, [patientId]: result.protocol }));
       setSaveOutcome({
         kind: 'saved',
         version: result.protocol.version,
@@ -158,6 +196,27 @@ export function ClinicianDashboardScreen() {
               hint="Review before interpretation"
               icon={<AlertTriangle className="size-4" aria-hidden="true" />}
             />
+            {/* Each sparkline sits under the latest value of the same measure. */}
+            <MetricCard
+              label="Latest completed repetitions"
+              value={latestReps ?? 'Not recorded'}
+              unit={latestReps === null ? undefined : 'reps'}
+              hint={`Line: last ${recentPoints.length} sessions, oldest first`}
+              icon={<Repeat className="size-4" aria-hidden="true" />}
+              sparkline={recentPoints.map((p) => p.reps)}
+              sparklineFlags={recentPoints.map((p) => p.flagged)}
+              sparklineLabel="Completed repetitions (count)"
+            />
+            <MetricCard
+              label="Latest usable frames"
+              value={latestUsable === null ? 'Not recorded' : oneDecimal(latestUsable)}
+              unit={latestUsable === null ? undefined : '%'}
+              hint={`Line: last ${recentPoints.length} sessions, oldest first`}
+              icon={<Gauge className="size-4" aria-hidden="true" />}
+              sparkline={recentPoints.map((p) => p.usable)}
+              sparklineFlags={recentPoints.map((p) => p.flagged)}
+              sparklineLabel="Usable frames (percent)"
+            />
           </div>
         ) : null}
         <div className="button-row">
@@ -244,7 +303,7 @@ export function ClinicianDashboardScreen() {
                   max="30"
                   value={draft.target_reps ?? ''}
                   onChange={(event) =>
-                    setDraft({ ...draft, target_reps: Number(event.target.value) })
+                    setDraft({ ...draft, target_reps: inputNumber(event.target.value) })
                   }
                 />
               </label>
@@ -256,7 +315,7 @@ export function ClinicianDashboardScreen() {
                   max="180"
                   value={draft.target_angle_min_deg ?? ''}
                   onChange={(event) =>
-                    setDraft({ ...draft, target_angle_min_deg: Number(event.target.value) })
+                    setDraft({ ...draft, target_angle_min_deg: inputNumber(event.target.value) })
                   }
                 />
               </label>
@@ -268,7 +327,7 @@ export function ClinicianDashboardScreen() {
                   max="180"
                   value={draft.target_angle_max_deg ?? ''}
                   onChange={(event) =>
-                    setDraft({ ...draft, target_angle_max_deg: Number(event.target.value) })
+                    setDraft({ ...draft, target_angle_max_deg: inputNumber(event.target.value) })
                   }
                 />
               </label>
@@ -532,7 +591,11 @@ export function ClinicianDashboardScreen() {
           </Card>
 
           {progress.status === 'ready' && progress.data?.length ? (
-            <TrendChart sessions={progress.data} source={progress.source ?? 'simulated'} />
+            <TrendChart
+              sessions={progress.data}
+              source={progress.source ?? 'simulated'}
+              target={chartTarget}
+            />
           ) : null}
         </>
       ) : null}

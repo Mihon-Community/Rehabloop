@@ -39,7 +39,31 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
   }, [onReady]);
   return null;
 }
-useGLTF.preload(RIG_URL);
+
+/* No module-scope useGLTF.preload: it fired on chunk load, before the WebGL
+   probe, so devices that show the SVG fallback still fetched the rig (and when
+   the asset is absent the dev/preview server answers with index.html, which
+   failed to parse on every load). useGLTF inside TwinRig fetches and caches it
+   only once a real canvas mounts. */
+
+/* WebGL support cannot change during a page's life, so it is probed once and
+   shared by every avatar (two-avatar screens otherwise made two throwaway
+   contexts). The probe context is released immediately: browsers cap live
+   contexts at around 16 and drop the oldest when exceeded. */
+let webglSupport: boolean | undefined;
+
+function detectWebgl(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
+  try {
+    const probe = document.createElement('canvas');
+    const ctx = probe.getContext('webgl2') ?? probe.getContext('webgl');
+    webglSupport = Boolean(ctx);
+    ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
 
 /** Three.js cannot parse CSS var(), so resolve tokens to concrete colours here. */
 function cssColor(name: string, fallback: string): string {
@@ -307,7 +331,7 @@ function TwinRig({
   reducedMotion: boolean;
 }) {
   const { cloned, lowerLeg } = useTwinRigScene();
-  /* Reduced motion runs the canvas with frameloop="demand", where nothing is
+  /* The canvas runs with frameloop="demand", where nothing is
      drawn unless something asks for a frame. Mutating three objects from an
      effect is invisible to the reconciler, so each effect below asks: without
      this, a reduced-motion viewer froze on the first frame of the replay while
@@ -411,8 +435,24 @@ function TwinRig({
     }
   }, [lowerLeg, reducedMotion, missing, targetRotation, invalidate]);
 
-  useFrame((_, delta) => {
+  /* The canvas runs frameloop="demand", so a new target (playback advancing,
+     a frame becoming measurable again) has to ask for the first frame of its
+     ease; useFrame then keeps asking until the leg has settled. */
+  useEffect(() => {
+    if (!reducedMotion && !missing) invalidate();
+  }, [reducedMotion, missing, targetRotation, invalidate]);
+
+  useFrame((state, delta) => {
     if (reducedMotion || missing) return;
+    const remaining = targetRotation - lowerLeg.rotation.z;
+    if (Math.abs(remaining) <= 1e-3) {
+      // Settled: land exactly on the measured pose and stop requesting frames.
+      if (remaining !== 0) {
+        lowerLeg.rotation.z = targetRotation;
+        state.invalidate();
+      }
+      return;
+    }
     // damp is frame-rate independent, so the ease looks the same at 60 and 144Hz.
     lowerLeg.rotation.z = MathUtils.damp(
       lowerLeg.rotation.z,
@@ -420,6 +460,7 @@ function TwinRig({
       6,
       Math.min(delta, 0.1),
     );
+    state.invalidate();
   });
 
   /* No ContactShadows plane here on purpose. The bend happens in the XY plane,
@@ -561,16 +602,9 @@ export default function TwinAvatar({
   const kneeAngle = angle ?? 90;
   const color = variant === 'primary' ? palette.primary : palette.compare;
   const missing = angle === null;
-  const [webgl, setWebgl] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    try {
-      const probe = document.createElement('canvas');
-      setWebgl(Boolean(probe.getContext('webgl2') || probe.getContext('webgl')));
-    } catch {
-      setWebgl(false);
-    }
-  }, []);
+  /* Read synchronously (and cached module-wide), so the first render already
+     knows which view to show: no empty tick, and no flash of the 2D fallback. */
+  const [webgl] = useState<boolean>(detectWebgl);
 
   /* Arrow keys orbit, +/- zoom, 0 restores the default view. preventDefault
      keeps the arrows from scrolling the page while the viewer holds focus. */
@@ -619,10 +653,7 @@ export default function TwinAvatar({
 
   const scene = (
     <>
-      {/* webgl === null is "not probed yet", one tick after mount. Rendering
-          nothing for it keeps the box empty for that tick instead of flashing
-          the 2D fallback schematic and replacing it. */}
-      {webgl === null ? null : webgl ? (
+      {webgl ? (
         <AvatarErrorBoundary
           fallback={
             <div className="twin-fallback-wrap">
@@ -651,7 +682,11 @@ export default function TwinAvatar({
                here, not decoration. Rendering flat keeps what is on screen
                equal to the token. */
             flat
-            frameloop={reducedMotion ? 'demand' : 'always'}
+            /* Always on demand: nothing here moves on its own, so an idle
+               canvas renders nothing. TwinRig requests frames while its ease
+               is in flight, OrbitControls requests them on change (including
+               damping), and every effect that mutates the scene invalidates. */
+            frameloop="demand"
           >
             {/* Hemisphere light for the soft top-down fill a treatment room
                 has, then a three-point rig over it: key casts, fill lifts the

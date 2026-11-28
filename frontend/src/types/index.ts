@@ -195,8 +195,13 @@ export interface SessionRecord {
   started_at?: string;
   status: SessionStatus;
   completed_reps?: number;
+  /** Configured target recorded with the session, when the API supplies it. */
+  target_reps?: number;
   usable_frame_pct?: number;
   projected_range_deg?: number;
+  /** Rounded projected 2D estimates from one camera view. */
+  projected_knee_angle_min_deg?: number;
+  projected_knee_angle_max_deg?: number;
   quality_flags: string[];
 }
 
