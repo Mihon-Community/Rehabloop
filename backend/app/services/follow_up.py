@@ -104,7 +104,10 @@ def follow_up_entry(
     """
     completed: list[tuple[datetime, dict[str, Any]]] = []
     for record in sessions:
-        if record.get("patient_id", patient_id) != patient_id or record.get("status") != "completed":
+        if (
+            record.get("patient_id", patient_id) != patient_id
+            or record.get("status") != "completed"
+        ):
             continue
         started = _parse_timestamp(record.get("started_at"))
         if started is not None:

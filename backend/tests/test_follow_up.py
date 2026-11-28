@@ -18,6 +18,7 @@ from app.main import create_app
 from app.services.follow_up import FollowUpService, follow_up_entry, follow_up_status
 from app.services.in_memory_repository import DEMO_CONSENT_ID, InMemoryRepository
 from app.services.nvidia_summary import DISALLOWED_CLAIMS
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 PATIENT = {"Authorization": "Bearer demo-patient-token"}
@@ -160,9 +161,7 @@ def _mixed_repository() -> AssignedPatientsRepository:
     # Bravo: no protocol and no sessions -> no_sessions_recorded.
     # Charlie: sessions but no interval -> no_interval_set, nothing flagged.
     protocol = _store_protocol(repository, charlie, approved_at=NOW - timedelta(days=90))
-    _store_session(
-        repository, charlie, protocol, started_at=(NOW - timedelta(days=40)).isoformat()
-    )
+    _store_session(repository, charlie, protocol, started_at=(NOW - timedelta(days=40)).isoformat())
     # Delta: interval set, last session longer ago than the interval -> overdue.
     protocol = _store_protocol(repository, delta, approved_at=NOW - timedelta(days=60), interval=7)
     _store_session(repository, delta, protocol, started_at=(NOW - timedelta(days=10)).isoformat())
@@ -172,9 +171,7 @@ def _mixed_repository() -> AssignedPatientsRepository:
     protocol = _store_protocol(
         repository, foxtrot, approved_at=NOW - timedelta(days=60), interval=14
     )
-    _store_session(
-        repository, foxtrot, protocol, started_at=(NOW - timedelta(days=3)).isoformat()
-    )
+    _store_session(repository, foxtrot, protocol, started_at=(NOW - timedelta(days=3)).isoformat())
     # Golf: 7 days 23 hours ago with a 7-day interval is 7 whole days: not "more than".
     protocol = _store_protocol(repository, golf, approved_at=NOW - timedelta(days=60), interval=7)
     _store_session(
@@ -197,9 +194,9 @@ def test_service_rejects_non_clinician_roles() -> None:
     service = FollowUpService(InMemoryRepository(), clock=lambda: NOW)
     for role in ("patient", "admin"):
         user = AuthUser(DEV_CLINICIAN_ID, role, "Synthetic user")  # type: ignore[arg-type]
-        with pytest.raises(Exception) as excinfo:
+        with pytest.raises(HTTPException) as excinfo:
             asyncio.run(service.overview(user))
-        assert getattr(excinfo.value, "status_code", None) == 403
+        assert excinfo.value.status_code == 403
 
 
 def test_overview_lists_only_active_assignments_and_ignores_query_ids() -> None:
