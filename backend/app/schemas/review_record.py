@@ -113,6 +113,7 @@ class MeasureRow(BaseModel):
     key: str = Field(description="Stored metric key.")
     label: str
     unit: str
+    note: str = Field(description="Fixed explanation of how the measure is obtained.")
     current: MeasureValue
     previous: MeasureValue | None = Field(
         description="The same measure from the previous session; null when there is none."
@@ -133,6 +134,9 @@ class ReviewContextNote(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     statement: str
+    comparison_note: str = Field(
+        description="How the previous session was selected, or that there was none."
+    )
     clinician_review_note: str
     disclaimer: str
 
