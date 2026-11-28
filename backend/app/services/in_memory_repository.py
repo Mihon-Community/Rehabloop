@@ -18,6 +18,7 @@ class InMemoryRepository:
         self._sessions: dict[str, dict[str, Any]] = {}
         self._summaries: dict[str, dict[str, Any]] = {}
         self._rep_events: dict[str, list[dict[str, Any]]] = {}
+        self._shares: dict[tuple[str, str], dict[str, Any]] = {}
         self._consents = {(DEMO_CONSENT_ID, DEV_PATIENT_ID)}
 
     @property
@@ -31,6 +32,34 @@ class InMemoryRepository:
         if clinician_id != DEV_CLINICIAN_ID:
             return []
         return [{"patient_id": DEV_PATIENT_ID, "display_name": "Demo Patient"}]
+
+    async def list_patient_clinicians(self, patient_id: str) -> list[dict[str, Any]]:
+        if patient_id != DEV_PATIENT_ID:
+            return []
+        return [{"clinician_id": DEV_CLINICIAN_ID, "display_name": "Demo Clinician"}]
+
+    async def share_session(self, shares: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        stored = []
+        for share in shares:
+            key = (share["session_id"], share["clinician_id"])
+            row = {**deepcopy(share), "viewed_at": None}
+            row.setdefault("id", f"share-{len(self._shares) + 1}")
+            if key in self._shares:
+                row["id"] = self._shares[key]["id"]
+            self._shares[key] = row
+            stored.append(deepcopy(row))
+        return stored
+
+    async def list_clinician_shares(self, clinician_id: str) -> list[dict[str, Any]]:
+        rows = [deepcopy(r) for r in self._shares.values() if r["clinician_id"] == clinician_id]
+        return sorted(rows, key=lambda r: r["shared_at"], reverse=True)
+
+    async def mark_share_viewed(self, session_id: str, clinician_id: str, viewed_at: str) -> bool:
+        row = self._shares.get((session_id, clinician_id))
+        if row is None:
+            return False
+        row["viewed_at"] = row["viewed_at"] or viewed_at
+        return True
 
     async def get_profile(self, user_id: str) -> dict[str, Any] | None:
         profiles = {

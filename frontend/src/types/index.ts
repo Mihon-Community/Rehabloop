@@ -345,3 +345,30 @@ export interface ReviewRecord {
     disclaimer: string;
   };
 }
+
+/** POST /api/v1/sessions/{id}/share — patient shares a completed session. */
+export interface ShareResponse {
+  session_id: string;
+  shared_at: string;
+  shared_with: { clinician_id: string; display_name: string | null }[];
+  persisted: boolean;
+}
+
+/** One record a patient shared with the calling clinician. */
+export interface SharedRecord {
+  session_id: string;
+  patient_id: string;
+  patient_display_name: string | null;
+  session_started_at: string | null;
+  session_status: string | null;
+  shared_at: string;
+  viewed_at: string | null;
+}
+
+/** GET /api/v1/clinicians/me/shared-records */
+export interface SharedRecordsResponse {
+  clinician_id: string;
+  records: SharedRecord[];
+  unviewed_count: number;
+  persisted: boolean;
+}

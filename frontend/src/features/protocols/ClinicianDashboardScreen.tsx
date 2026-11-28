@@ -38,6 +38,7 @@ import {
   Users,
 } from '@/components/icon';
 import { Badge, Button, Card, Input, Textarea } from '@/components/base';
+import { SharedRecordsPanel } from './SharedRecordsPanel';
 
 /* Schedule wording only: when sessions were recorded against the interval the
    clinician set. It never describes the measurements or the patient. */
@@ -330,6 +331,8 @@ export function ClinicianDashboardScreen() {
               ))}
             </ul>
           </Card>
+
+          <SharedRecordsPanel />
 
           <Card role="region" aria-labelledby="follow-up-heading">
             <div className="card-chart-head flex-wrap">

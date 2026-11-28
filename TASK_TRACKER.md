@@ -581,6 +581,28 @@ Supabase, synthetic accounts).
   page); `SessionRecordActions` (sessions) and `ReviewRecordActions`
   (follow-up) are near-duplicates and can be merged.
 
+## Implemented 2026-11-29 — "Share with assigned clinician" connected
+
+- The button was a frontend-only placeholder toast. Now the patient shares a
+  completed session with their actively assigned clinician(s). It is never
+  hard-coded and never chosen by the client; today that is the synthetic test
+  clinician. New additive table `session_shares` (RLS: the patient reads their
+  own shares, the clinician reads shares addressed to them only while the link
+  is active; writes are service-role only). Applied via MCP `apply_migration`
+  as version `20261128234119`, with the local file renamed to match; the
+  security advisor showed nothing new.
+- Endpoints: `POST /sessions/{id}/share`, `GET /clinicians/me/shared-records`,
+  `POST /sessions/{id}/share/viewed` (PROPOSED).
+- Frontend: the share button and its toast; the clinician dashboard's "Shared
+  with you" panel (New/Opened); opening the record marks it opened; the header
+  bell shows real share notifications for clinicians (demo mode keeps its
+  examples, and patients get no fake ones).
+- Verified live in the browser: the patient shares, the row is stored, the
+  clinician sees "1 new" and a bell count of 1, opens the record,
+  `viewed_at` is set, and the row shows Opened with a bell count of 0.
+- Checks: backend 133 passed / 1 skipped; frontend 151/151 tests passing,
+  typecheck, lint (0 errors) and formatting clean.
+
 ## Explicitly not planned
 
 - Still no model that infers injury, danger, clinical status, recovery,

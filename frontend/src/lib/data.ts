@@ -13,6 +13,7 @@ import type {
   FollowUpPatient,
   RepEventItem,
   ReviewRecord,
+  SharedRecord,
   DemoProtocol,
   Protocol,
   SessionDetail,
@@ -497,6 +498,21 @@ export async function loadPatientProtocol(
   } catch (error) {
     if (!unavailable(error) && !malformedRequest(error)) throw error;
     return { data: demoProtocols[0], source: 'simulated' };
+  }
+}
+
+/**
+ * Records patients shared with the signed-in clinician, newest first. Demo mode
+ * has none: no share is invented for fixture data.
+ */
+export async function loadSharedRecords(): Promise<DataResult<SharedRecord[]>> {
+  try {
+    if (!(await signedInAs('clinician'))) return { data: [], source: 'simulated' };
+    const result = await api.sharedRecords();
+    return { data: Array.isArray(result.records) ? result.records : [], source: 'live' };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: [], source: 'simulated' };
   }
 }
 

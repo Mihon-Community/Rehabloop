@@ -368,3 +368,21 @@ and need review before integration:
   unauthenticated). Returns `Protocol[]`, the patient's active protocols. The
   clinician editor uses it to create a new version of the patient's real
   protocol rather than starting from demo values.
+- Record sharing (patient to assigned clinician). Backed by the new
+  `session_shares` table, migration `20261128234119_session_shares.sql`. A
+  share points at a session; it copies no measurements, frames or video.
+  - `POST /api/v1/sessions/{id}/share`: the patient owner only (403 for others,
+    404 if invisible), for completed sessions only (409 otherwise). It goes to
+    every clinician with an ACTIVE link to the patient; the client cannot
+    choose recipients. If there is none it returns 409 "No assigned clinician
+    to share with". Re-sharing refreshes `shared_at` and clears `viewed_at`.
+    Response: `{session_id, shared_at, shared_with: [{clinician_id,
+    display_name}], persisted}`.
+  - `GET /api/v1/clinicians/me/shared-records`: clinician only. Shares
+    addressed to the caller from patients they are still actively assigned to,
+    newest first: `{clinician_id, records: [{session_id, patient_id,
+    patient_display_name, session_started_at, session_status, shared_at,
+    viewed_at}], unviewed_count, persisted}`.
+  - `POST /api/v1/sessions/{id}/share/viewed`: clinician only. Records the
+    first time the clinician opened a shared record; returns `{session_id,
+    viewed}`.

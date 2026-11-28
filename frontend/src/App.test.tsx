@@ -14,6 +14,7 @@ vi.mock('./lib/data', () => ({
   loadProgress: vi.fn(async () => ({ data: [], source: 'simulated' })),
   loadMe: vi.fn(),
   loadLatestCompletedSessionId: vi.fn(async () => undefined),
+  loadSharedRecords: vi.fn(async () => ({ data: [], source: 'live' })),
   isUuid: (value: string) => /^[0-9a-f-]{36}$/i.test(value),
   demoPatients: [],
   demoProtocols: [],

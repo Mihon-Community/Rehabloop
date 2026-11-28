@@ -4,6 +4,8 @@ import type {
   FollowUpOverview,
   RepEventsResponse,
   ReviewRecord,
+  SharedRecordsResponse,
+  ShareResponse,
   CreateProtocolRequest,
   ProgressResponse,
   Profile,
@@ -115,6 +117,13 @@ export const api = {
     request<RepEventsResponse>(`/api/v1/sessions/${sessionId}/rep-events`),
   reviewRecord: (sessionId: string) =>
     request<ReviewRecord>(`/api/v1/sessions/${sessionId}/review-record`),
+  shareSession: (sessionId: string) =>
+    request<ShareResponse>(`/api/v1/sessions/${sessionId}/share`, { method: 'POST' }),
+  sharedRecords: () => request<SharedRecordsResponse>('/api/v1/clinicians/me/shared-records'),
+  markShareViewed: (sessionId: string) =>
+    request<{ session_id: string; viewed: boolean }>(`/api/v1/sessions/${sessionId}/share/viewed`, {
+      method: 'POST',
+    }),
   reviewRecordMarkdown: (sessionId: string) =>
     requestText(`/api/v1/sessions/${sessionId}/review-record?format=markdown`),
 };

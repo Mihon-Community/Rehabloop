@@ -124,6 +124,81 @@ class SupabaseRepository:
             if patient_id in names
         ]
 
+    async def list_patient_clinicians(self, patient_id: str) -> list[dict[str, Any]]:
+        links = await self._request(
+            "GET",
+            "clinician_patient_links",
+            params={
+                "select": "clinician_id",
+                "patient_id": f"eq.{patient_id}",
+                "status": "eq.active",
+            },
+        )
+        clinician_ids = [str(link["clinician_id"]) for link in links or []]
+        if not clinician_ids:
+            return []
+        profiles = await self._request(
+            "GET",
+            "profiles",
+            params={
+                "select": "id,display_name",
+                "id": f"in.({','.join(clinician_ids)})",
+                "role": "eq.clinician",
+            },
+        )
+        names = {str(row["id"]): row.get("display_name") for row in profiles or []}
+        return [
+            {"clinician_id": clinician_id, "display_name": names[clinician_id]}
+            for clinician_id in clinician_ids
+            if clinician_id in names
+        ]
+
+    async def share_session(self, shares: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not shares:
+            return []
+        rows = await self._request(
+            "POST",
+            "session_shares",
+            params={"on_conflict": "session_id,clinician_id"},
+            body=[{**share, "viewed_at": None} for share in shares],
+            prefer="resolution=merge-duplicates,return=representation",
+        )
+        return [self._share_row(row) for row in rows or []]
+
+    async def list_clinician_shares(self, clinician_id: str) -> list[dict[str, Any]]:
+        rows = await self._request(
+            "GET",
+            "session_shares",
+            params={
+                "select": "id,session_id,patient_id,clinician_id,shared_at,viewed_at",
+                "clinician_id": f"eq.{clinician_id}",
+                "order": "shared_at.desc",
+            },
+        )
+        return [self._share_row(row) for row in rows or []]
+
+    async def mark_share_viewed(self, session_id: str, clinician_id: str, viewed_at: str) -> bool:
+        # Only the first view is recorded (viewed_at=is.null filter).
+        rows = await self._request(
+            "PATCH",
+            "session_shares",
+            params={
+                "session_id": f"eq.{session_id}",
+                "clinician_id": f"eq.{clinician_id}",
+                "viewed_at": "is.null",
+            },
+            body={"viewed_at": viewed_at},
+            prefer="return=representation",
+        )
+        return bool(rows)
+
+    @staticmethod
+    def _share_row(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            key: (str(row[key]) if row.get(key) is not None else None)
+            for key in ("id", "session_id", "patient_id", "clinician_id", "shared_at", "viewed_at")
+        }
+
     async def get_profile(self, user_id: str) -> dict[str, Any] | None:
         rows = await self._request(
             "GET",

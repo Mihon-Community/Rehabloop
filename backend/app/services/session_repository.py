@@ -15,6 +15,23 @@ class SessionRepository(Protocol):
         """Active assignments only, as ``{patient_id, display_name}`` rows."""
         ...
 
+    async def list_patient_clinicians(self, patient_id: str) -> list[dict[str, Any]]:
+        """Clinicians with an ACTIVE link to the patient, as ``{clinician_id, display_name}``."""
+        ...
+
+    async def share_session(self, shares: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Upsert ``{session_id, patient_id, clinician_id, shared_at}`` rows (one per
+        clinician); re-sharing refreshes ``shared_at`` and clears ``viewed_at``."""
+        ...
+
+    async def list_clinician_shares(self, clinician_id: str) -> list[dict[str, Any]]:
+        """Shares addressed to the clinician, newest first."""
+        ...
+
+    async def mark_share_viewed(
+        self, session_id: str, clinician_id: str, viewed_at: str
+    ) -> bool: ...
+
     async def get_profile(self, user_id: str) -> dict[str, Any] | None: ...
 
     async def consent_is_valid(self, consent_id: str, patient_id: str) -> bool: ...

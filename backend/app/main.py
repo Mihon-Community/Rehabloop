@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .api.v1.follow_up import router as v1_follow_up_router
 from .api.v1.review_record import router as v1_review_record_router
 from .api.v1.router import router as v1_router
+from .api.v1.sharing import router as v1_sharing_router
 from .core.auth import DevAuthVerifier, SessionTokenStore, SupabaseJWTAuthVerifier
 from .core.config import Settings, get_settings
 from .core.errors import install_exception_handlers
@@ -142,6 +143,7 @@ def create_app(
     app.include_router(v1_router)
     app.include_router(v1_follow_up_router)
     app.include_router(v1_review_record_router)
+    app.include_router(v1_sharing_router)
 
     @app.get("/", include_in_schema=False)
     def root() -> dict[str, str]:

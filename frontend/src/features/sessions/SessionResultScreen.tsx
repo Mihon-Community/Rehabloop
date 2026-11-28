@@ -5,14 +5,14 @@ import { MetricCard } from '../../components/MetricCard';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
-import { ApiError } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { ComparisonSection } from '../follow-up/ComparisonSection';
-import { loadSession, loadSummary, type SummaryResult } from '../../lib/data';
+import { isUuid, loadSession, loadSummary, type SummaryResult } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import type { SessionDetail } from '../../types';
 import { RepetitionsSection } from './RepetitionsSection';
 import { SessionRecordActions } from './SessionRecordActions';
-import { DEMO_SESSION_ID } from './sessionLinks';
+import { DEMO_SESSION_ID, useSessionLinks } from './sessionLinks';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -86,6 +86,48 @@ export function SessionResultScreen() {
 
   const session = sessionState.data;
   const summary = summaryState.phase === 'ready' ? summaryState.result : null;
+  const links = useSessionLinks();
+  const [sharing, setSharing] = useState(false);
+  const realSessionId = session && isUuid(session.session_id) ? session.session_id : undefined;
+  const isClinician = links.mode === 'live' && links.role === 'clinician';
+
+  // A clinician opening a shared record marks it viewed (first view only; a
+  // record that was never shared is simply not marked).
+  useEffect(() => {
+    if (isClinician && realSessionId)
+      void api.markShareViewed(realSessionId).catch(() => undefined);
+  }, [isClinician, realSessionId]);
+
+  async function shareRecord() {
+    if (!realSessionId || links.mode !== 'live') {
+      toast.info('Demo session — nothing was sent.', {
+        description: 'Sign in with a patient account to share a recorded session.',
+      });
+      return;
+    }
+    if (session?.status !== 'completed') {
+      toast.info('Finish the session before sharing it.');
+      return;
+    }
+    setSharing(true);
+    try {
+      const result = await api.shareSession(realSessionId);
+      const names = result.shared_with
+        .map((clinician) => clinician.display_name ?? 'your assigned clinician')
+        .join(', ');
+      toast.success(`Shared with ${names}`, {
+        description: result.persisted
+          ? 'They can open it from the "Shared with you" list on their dashboard.'
+          : 'Local demo storage: the share is held in memory only and was not saved.',
+      });
+    } catch (error) {
+      toast.error('The record was not shared.', {
+        description: error instanceof ApiError ? error.message : 'Please try again.',
+      });
+    } finally {
+      setSharing(false);
+    }
+  }
   const peakAngle = session?.metrics.projected_knee_angle_max_deg;
 
   return (
@@ -460,18 +502,17 @@ export function SessionResultScreen() {
             Return home <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          type="button"
-          onClick={() =>
-            toast.info('Sharing is not connected yet — nothing was sent.', {
-              description: 'Show this record to your physiotherapist at your next visit.',
-            })
-          }
-        >
-          Share with assigned clinician
-        </Button>
+        {isClinician ? null : (
+          <Button
+            variant="outline"
+            size="lg"
+            type="button"
+            disabled={sharing}
+            onClick={() => void shareRecord()}
+          >
+            {sharing ? 'Sharing…' : 'Share with assigned clinician'}
+          </Button>
+        )}
         <Button variant="outline" size="lg" asChild>
           <Link to="/follow-up">View follow-up record</Link>
         </Button>

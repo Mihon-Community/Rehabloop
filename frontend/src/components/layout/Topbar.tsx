@@ -6,6 +6,10 @@ import { pageTitle } from '@/app/themes';
 import { screenTitle } from './navItems';
 import '@/styles/nav.css';
 import { signOut } from '@/lib/auth';
+import { loadSharedRecords } from '@/lib/data';
+import { formatSessionDate } from '@/lib/format';
+import { useSessionLinks } from '@/features/sessions/sessionLinks';
+import type { SharedRecord } from '@/types';
 import { HamburgerIcon } from './HamburgerIcon';
 import { ThemePicker } from './ThemePicker';
 import { Bell, ClipboardCheck, LogOut, Palette, Stethoscope, Video } from '@/components/icon';
@@ -77,9 +81,47 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
-  const remainingNotifications = demoNotifications.filter(
-    (item) => !dismissedIds.includes(item.id),
-  );
+  const links = useSessionLinks();
+  const [shared, setShared] = useState<SharedRecord[]>([]);
+  const signedInClinician = links.mode === 'live' && links.role === 'clinician';
+  // Signed-in clinicians see real "record shared" notifications; demo mode keeps
+  // the labelled examples; a signed-in patient gets no invented ones.
+  useEffect(() => {
+    if (!signedInClinician) {
+      setShared([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const refresh = () =>
+      loadSharedRecords()
+        .then((result) => {
+          if (!cancelled) setShared(result.data.filter((record) => !record.viewed_at));
+        })
+        .catch(() => undefined);
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [signedInClinician, pathname]);
+  const liveNotifications: StackNotification[] = shared.map((record) => ({
+    id: `share-${record.session_id}-${record.shared_at}`,
+    app: 'Shared record',
+    title: `${record.patient_display_name ?? 'A patient'} shared a session record`,
+    body: `Session video ${
+      record.session_started_at ? formatSessionDate(record.session_started_at) : 'undated'
+    }. Open it from "Shared with you" on the clinician dashboard.`,
+    time: formatSessionDate(record.shared_at),
+    icon: (
+      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
+        <ClipboardCheck className="size-4" />
+      </span>
+    ),
+  }));
+  const notifications =
+    links.mode === 'demo' ? demoNotifications : signedInClinician ? liveNotifications : [];
+  const remainingNotifications = notifications.filter((item) => !dismissedIds.includes(item.id));
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -251,7 +293,7 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
                       </span>
                     </div>
                     <NotificationList
-                      notifications={demoNotifications}
+                      notifications={remainingNotifications}
                       onDismiss={(id: string) =>
                         setDismissedIds((previous) =>
                           previous.includes(id) ? previous : [...previous, id],
