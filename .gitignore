@@ -64,6 +64,8 @@ skills-lock.json
 *.litertlm
 checkpoints/
 weights/
+models/
+!frontend/public/models/
 # ...except ml/'s own provenance/tracking docs (markdown only, never weights)
 !ml/models/
 ml/models/*
