@@ -19,6 +19,7 @@ import {
   Play,
   RotateCcw,
 } from '@/components/icon';
+import '@/styles/twin.css';
 import { Alert, AlertDescription, AlertTitle, Badge, Button } from '@/components/base';
 
 const TwinAvatar = lazy(() => import('./TwinAvatar'));
@@ -236,7 +237,7 @@ export function RecoveryTwinScreen() {
                 </Suspense>
                 {/* The readings sit here, as text, outside the canvas: the view
                     is never the only place a number appears. */}
-                <dl className="vitals-strip mt-3">
+                <dl className="vitals-strip twin-vitals mt-3">
                   <div className="min-w-0">
                     <dt className="vitals-label">Projected angle</dt>
                     <dd className="vitals-value">{formatAngle(angle)}</dd>
@@ -270,7 +271,7 @@ export function RecoveryTwinScreen() {
                   <Suspense fallback={<ViewerLoading />}>
                     <TwinAvatar angle={compareAngle} variant="compare" context="earlier session" />
                   </Suspense>
-                  <dl className="vitals-strip mt-3">
+                  <dl className="vitals-strip twin-vitals mt-3">
                     <div className="min-w-0">
                       <dt className="vitals-label">Projected angle</dt>
                       <dd className="vitals-value">{formatAngle(compareAngle)}</dd>
@@ -326,7 +327,7 @@ export function RecoveryTwinScreen() {
 
             {/* Playback transport: play/pause, single-frame stepping, return to
                 the first recorded frame, and the comparison toggle. */}
-            <div className="button-row" role="group" aria-label="Replay controls">
+            <div className="button-row twin-transport" role="group" aria-label="Replay controls">
               <Button
                 className="min-h-11"
                 onClick={() => {
@@ -373,7 +374,7 @@ export function RecoveryTwinScreen() {
               </Button>
               <Button
                 variant="outline"
-                className="min-h-11"
+                className="min-h-11 twin-compare-toggle"
                 onClick={() => setCompare((v) => !v)}
                 aria-pressed={compare}
               >
@@ -385,7 +386,7 @@ export function RecoveryTwinScreen() {
             {/* Explicit label/value pairing: the <label> names the slider, the
                 <output> restates the position for sighted users, and
                 aria-valuetext gives a keyboard user the same reading. */}
-            <div className="grid gap-2">
+            <div className="twin-timeline grid gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <label htmlFor={timelineId} className="text-sm font-semibold">
                   Timeline — recorded frames

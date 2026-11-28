@@ -1,4 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import '@/styles/auth.css';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
@@ -9,7 +12,6 @@ import {
   ArrowRight,
   HeartPulse,
   Info,
-  LoaderCircle,
   LockKeyhole,
   Mail,
   ShieldCheck,
@@ -17,7 +19,8 @@ import {
   Users,
   type IconComponent,
 } from '@/components/icon';
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, Input } from '@/components/base';
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Input } from '@/components/base';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { Role } from '@/types';
 import {
@@ -68,6 +71,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const reduced = useReducedMotion();
   // Without a Supabase project the honest state on first paint is "warning",
   // not "idle": the notice is part of the page, not a reaction to a submit.
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'warning' | 'info'>(
@@ -156,295 +161,347 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       <Info className="size-5" />
     );
 
+  const fieldClass = (hasToggle = false) =>
+    cn('auth-input', hasToggle && 'has-toggle', 'focus-visible:shadow-[var(--glow-ring)]');
+  const passwordType = showPassword ? 'text' : 'password';
+  const iconClass =
+    'pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]';
+  const enter = (delay = 0) => ({
+    initial: reduced ? (false as const) : { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const, delay },
+  });
+
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      {/* Same frosted bar as the landing page and the signed-in topbar, so the
-          front door reads as the same product. */}
-      <header className="app-topbar sticky top-0 z-40">
-        <div className="mx-auto flex h-16 w-full max-w-[34rem] items-center gap-2 px-4 sm:px-6">
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2 font-bold"
-            aria-label="RehabLoop home"
-          >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+    <div className="auth-page">
+      <div className="auth-split">
+        {/* Decorative brand panel: no WebGL, no data, purely presentational. */}
+        <aside className="auth-brand" aria-label="About RehabLoop">
+          <div className="flex items-center gap-2.5 font-display text-xl font-bold">
+            <span className="flex size-10 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
               <HeartPulse className="size-5" aria-hidden="true" />
             </span>
-            {/* Hidden below sm: the mark, picker and crossover link already
-                fill a 320px bar. The link keeps its accessible name. */}
-            <span className="hidden sm:inline" aria-hidden="true">
-              RehabLoop
-            </span>
-          </Link>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemePicker />
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={isSignUp ? '/sign-in' : '/sign-up'}>
-                {isSignUp ? 'Sign in' : 'Create account'}
-              </Link>
-            </Button>
+            <span>RehabLoop</span>
           </div>
-        </div>
-      </header>
 
-      {/* One centred column at every width: the account form, then the demo
-          path, then the standing safety statement. */}
-      <main className="mx-auto w-full max-w-[34rem] px-4 pb-10 pt-8 sm:px-6">
-        <section aria-labelledby="auth-title">
-          <Card>
-            <div className="card-chart-head">
-              <span className="icon-chip icon-chip-lg" aria-hidden="true">
-                {isSignUp ? <Users className="size-5" /> : <LockKeyhole className="size-5" />}
-              </span>
-              <div className="min-w-0">
-                <p className="section-kicker">{isSignUp ? 'Get started' : 'Sign in'}</p>
-                <h1 id="auth-title" className="text-xl font-bold tracking-tight sm:text-2xl">
-                  {title}
-                </h1>
-              </div>
-            </div>
+          <svg
+            className="auth-brand-twin"
+            viewBox="0 0 120 200"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="60" cy="22" r="13" />
+            <path d="M60 36v54" />
+            <path d="M60 46 30 72l-6 34" />
+            <path d="M60 46l30 26 6 34" />
+            <path d="M60 90 42 140l-4 48" />
+            <path d="M60 90l18 50 4 48" />
+            <circle cx="60" cy="46" r="3" fill="currentColor" />
+            <circle cx="60" cy="90" r="3" fill="currentColor" />
+          </svg>
 
-            <p className="text-sm text-[var(--muted-foreground)]">
-              {isSignUp
-                ? 'Set up access to review clinician-prescribed movement sessions.'
-                : 'Continue to your assigned protocols and recorded session measurements.'}
+          <div>
+            <p className="font-display text-2xl font-bold leading-snug">
+              Movement review, kept in your hands.
             </p>
+            <p className="mt-2 max-w-sm text-sm opacity-90">
+              Raw video is not stored by default. Angles are projected 2D estimates, and RehabLoop
+              does not diagnose, prescribe or advise.
+            </p>
+          </div>
+        </aside>
 
-            <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-              {message ? (
-                <Alert
-                  variant={
-                    status === 'error' ? 'destructive' : status === 'warning' ? 'warning' : 'info'
-                  }
-                  icon={noticeIcon}
-                >
-                  <AlertTitle>{noticeTitle}</AlertTitle>
-                  <AlertDescription>{message}</AlertDescription>
-                </Alert>
-              ) : null}
+        <div className="auth-panel">
+          <header className="flex h-16 w-full items-center gap-2 px-4 sm:px-8">
+            <Link to="/" className="auth-slim-brand shrink-0" aria-label="RehabLoop home">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-primary bg-[image:var(--gradient-brand)] text-primary-foreground">
+                <HeartPulse className="size-5" aria-hidden="true" />
+              </span>
+              <span className="hidden sm:inline lg:hidden" aria-hidden="true">
+                RehabLoop
+              </span>
+            </Link>
+            <div className="ml-auto flex items-center gap-2">
+              <ThemePicker />
+              <Button variant="ghost" size="sm" asChild>
+                <Link to={isSignUp ? '/sign-in' : '/sign-up'}>
+                  {isSignUp ? 'Sign in' : 'Create account'}
+                </Link>
+              </Button>
+            </div>
+          </header>
 
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">
-                  Email address
-                </label>
-                <div className="relative">
-                  <Mail
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    aria-invalid={Boolean(fieldError.email)}
-                    aria-describedby={describedBy(fieldError.email && 'email-error')}
-                    placeholder="you@example.com"
-                    className="h-11 pl-9"
-                  />
+          <main className="mx-auto w-full max-w-[34rem] flex-1 space-y-5 px-4 pb-10 pt-4 sm:px-6">
+            <motion.section aria-labelledby="auth-title" className="auth-card" {...enter()}>
+              <div className="flex items-center gap-3">
+                <span className="icon-chip icon-chip-lg" aria-hidden="true">
+                  {isSignUp ? <Users className="size-5" /> : <LockKeyhole className="size-5" />}
+                </span>
+                <div className="min-w-0">
+                  <p className="section-kicker">{isSignUp ? 'Get started' : 'Sign in'}</p>
+                  <h1
+                    id="auth-title"
+                    className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl"
+                  >
+                    {title}
+                  </h1>
                 </div>
-                {fieldError.email ? (
-                  <FieldError id="email-error">{fieldError.email}</FieldError>
-                ) : null}
               </div>
 
-              <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-                  Password
-                </label>
-                <div className="relative">
-                  <LockKeyhole
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    aria-invalid={Boolean(fieldError.password)}
-                    aria-describedby={describedBy(
-                      fieldError.password && 'password-error',
-                      'password-hint',
-                    )}
-                    className="h-11 pl-9"
-                  />
-                </div>
-                {fieldError.password ? (
-                  <FieldError id="password-error">{fieldError.password}</FieldError>
-                ) : null}
-                <p id="password-hint" className="mt-1.5 text-xs text-[var(--muted-foreground)]">
-                  At least 8 characters.
-                </p>
-              </div>
+              <p className="mt-3 text-sm text-[var(--muted-foreground)]">
+                {isSignUp
+                  ? 'Set up access to review clinician-prescribed movement sessions.'
+                  : 'Continue to your assigned protocols and recorded session measurements.'}
+              </p>
 
-              {isSignUp ? (
+              <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+                {message ? (
+                  <Alert
+                    variant={
+                      status === 'error' ? 'destructive' : status === 'warning' ? 'warning' : 'info'
+                    }
+                    icon={noticeIcon}
+                  >
+                    <AlertTitle>{noticeTitle}</AlertTitle>
+                    <AlertDescription>{message}</AlertDescription>
+                  </Alert>
+                ) : null}
+
                 <div>
-                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold">
-                    Confirm password
-                  </label>
-                  <div className="relative">
-                    <LockKeyhole
-                      className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]"
-                      aria-hidden="true"
-                    />
+                  <Label htmlFor="email" className="mb-1.5 block">
+                    Email address
+                  </Label>
+                  <div className="auth-input-wrap">
+                    <Mail className={iconClass} aria-hidden="true" />
                     <Input
-                      id="confirm-password"
-                      name="confirm-password"
-                      type="password"
-                      autoComplete="new-password"
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
                       required
-                      value={confirmPassword}
-                      onChange={(event) => setConfirmPassword(event.target.value)}
-                      aria-invalid={Boolean(fieldError.confirm)}
-                      aria-describedby={describedBy(fieldError.confirm && 'confirm-error')}
-                      className="h-11 pl-9"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      aria-invalid={Boolean(fieldError.email)}
+                      aria-describedby={describedBy(fieldError.email && 'email-error')}
+                      placeholder="you@example.com"
+                      className={fieldClass()}
                     />
                   </div>
-                  {fieldError.confirm ? (
-                    <FieldError id="confirm-error">{fieldError.confirm}</FieldError>
+                  {fieldError.email ? (
+                    <FieldError id="email-error">{fieldError.email}</FieldError>
                   ) : null}
                 </div>
-              ) : null}
 
-              <div className="space-y-2 pt-1">
-                <Button type="submit" size="lg" disabled={pending} className="w-full">
-                  {pending ? (
+                <div>
+                  <Label htmlFor="password" className="mb-1.5 block">
+                    Password
+                  </Label>
+                  <div className="auth-input-wrap">
+                    <LockKeyhole className={iconClass} aria-hidden="true" />
+                    <Input
+                      id="password"
+                      name="password"
+                      type={passwordType}
+                      autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      aria-invalid={Boolean(fieldError.password)}
+                      aria-describedby={describedBy(
+                        fieldError.password && 'password-error',
+                        'password-hint',
+                      )}
+                      className={fieldClass(true)}
+                    />
+                    <button
+                      type="button"
+                      className="auth-toggle"
+                      aria-pressed={showPassword}
+                      aria-controls={isSignUp ? 'password confirm-password' : 'password'}
+                      onClick={() => setShowPassword((value) => !value)}
+                    >
+                      <span aria-hidden="true">{showPassword ? 'Hide' : 'Show'}</span>
+                      <span className="sr-only">Show password</span>
+                    </button>
+                  </div>
+                  {fieldError.password ? (
+                    <FieldError id="password-error">{fieldError.password}</FieldError>
+                  ) : null}
+                  <p id="password-hint" className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                    At least 8 characters.
+                  </p>
+                </div>
+
+                {isSignUp ? (
+                  <div>
+                    <Label htmlFor="confirm-password" className="mb-1.5 block">
+                      Confirm password
+                    </Label>
+                    <div className="auth-input-wrap">
+                      <LockKeyhole className={iconClass} aria-hidden="true" />
+                      <Input
+                        id="confirm-password"
+                        name="confirm-password"
+                        type={passwordType}
+                        autoComplete="new-password"
+                        required
+                        value={confirmPassword}
+                        onChange={(event) => setConfirmPassword(event.target.value)}
+                        aria-invalid={Boolean(fieldError.confirm)}
+                        aria-describedby={describedBy(fieldError.confirm && 'confirm-error')}
+                        className={fieldClass()}
+                      />
+                    </div>
+                    {fieldError.confirm ? (
+                      <FieldError id="confirm-error">{fieldError.confirm}</FieldError>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="space-y-2 pt-1">
+                  <Button type="submit" size="lg" loading={pending} className="w-full">
+                    {pending ? (
+                      isSignUp ? (
+                        'Creating account…'
+                      ) : (
+                        'Signing in…'
+                      )
+                    ) : (
+                      <>
+                        {isSignUp ? 'Create account' : 'Sign in'} <ArrowRight aria-hidden="true" />
+                      </>
+                    )}
+                  </Button>
+                  {/* Always rendered so the live region exists before it has
+                      anything to say; empty, it takes no vertical space. */}
+                  <p role="status" className="text-center text-sm text-[var(--muted-foreground)]">
+                    {pending
+                      ? isSignUp
+                        ? 'Creating your account…'
+                        : 'Signing in… contacting the authentication service.'
+                      : ''}
+                  </p>
+                </div>
+              </form>
+
+              <div className="mt-5 border-t border-[var(--glass-border)] pt-4 text-sm">
+                <p>
+                  {isSignUp ? (
                     <>
-                      <LoaderCircle className="animate-spin" aria-hidden="true" />
-                      {isSignUp ? 'Creating account…' : 'Signing in…'}
+                      Already have an account?{' '}
+                      <Link to="/sign-in" className="font-semibold">
+                        Sign in
+                      </Link>
                     </>
                   ) : (
                     <>
-                      {isSignUp ? 'Create account' : 'Sign in'} <ArrowRight aria-hidden="true" />
+                      New to RehabLoop?{' '}
+                      <Link to="/sign-up" className="font-semibold">
+                        Create an account
+                      </Link>
                     </>
                   )}
-                </Button>
-                {/* Always rendered so the live region exists before it has
-                    anything to say; empty, it takes no vertical space. */}
-                <p role="status" className="text-center text-sm text-[var(--muted-foreground)]">
-                  {pending
-                    ? isSignUp
-                      ? 'Creating your account…'
-                      : 'Signing in… contacting the authentication service.'
-                    : ''}
+                </p>
+                <p className="mt-1 text-[var(--muted-foreground)]">
+                  <Link to="/">Back to home</Link>
                 </p>
               </div>
-            </form>
+            </motion.section>
 
-            <div className="mt-5 border-t border-[var(--border)] pt-4 text-sm">
-              <p>
-                {isSignUp ? (
-                  <>
-                    Already have an account?{' '}
-                    <Link to="/sign-in" className="font-semibold">
-                      Sign in
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    New to RehabLoop?{' '}
-                    <Link to="/sign-up" className="font-semibold">
-                      Create an account
-                    </Link>
-                  </>
-                )}
-              </p>
-              <p className="mt-1 text-[var(--muted-foreground)]">
-                <Link to="/">Back to home</Link>
-              </p>
-            </div>
-          </Card>
-        </section>
-
-        <section aria-labelledby="demo-access-heading">
-          <Card>
-            <div className="card-chart-head flex-wrap">
-              <span className="icon-chip icon-chip-lg" aria-hidden="true">
-                <Users className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <h2 id="demo-access-heading" className="m-0 text-base font-semibold">
-                  Explore without an account
-                </h2>
-                <p className="card-chart-meta">Display-only role selection</p>
+            <motion.section
+              aria-labelledby="demo-access-heading"
+              className="auth-card"
+              {...enter(0.08)}
+            >
+              <div className="card-chart-head flex-wrap">
+                <span className="icon-chip icon-chip-lg" aria-hidden="true">
+                  <Users className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="demo-access-heading" className="m-0 text-base font-semibold">
+                    Explore without an account
+                  </h2>
+                  <p className="card-chart-meta">Display-only role selection</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="simulated">SIMULATED</Badge>
+                  <Badge variant="outline">Demo access</Badge>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="simulated">SIMULATED</Badge>
-                <Badge variant="outline">Demo access</Badge>
-              </div>
-            </div>
 
-            <p className="text-sm text-[var(--muted-foreground)]">
-              No Supabase project is configured in this build, so no real account is created and no
-              user is signed in. Demo access only changes what is displayed; the backend verifies
-              real roles and patient assignment.
-            </p>
+              <p className="text-sm text-[var(--muted-foreground)]">
+                No Supabase project is configured in this build, so no real account is created and
+                no user is signed in. Demo access only changes what is displayed; the backend
+                verifies real roles and patient assignment.
+              </p>
 
-            <fieldset className="mt-4 p-3 sm:p-4">
-              <legend className="px-1.5 text-sm font-semibold">View the demo as</legend>
-              {/* One row per role, exactly one selectable: the native radio
+              <fieldset className="mt-4 p-3 sm:p-4">
+                <legend className="px-1.5 text-sm font-semibold">View the demo as</legend>
+                {/* One row per role, exactly one selectable: the native radio
                   carries the state as a shape, the tinted border only repeats
                   it. */}
-              <div className="grid gap-2">
-                {ROLE_OPTIONS.map(({ value, label, Icon }) => {
-                  const selected = role === value;
-                  return (
-                    <label
-                      key={value}
-                      className={cn(
-                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-semibold transition-colors',
-                        selected
-                          ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
-                          : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="demo-role"
-                        value={value}
-                        checked={selected}
-                        onChange={() => setRole(value)}
-                        className="size-[1.1rem] shrink-0 accent-[var(--primary)]"
-                      />
-                      <Icon className="size-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                      <span className="min-w-0">{label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+                <div className="grid gap-2">
+                  {ROLE_OPTIONS.map(({ value, label, Icon }) => {
+                    const selected = role === value;
+                    return (
+                      <label
+                        key={value}
+                        className={cn(
+                          'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-semibold transition-colors',
+                          selected
+                            ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
+                            : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="demo-role"
+                          value={value}
+                          checked={selected}
+                          onChange={() => setRole(value)}
+                          className="size-[1.1rem] shrink-0 accent-[var(--primary)]"
+                        />
+                        <Icon
+                          className="size-4 shrink-0 text-[var(--primary)]"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0">{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
-            <Button
-              variant="outline"
-              size="lg"
-              className="mt-4 w-full"
-              type="button"
-              onClick={continueWithDemo}
-            >
-              Continue with demo access <ArrowRight aria-hidden="true" />
-            </Button>
-            <p className="meta">
-              <SimulatedBadge source="simulated" /> Example metrics shown in demo mode are labelled
-              simulated and are never presented as real inference.
-            </p>
-          </Card>
-        </section>
+              <Button
+                variant="outline"
+                size="lg"
+                className="mt-4 w-full"
+                type="button"
+                onClick={continueWithDemo}
+              >
+                Continue with demo access <ArrowRight aria-hidden="true" />
+              </Button>
+              <p className="meta">
+                <SimulatedBadge source="simulated" /> Example metrics shown in demo mode are
+                labelled simulated and are never presented as real inference.
+              </p>
+            </motion.section>
 
-        <Alert variant="info" icon={<ShieldCheck className="size-5" />}>
-          <AlertTitle>Prototype, not a medical device</AlertTitle>
-          <AlertDescription>
-            Angles are projected 2D estimates from one camera view. RehabLoop does not diagnose,
-            prescribe or advise, and raw video is not stored by default.
-          </AlertDescription>
-        </Alert>
-      </main>
+            <Alert variant="info" icon={<ShieldCheck className="size-5" />}>
+              <AlertTitle>Prototype, not a medical device</AlertTitle>
+              <AlertDescription>
+                Angles are projected 2D estimates from one camera view. RehabLoop does not diagnose,
+                prescribe or advise, and raw video is not stored by default.
+              </AlertDescription>
+            </Alert>
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

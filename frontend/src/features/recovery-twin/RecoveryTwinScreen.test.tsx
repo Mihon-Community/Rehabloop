@@ -161,8 +161,9 @@ describe('Recovery Twin — earlier-session comparison', () => {
     await renderScreen([sample({ timestamp_ms: target.timestamp_ms, angle_deg: 100 })]);
     openCompare();
     const expected = 100 - (target.angle_deg ?? 0);
-    expect(screen.getByText(`${expected > 0 ? '+' : '−'}${Math.abs(expected).toFixed(1)}°`))
-      .toBeInTheDocument();
+    expect(
+      screen.getByText(`${expected > 0 ? '+' : '−'}${Math.abs(expected).toFixed(1)}°`),
+    ).toBeInTheDocument();
   });
 
   it('labels which session each viewer is showing', async () => {

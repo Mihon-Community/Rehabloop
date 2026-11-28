@@ -6,7 +6,12 @@ import { Badge } from '@/components/base';
 export function SimulatedBadge({ source }: { source: DataSource }) {
   if (source === 'live') return null;
   return (
-    <Badge variant="simulated" role="status" title={SIMULATED_LABEL}>
+    <Badge
+      variant="simulated"
+      role="status"
+      title={SIMULATED_LABEL}
+      className="tracking-wider shadow-[var(--shadow-soft)]"
+    >
       SIMULATED
     </Badge>
   );

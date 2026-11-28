@@ -4,12 +4,13 @@ import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { TrendChart } from '../../components/TrendChart';
 import { demoPatients, demoProtocols, loadProgress } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
-import type { Protocol } from '../../types';
+import type { DemoProtocol } from '../../types';
 import {
   AlertTriangle,
   CalendarClock,
@@ -27,7 +28,7 @@ export function ClinicianDashboardScreen() {
   const [patientId, setPatientId] = useState(demoPatients[0].id);
   const [noPatients, setNoPatients] = useState(false);
   const [revoked, setRevoked] = useState(false);
-  const [draft, setDraft] = useState<Protocol>(demoProtocols[0]);
+  const [draft, setDraft] = useState<DemoProtocol>(demoProtocols[0]);
   const [confirmed, setConfirmed] = useState(false);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const progress = useAsync(() => loadProgress(patientId), [patientId]);
@@ -341,7 +342,14 @@ export function ClinicianDashboardScreen() {
               ) : null}
             </div>
             {progress.status === 'loading' ? (
-              <StateMessage kind="loading" title="Loading patient progress…" />
+              <>
+                <StateMessage kind="loading" title="Loading patient progress…" />
+                <div className="mt-3 grid gap-2" aria-hidden="true">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              </>
             ) : null}
             {progress.status === 'error' ? (
               <StateMessage

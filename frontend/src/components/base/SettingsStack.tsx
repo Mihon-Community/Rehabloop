@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import '@/styles/dashboard.css';
 import { ArrowRight, Check, ChevronDown } from '@/components/icon';
 
 export interface StackRow {
@@ -84,14 +85,14 @@ function Row({ row, onOpen }: { row: StackRow; onOpen: (key: string) => void }) 
       {row.checked !== undefined ? (
         <span
           className={cn(
-            'relative h-5 w-9 shrink-0 rounded-full transition-colors',
+            'relative h-6 w-10 shrink-0 rounded-full transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
             row.checked ? 'bg-[var(--primary)]' : 'bg-[var(--input)]',
           )}
         >
           <span
             className={cn(
-              'absolute top-0.5 size-4 rounded-full bg-white transition-all',
-              row.checked ? 'left-[1.125rem]' : 'left-0.5',
+              'absolute top-1 size-4 rounded-full bg-white shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+              row.checked ? 'left-[1.5rem]' : 'left-1',
             )}
           />
         </span>
@@ -116,7 +117,7 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
   const canGoBack = trail.length > 1;
 
   return (
-    <div className={cn('card p-0', className)}>
+    <div className={cn('settings-section', className)}>
       <div className="flex items-center gap-2 border-b border-[var(--border)] px-4 py-3">
         {canGoBack ? (
           <button

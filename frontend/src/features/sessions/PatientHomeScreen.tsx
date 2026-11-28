@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
-import { MetricCard } from '../../components/MetricCard';
+import { MetricCard, MetricCardSkeleton } from '../../components/MetricCard';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
@@ -9,7 +9,7 @@ import { StepCards } from '../../components/StepCards';
 import { TrendChart } from '../../components/TrendChart';
 import { loadProtocols, loadSessions } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
-import type { Protocol } from '../../types';
+import type { DemoProtocol } from '../../types';
 import {
   Activity,
   ArrowRight,
@@ -22,13 +22,14 @@ import {
   ShieldAlert,
 } from '@/components/icon';
 import { Badge, Button, Card } from '@/components/base';
+import '@/styles/dashboard.css';
 
 /** Screen 2 — assigned protocol, next guidance, recent status and read-only mode. */
 export function PatientHomeScreen() {
   const { cameraMode, setCameraMode, setSelectedProtocolId } = useDemo();
   const protocols = useAsync(() => loadProtocols(), []);
   const sessions = useAsync(async () => loadSessions(), []);
-  const assigned: Protocol[] = protocols.data ?? [];
+  const assigned: DemoProtocol[] = protocols.data ?? [];
   const approved = assigned.filter((p) => p.approved);
   const protocolsReady = protocols.status === 'ready';
   // One prescribed session is the point of this screen; everything below the
@@ -159,6 +160,14 @@ export function PatientHomeScreen() {
         </div>
       ) : null}
 
+      {protocols.status === 'loading' ? (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3" aria-hidden="true">
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+        </div>
+      ) : null}
+
       {protocolsReady && next ? <StepCards protocolId={next.id} cameraMode={cameraMode} /> : null}
 
       {/* The plan itself as a record: the read-only state above already
@@ -197,7 +206,7 @@ export function PatientHomeScreen() {
             <>
               <ul className="item-list motion-stagger">
                 {approved.map((protocol) => (
-                  <li key={protocol.id} className="list-card">
+                  <li key={protocol.id} className="list-card glass-row">
                     <div className="min-w-[12rem] flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <strong>{protocol.name}</strong>

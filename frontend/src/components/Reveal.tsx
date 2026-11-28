@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /** CSS-only entrance reveal with a timeout safety net so content never stays hidden. */
 export function Reveal({
@@ -13,6 +14,7 @@ export function Reveal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -48,7 +50,7 @@ export function Reveal({
     <div
       ref={ref}
       className={cn('reveal', visible && 'is-visible', className)}
-      style={{ animationDelay: `${delay}ms` }}
+      style={reduced ? undefined : { animationDelay: `${delay}ms` }}
     >
       {children}
     </div>
