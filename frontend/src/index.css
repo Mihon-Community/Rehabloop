@@ -1289,6 +1289,71 @@ input[type='range'] {
 .drawer-panel {
   animation: drawer-in 180ms ease-out both;
 }
+
+.mobile-nav {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding: 6px 4px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  box-shadow: 0 -8px 24px -18px rgb(15 23 42 / 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.mobile-nav-link {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mobile-nav-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.mobile-nav-icon {
+  display: flex;
+  width: 32px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+.mobile-nav-icon.is-active {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+.mobile-nav-link.active {
+  color: var(--foreground);
+}
+.mobile-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-nav-more[aria-expanded='true'] {
+  color: var(--primary);
+}
 /* Rounded on the open edge only — scoped to the drawer's own copy of the
    sidebar, not the permanent desktop <aside>, which stays flush with the page
    edge. Rounding the sidebar's own background (rather than clipping the
