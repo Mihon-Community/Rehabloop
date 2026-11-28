@@ -60,6 +60,7 @@ export function themeById(id: ThemeId): ThemeDefinition {
 
 export function pageTitle(pathname: string): string {
   if (pathname.startsWith('/protocols/')) return 'Protocol';
+  if (pathname.startsWith('/follow-up')) return 'Follow-up record';
   if (pathname.endsWith('/live')) return 'Live session';
   if (pathname.endsWith('/result')) return 'Result';
   const titles: Record<string, string> = {

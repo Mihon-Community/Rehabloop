@@ -1,50 +1,130 @@
+/* ============================================================================
+   AURORA CLINICAL design system - token reference (read this first)
+   ============================================================================
+   COLOURS (all set per theme via [data-theme]; never hard-code hex in components)
+   --background / --foreground          page colour / ink
+   --card / --card-foreground           surface colour (glass is derived from it)
+   --popover / --popover-foreground     menus, tooltips, dialogs
+   --primary / --primary-foreground     brand colour and text on it
+   --primary-hover                      darker/lighter primary for hover
+   --secondary / --secondary-foreground quiet fills
+   --muted-bg / --muted-foreground      muted fill / secondary text
+   --accent / --accent-foreground       tinted highlight fill / text on it
+   --destructive / --destructive-foreground  irreversible actions
+   --border / --input / --ring          hairlines / input outline / focus ring
+   --chart-1 / --chart-2                ONLY series colours (validated CVD pair)
+   --chart-paper                        faint grid rule colour
+   --success|warning|danger (+ -soft)   semantic tones (always pair with icon/text)
+   --info-soft                          informational fill
+   --triage-stable|caution|critical (+ -soft)  severity tones (pair with label)
+   --simulated-bg / --simulated-fg      "simulated / synthetic" label colours
+   --sidebar, --sidebar-foreground, --sidebar-accent, --sidebar-border,
+   --sidebar-primary                    floating sidebar palette
+   --camera-surface / -point / -text    camera preview palette
+   Legacy aliases: --ink --muted --line --surface --accent-soft --good(-soft)
+   --warn(-soft) --bad(-soft) --chart-line
+   Tailwind colour utilities: bg-background bg-card bg-primary bg-muted
+   bg-accent text-muted-foreground border-border ring-ring text-chart-1 ...
+
+   AURORA SURFACE TOKENS
+   --glass                 frosted card fill (card ~72% opaque)
+   --glass-strong          ~88% opaque glass (menus, sheets, sidebars on light)
+   --glass-border          1px light inner border colour of glass
+   --glass-highlight       inset top highlight of glass
+   --glass-blur            16px backdrop blur amount
+   --shadow-ink            colour all shadows are tinted from (black on midnight)
+   --shadow-soft           large diffuse resting shadow
+   --shadow-lifted         larger shadow for hover / menus / popovers
+   --card-shadow, --card-shadow-hover   aliases of --shadow-soft / --shadow-lifted
+   --glow-ring             soft primary glow ring (buttons hover/focus)
+   --mesh-1, --mesh-2, --mesh-3   mesh gradient blob colours (8-14% over background)
+
+   GRADIENTS
+   --gradient-brand        primary -> chart-2-tinted brand gradient (primary buttons)
+   --gradient-brand-soft   very light version for chips and active nav
+   --gradient-text         brand gradient for display headings (use bg-clip-text)
+
+   RADII
+   --radius (1.25rem base)  --radius-sm 10px  --radius-md 14px  --radius-lg 20px
+   --radius-xl 22px         --radius-card 22px  --radius-sidebar 24px
+   --radius-pill 999px      (Tailwind: rounded-sm/md/lg/xl, rounded-full)
+
+   FONTS (self-hosted, @fontsource-variable)
+   --font-sans     Inter Variable (UI/body)   -> Tailwind font-sans
+   --font-display  Plus Jakarta Sans Variable (headings, big numerals, 600-800)
+                   -> Tailwind font-display
+   Keep tabular-nums on measured numbers (.tabular-nums or font-variant-numeric).
+
+   MOTION
+   --ease-aurora           cubic-bezier(0.22, 1, 0.36, 1) - the ONLY easing curve
+   --dur-hover             180ms (150-220ms)
+   --dur-enter             400ms (300-450ms, one-shot)
+   Reduced motion is neutralised globally at the bottom of this file.
+
+   COMPONENT CLASSES (restyled, names unchanged)
+   card card-interactive chart-card metric-card icon-chip vitals-strip
+   patient-banner twin-canvas twin-viewer* app-sidebar-link sidebar-shell
+   mobile-nav mobile-nav-link status-* button-row notice error-message
+   simulated-label form-stack .glass (utility surface) .glass-strong
+   .font-display (utility)
+   ============================================================================ */
+
 @import 'tailwindcss';
 
-/* Calm, healthcare-oriented token layer. Legacy aliases remain so unchanged
-   screens keep their styling; new shadcn-style primitives use the mapped names. */
 :root {
-  --radius: 0.875rem;
-  --card-shadow:
-    0 1px 2px rgb(23 48 67 / 0.05),
-    0 10px 28px -6px rgb(23 48 67 / 0.07);
-  --card-shadow-hover:
-    0 2px 4px rgb(23 48 67 / 0.07),
-    0 20px 44px -8px rgb(23 48 67 / 0.14);
+  --radius: 1.25rem;
+  --radius-card: 22px;
+  --radius-sidebar: 24px;
+  --radius-pill: 999px;
+
+  --ease-aurora: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-hover: 180ms;
+  --dur-enter: 400ms;
+
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display:
+    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Inter Variable', system-ui, sans-serif;
+
   --camera-surface: #122634;
   --camera-point: #5eead4;
   --camera-text: #d6e6ef;
-  --background: #f6f9fa;
+
+  /* Default (clinical-teal) palette; each theme below overrides what differs. */
+  --background: #f3f8f8;
   --foreground: #173043;
   --card: #ffffff;
   --card-foreground: #173043;
   --popover: #ffffff;
   --popover-foreground: #173043;
-  --primary: #0f766e;
+  --primary: #0d6b64;
   --primary-foreground: #ffffff;
-  --primary-hover: #0b5f59;
+  --primary-hover: #0a5953;
   --secondary: #eef4f5;
   --secondary-foreground: #1f4050;
-  --muted-bg: #eef3f6;
-  --muted-foreground: #5d7284;
-  --accent: #e6f4f1;
+  --muted-bg: #eaf1f4;
+  --muted-foreground: #4e6576;
+  --accent: #e3f3f0;
   --accent-foreground: #0b534d;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #dce7ec;
-  --input: #cfdce3;
+  --border: #d9e6eb;
+  --input: #7b8e9a;
   --ring: #0f766e;
-  --chart-1: #0f766e;
-  --chart-2: #3b82a6;
-  --chart-3: #8a6fb3;
-  --chart-4: #c08552;
-  --chart-5: #6b8f71;
+
+  /* Series colours. Two slots, not five: every chart plots a single series (the
+     card title names it) and the only genuine two-mark comparison is the
+     Recovery Twin's measured-vs-earlier pair. Every theme's pair clears OKLCH
+     chroma >= 0.10, >= 3:1 on that theme's card surface, CVD dE >= 8 and normal
+     dE >= 15. Adding a third series means re-running the validator. */
+  --chart-1: #129086;
+  --chart-2: #c17f11;
   --success: #14663f;
   --success-soft: #e8f5ee;
   --warning: #8a5a12;
   --warning-soft: #fff5e3;
   --danger: #b42318;
   --danger-soft: #fdecea;
-  --info-soft: #e9f3f7;
+  --info-soft: #e7f3f6;
   --simulated-bg: #efe8fb;
   --simulated-fg: #5b21b6;
   --sidebar: #16323b;
@@ -52,6 +132,51 @@
   --sidebar-accent: #24515b;
   --sidebar-border: #2c5a64;
   --sidebar-primary: #5eead4;
+
+  --triage-stable: var(--success);
+  --triage-stable-soft: var(--success-soft);
+  --triage-caution: var(--warning);
+  --triage-caution-soft: var(--warning-soft);
+  --triage-critical: var(--danger);
+  --triage-critical-soft: var(--danger-soft);
+  --chart-paper: color-mix(in srgb, var(--primary) 8%, transparent);
+
+  /* Aurora surfaces: derived from theme tokens so every theme follows. */
+  --glass: color-mix(in srgb, var(--card) 72%, transparent);
+  --glass-strong: color-mix(in srgb, var(--card) 88%, transparent);
+  --glass-border: rgb(255 255 255 / 0.62);
+  --glass-highlight: rgb(255 255 255 / 0.7);
+  --glass-blur: 16px;
+  --shadow-ink: color-mix(in srgb, var(--foreground) 55%, var(--primary));
+  --shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
+    0 12px 32px -10px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
+    0 30px 60px -28px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
+  --shadow-lifted:
+    0 2px 4px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
+    0 20px 44px -12px color-mix(in srgb, var(--shadow-ink) 22%, transparent),
+    0 44px 80px -30px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
+  --card-shadow: var(--shadow-soft);
+  --card-shadow-hover: var(--shadow-lifted);
+  --glow-ring: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent);
+  --mesh-1: color-mix(in srgb, var(--primary) 13%, transparent);
+  --mesh-2: color-mix(in srgb, var(--chart-2) 11%, transparent);
+  --mesh-3: color-mix(in srgb, var(--primary) 8%, transparent);
+  --gradient-brand: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    color-mix(in oklab, var(--primary) 78%, var(--chart-2)) 100%
+  );
+  --gradient-brand-soft: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 16%, transparent),
+    color-mix(in srgb, var(--chart-2) 12%, transparent)
+  );
+  --gradient-text: linear-gradient(
+    120deg,
+    var(--primary),
+    color-mix(in oklab, var(--primary) 60%, var(--chart-2))
+  );
 
   /* Legacy aliases used by existing components. */
   --ink: var(--foreground);
@@ -66,18 +191,20 @@
   --bad: var(--danger);
   --bad-soft: var(--danger-soft);
   --chart-line: var(--chart-1);
+  --depth-edge: var(--border);
+  --depth-highlight: var(--glass-highlight);
 }
 
-/* Six named themes. Only CSS custom properties change; data, routes and
-   safety copy are untouched. --simulated-* keeps fixture labels distinct. */
+/* Six named themes. Only custom properties change; data, routes and safety copy
+   are untouched. --simulated-* keeps fixture labels distinct. */
 [data-theme='clinical-teal'] {
-  --background: #f6f9fa;
-  --primary: #0f766e;
-  --primary-hover: #0b5f59;
+  --background: #f3f8f8;
+  --primary: #0d6b64;
+  --primary-hover: #0a5953;
 }
 
 [data-theme='ocean-blue'] {
-  --background: #f3f7fc;
+  --background: #f0f6fd;
   --foreground: #102a43;
   --card: #ffffff;
   --card-foreground: #102a43;
@@ -88,22 +215,17 @@
   --primary-hover: #1742b4;
   --secondary: #e8f0fb;
   --secondary-foreground: #173b63;
-  --muted-bg: #eaf1f8;
-  --muted-foreground: #556d85;
-  --accent: #e3efff;
+  --muted-bg: #e7eff8;
+  --muted-foreground: #4d667f;
+  --accent: #e0ecff;
   --accent-foreground: #173b63;
-  --destructive: #b42318;
-  --border: #d4e2f0;
-  --input: #c5d7e8;
+  --border: #d2e1f1;
+  --input: #768ca1;
   --ring: #1d4ed8;
-  --chart-1: #2563eb;
-  --chart-2: #0891b2;
-  --chart-3: #7c3aed;
-  --chart-4: #d97706;
-  --chart-5: #0f766e;
-  --info-soft: #e8f1fb;
+  --chart-1: #2352cf;
+  --chart-2: #c17f11;
+  --info-soft: #e6f0fb;
   --simulated-bg: #ede8fb;
-  --simulated-fg: #5b21b6;
   --sidebar: #12233b;
   --sidebar-foreground: #eef5fb;
   --sidebar-accent: #1d3555;
@@ -112,33 +234,27 @@
 }
 
 [data-theme='sage-green'] {
-  --background: #f6f8f4;
+  --background: #f3f7f1;
   --foreground: #24352a;
   --card: #ffffff;
   --card-foreground: #24352a;
   --popover: #ffffff;
   --popover-foreground: #24352a;
-  --primary: #3f6f52;
+  --primary: #3d6d50;
   --primary-foreground: #ffffff;
   --primary-hover: #345c44;
   --secondary: #eaf1e8;
   --secondary-foreground: #2e4d38;
-  --muted-bg: #edf2eb;
-  --muted-foreground: #5f7163;
-  --accent: #e5f0e3;
+  --muted-bg: #e9f0e7;
+  --muted-foreground: #56685a;
+  --accent: #e3efe0;
   --accent-foreground: #2e4d38;
-  --destructive: #b42318;
-  --border: #d9e4d7;
-  --input: #c9d9c6;
+  --border: #d7e3d4;
+  --input: #7d8e7d;
   --ring: #3f6f52;
-  --chart-1: #4d7c5f;
-  --chart-2: #6b8f71;
-  --chart-3: #8a6fb3;
-  --chart-4: #c08552;
-  --chart-5: #3b82a6;
-  --info-soft: #eaf3ea;
-  --simulated-bg: #efe8fb;
-  --simulated-fg: #5b21b6;
+  --chart-1: #3d8a5c;
+  --chart-2: #7a62c9;
+  --info-soft: #e8f2e8;
   --sidebar: #1e3327;
   --sidebar-foreground: #f1f7f1;
   --sidebar-accent: #2c4a37;
@@ -147,33 +263,28 @@
 }
 
 [data-theme='lavender-calm'] {
-  --background: #f7f5fb;
+  --background: #f5f3fb;
   --foreground: #2c2440;
   --card: #ffffff;
   --card-foreground: #2c2440;
   --popover: #ffffff;
   --popover-foreground: #2c2440;
-  --primary: #4f61b0;
+  --primary: #4c5eaa;
   --primary-foreground: #ffffff;
   --primary-hover: #3f4f93;
   --secondary: #f0ebfa;
   --secondary-foreground: #3d3159;
-  --muted-bg: #f0ecf7;
-  --muted-foreground: #6b6280;
-  --accent: #eee7fb;
+  --muted-bg: #eeeaf7;
+  --muted-foreground: #675e7c;
+  --accent: #ece5fb;
   --accent-foreground: #3d3159;
-  --destructive: #b42318;
-  --border: #e1daf0;
-  --input: #d4cae8;
+  --border: #dfd8f0;
+  --input: #8f85a4;
   --ring: #4f61b0;
-  --chart-1: #4f61b0;
-  --chart-2: #8b9fe0;
-  --chart-3: #3b82a6;
-  --chart-4: #0f766e;
-  --chart-5: #c08552;
-  --info-soft: #f0ebfa;
+  --chart-1: #5468c4;
+  --chart-2: #c17f11;
+  --info-soft: #eee9fa;
   --simulated-bg: #e8e0fb;
-  --simulated-fg: #5b21b6;
   --sidebar: #2a2142;
   --sidebar-foreground: #f5f1fb;
   --sidebar-accent: #3b2f5b;
@@ -182,44 +293,46 @@
 }
 
 [data-theme='warm-sand'] {
-  --background: #faf6f0;
+  --background: #fbf6ee;
   --foreground: #382c24;
   --card: #ffffff;
   --card-foreground: #382c24;
   --popover: #ffffff;
   --popover-foreground: #382c24;
-  --primary: #a85d3f;
+  --primary: #92523d;
   --primary-foreground: #ffffff;
-  --primary-hover: #8c4a32;
+  --primary-hover: #7d4230;
   --secondary: #f4ebe0;
   --secondary-foreground: #4c3b30;
-  --muted-bg: #f3ece3;
-  --muted-foreground: #77685c;
-  --accent: #f6e8dc;
+  --muted-bg: #f2eadf;
+  --muted-foreground: #6e6056;
+  --accent: #f5e6d8;
   --accent-foreground: #4c3b30;
-  --destructive: #b42318;
-  --border: #e8dacb;
-  --input: #dac8b6;
+  --border: #e7d8c7;
+  --input: #988778;
   --ring: #a85d3f;
-  --chart-1: #a85d3f;
-  --chart-2: #d2996c;
-  --chart-3: #8a6fb3;
-  --chart-4: #0f766e;
-  --chart-5: #3b82a6;
-  --info-soft: #f6ece1;
-  --simulated-bg: #efe8fb;
-  --simulated-fg: #5b21b6;
+  --chart-1: #b5613f;
+  --chart-2: #2f7fb0;
+  --info-soft: #f5eadf;
   --sidebar: #3a2b22;
   --sidebar-foreground: #faf3ea;
   --sidebar-accent: #50392d;
   --sidebar-border: #63493b;
-  --sidebar-primary: #dca07c;
+  --sidebar-primary: #dda27f;
 }
 
 [data-theme='midnight'] {
-  --card-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-  --card-shadow-hover: 0 18px 44px rgb(0 0 0 / 0.5);
-  --background: #0b1622;
+  /* Light ink would cast a glow, not a shadow, so the dark theme uses black. */
+  --shadow-ink: #000000;
+  --shadow-soft:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px -10px rgb(0 0 0 / 0.5),
+    0 32px 64px -28px rgb(0 0 0 / 0.55);
+  --shadow-lifted:
+    0 2px 4px rgb(0 0 0 / 0.35), 0 24px 50px -12px rgb(0 0 0 / 0.62),
+    0 48px 84px -30px rgb(0 0 0 / 0.65);
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-highlight: rgb(255 255 255 / 0.07);
+  --background: #08121d;
   --foreground: #e6f1f5;
   --card: #122334;
   --card-foreground: #e6f1f5;
@@ -237,13 +350,10 @@
   --destructive: #f87171;
   --destructive-foreground: #2a0b0b;
   --border: #25415a;
-  --input: #33536e;
+  --input: #5f778d;
   --ring: #2dd4bf;
-  --chart-1: #2dd4bf;
-  --chart-2: #60a5fa;
-  --chart-3: #c084fc;
-  --chart-4: #fbbf24;
-  --chart-5: #f472b6;
+  --chart-1: #20b6a4;
+  --chart-2: #d58d16;
   --success: #4ade80;
   --success-soft: #10352a;
   --warning: #fbbf24;
@@ -258,13 +368,21 @@
   --sidebar-accent: #153047;
   --sidebar-border: #1e3a53;
   --sidebar-primary: #2dd4bf;
+  --mesh-1: color-mix(in srgb, var(--primary) 14%, transparent);
+  --mesh-2: color-mix(in srgb, var(--chart-2) 9%, transparent);
+  --mesh-3: color-mix(in srgb, var(--primary) 8%, transparent);
+  --chart-paper: color-mix(in srgb, var(--primary) 10%, transparent);
+  --glow-ring: 0 0 0 4px color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --radius-sm: calc(var(--radius) - 0.625rem);
+  --radius-md: calc(var(--radius) - 0.375rem);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 0.125rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -286,55 +404,87 @@
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-triage-stable: var(--triage-stable);
+  --color-triage-caution: var(--triage-caution);
+  --color-triage-critical: var(--triage-critical);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lifted: var(--shadow-lifted);
+  --ease-aurora: var(--ease-aurora);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background-color: var(--background);
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings:
+    'cv11' 1,
+    'ss01' 1;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Model versions, keypoint-mapping ids and session references are long
+     unbroken tokens; without this they push a phone viewport sideways. */
+  overflow-wrap: break-word;
 }
 
-h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  margin: 0;
-  font-weight: 700;
+/* Aurora mesh: three blurred blobs of the theme's own colours over --background,
+   fixed behind everything. Never flat, never animated. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 38rem at 8% -6%, var(--mesh-1), transparent 70%),
+    radial-gradient(44rem 36rem at 98% 8%, var(--mesh-2), transparent 70%),
+    radial-gradient(52rem 40rem at 50% 108%, var(--mesh-3), transparent 70%);
 }
-h2 {
-  font-size: 1.15rem;
-  line-height: 1.3;
-  margin: 1.6rem 0 0.65rem;
-  font-weight: 650;
-}
-h3 {
-  font-size: 1rem;
-  margin: 1rem 0 0.5rem;
-  font-weight: 650;
-}
-p {
-  line-height: 1.6;
-}
+
+/* Heading defaults live in @layer base so Tailwind utilities can override them. */
 @layer base {
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+  h1 {
+    font-size: 1.85rem;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    margin: 0;
+    font-weight: 800;
+  }
+  h2 {
+    font-size: 1.2rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    margin: 1.6rem 0 0.65rem;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    margin: 1rem 0 0.5rem;
+    font-weight: 650;
+  }
+  p {
+    line-height: 1.65;
+  }
   a {
     color: var(--primary);
     text-decoration-color: color-mix(in srgb, var(--primary) 40%, transparent);
-    text-underline-offset: 2px;
+    text-underline-offset: 3px;
   }
   a:hover {
     text-decoration-color: var(--primary);
@@ -342,9 +492,9 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
 .skip-link {
@@ -355,136 +505,74 @@ p {
   background: var(--card);
   border: 1px solid var(--border);
   padding: 0.6rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lifted);
 }
 .skip-link:focus {
   left: 1rem;
 }
 
-.app-shell {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem;
+/* Reusable frosted surfaces (also usable as utilities: class="glass"). */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+}
+.glass-strong {
+  background: var(--glass-strong);
+  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
 }
 
-.app-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.5rem 0 1rem;
-}
-.app-title {
-  font-size: 1.6rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  margin: 0;
-  color: var(--foreground);
-}
-.app-subtitle {
-  margin: 0.25rem 0 0;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-}
-
-.header-badges {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-.role-badge,
-.simulated-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.25rem 0.7rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.role-badge {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-}
-.simulated-badge {
-  background: var(--simulated-bg);
-  color: var(--simulated-fg);
-}
-
-.app-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.5rem 0 1.25rem;
-  padding: 0.35rem;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  width: fit-content;
-  max-width: 100%;
-}
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.85rem;
-  border-radius: 999px;
-  color: var(--muted-foreground);
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.nav-link:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
-  text-decoration: none;
-}
-.nav-link.active {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 1px 3px rgb(15 118 110 / 0.3);
-}
-
-/* App topbar: a frosted bar rather than a flat one, consistent with the
-   landing header's own backdrop-blur. A faint primary-tinted hairline (rather
-   than a flat border) reads as "lit from the active theme" in every theme. */
+/* App topbar: floating frosted strip, a soft hairline instead of a hard rule. */
 .app-topbar {
   position: relative;
-  background-color: color-mix(in srgb, var(--card) 92%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow:
-    0 1px 0 var(--border),
-    0 8px 20px -18px rgb(15 23 42 / 0.25);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--shadow-ink) 35%, transparent);
 }
 .app-topbar::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--primary) 35%, transparent) 20%,
-    color-mix(in srgb, var(--primary) 35%, transparent) 80%,
+    color-mix(in srgb, var(--primary) 28%, transparent) 20%,
+    color-mix(in srgb, var(--chart-2) 22%, transparent) 80%,
     transparent
   );
 }
 
-/* Groups the topbar's right-hand icon actions into one cohesive toolbar
-   instead of loose floating buttons — a thin shared surface with a divider
-   before the identity (role/demo) badges. */
 .topbar-toolbar {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--muted-bg) 65%, transparent);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-strong) 90%, transparent),
+    color-mix(in srgb, var(--muted-bg) 65%, transparent)
+  );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 8px 20px -16px color-mix(in srgb, var(--shadow-ink) 38%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .topbar-toolbar .icon-btn {
   border-color: transparent;
@@ -492,7 +580,7 @@ p {
 }
 .topbar-toolbar .icon-btn:hover {
   background: var(--accent);
-  border-color: var(--primary);
+  border-color: transparent;
 }
 .topbar-divider {
   width: 1px;
@@ -501,49 +589,43 @@ p {
   background: var(--border);
 }
 
-/* Shared chrome-button treatment for navbar icon buttons (hamburger,
-   notifications, theme picker, sign out) — a small lift plus a themed focus
-   ring, so keyboard users get the same affordance as mouse hover. */
 .icon-btn {
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 160ms ease;
+    background-color var(--dur-hover) var(--ease-aurora),
+    border-color var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
 }
 .icon-btn:hover {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
   transform: translateY(-1px);
-  box-shadow: var(--card-shadow-hover);
+  box-shadow: var(--shadow-soft);
 }
 .icon-btn:active {
-  transform: translateY(0);
+  transform: scale(0.96);
 }
 .icon-btn:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+  box-shadow: var(--glow-ring);
 }
 
-/* Notification badge: a soft repeating ring to draw the eye toward unread
-   items — chrome, not clinical data, so it's exempt from the "no idle motion
-   implying measurement" rule the rest of this file follows; still killed by
-   the prefers-reduced-motion block below like every other animation here. */
+/* Notification badge: chrome only (not a measurement); killed by the
+   prefers-reduced-motion block below. */
 .notif-badge {
-  animation: notif-pulse 2s ease-in-out infinite;
+  animation: notif-pulse 2.4s var(--ease-aurora) 3;
 }
 @keyframes notif-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 50%, transparent);
   }
   50% {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 0%, transparent);
   }
 }
 
-/* Animated hamburger: three bars that morph into an X, driven purely by the
-   .is-open class so it works with any button that toggles it. Colour comes
-   from currentColor, matching whatever text colour the host button sets. */
+/* Animated hamburger driven by .is-open. */
 .hamburger {
   position: relative;
   display: inline-block;
@@ -558,9 +640,9 @@ p {
   border-radius: 1px;
   background: currentColor;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease,
-    top 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 220ms var(--ease-aurora),
+    opacity 180ms var(--ease-aurora),
+    top 220ms var(--ease-aurora);
 }
 .hamburger-line:nth-child(1) {
   top: 0;
@@ -587,14 +669,16 @@ p {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  background: var(--info-soft);
-  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
-  border-left: 4px solid var(--primary);
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--info-soft) 80%, transparent);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--glass-border));
+  border-radius: 18px;
+  padding: 0.9rem 1.1rem;
   margin-bottom: 1.25rem;
   font-size: 0.92rem;
   color: var(--foreground);
+  box-shadow: var(--shadow-soft);
 }
 .safety-banner svg {
   flex: none;
@@ -602,18 +686,21 @@ p {
   color: var(--primary);
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 1.5rem;
-  margin-bottom: 1rem;
-  /* A thin inner top highlight reads as a soft "glass" edge in every theme —
-     mixed from --foreground rather than literal white, so light and dark
-     themes both get a believable, subtle amount of it. */
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
-    var(--card-shadow);
+/* Layered so a call site can still cancel the defaults with a utility. */
+@layer components {
+  .card {
+    position: relative;
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-soft);
+  }
 }
 .card > h2:first-child,
 .card > h1:first-child {
@@ -623,18 +710,15 @@ p {
 .card h3 {
   color: var(--card-foreground);
 }
-/* Interactive card elevation. The lift is decorative: the global
-   prefers-reduced-motion rule drops the transition, and the block at the end of
-   this file also drops the transform so reduced-motion users get no jump. */
+/* Interactive card: a gentle lift with a soft brand wash. Decorative only. */
 .card-interactive {
   position: relative;
   isolation: isolate;
   transition:
-    border-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color var(--dur-hover) var(--ease-aurora),
+    box-shadow 220ms var(--ease-aurora),
+    transform 220ms var(--ease-aurora);
 }
-/* Token-driven sheen; inset exactly so no overflow clipping is needed. */
 .card-interactive::after {
   content: '';
   position: absolute;
@@ -642,22 +726,20 @@ p {
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
-  /* Tint comes from opacity rather than color-mix: the browsers that lack
-     color-mix would otherwise fall back to a solid primary wash. */
   opacity: 0;
-  background: linear-gradient(135deg, var(--primary), transparent 62%);
-  transition: opacity 220ms ease;
+  background: var(--gradient-brand-soft);
+  transition: opacity 220ms var(--ease-aurora);
 }
 .card-interactive:hover {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--glass-border));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
-    var(--card-shadow-hover);
-  transform: translateY(-4px);
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+  transform: translateY(-3px);
 }
 .card-interactive:hover::after,
 .card-interactive:focus-within::after {
-  opacity: 0.09;
+  opacity: 1;
 }
 .card-interactive:focus-within {
   outline: 2px solid var(--ring);
@@ -666,8 +748,10 @@ p {
 .card-accent-left {
   border-left: 4px solid var(--primary);
 }
+/* minmax(0, 1fr): an auto track takes the min-content of its widest child. */
 .screen-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .screen-title-row {
@@ -677,75 +761,134 @@ p {
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
 }
-.section-kicker {
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--primary);
-  margin: 0 0 0.35rem;
-}
-.screen-intro {
-  color: var(--muted-foreground);
-  max-width: 70ch;
-  margin: 0.25rem 0 1.25rem;
+@layer components {
+  .section-kicker {
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin: 0 0 0.35rem;
+  }
+  .screen-intro {
+    color: var(--muted-foreground);
+    max-width: 70ch;
+    margin: 0.25rem 0 1.25rem;
+  }
+  .meta {
+    color: var(--muted-foreground);
+    font-size: 0.86rem;
+    margin: 0.4rem 0;
+  }
 }
 
-.meta {
-  color: var(--muted-foreground);
-  font-size: 0.86rem;
-  margin: 0.4rem 0;
-}
 .app-footer {
   margin-top: 2rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
-button,
-.button-link {
-  font: inherit;
-  padding: 0.6rem 1rem;
-  border-radius: 9px;
-  border: 1px solid var(--input);
-  background: var(--card);
-  color: var(--foreground);
-  cursor: pointer;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+/* Bare-element button baseline in @layer base so utilities and the Button
+   primitive's variants can override it. Opt-in classes below stay unlayered so
+   className="primary" still wins over the baseline. */
+@layer base {
+  button,
+  .button-link {
+    font: inherit;
+    padding: 0.65rem 1.2rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    color: var(--foreground);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+    transition:
+      background-color var(--dur-hover) var(--ease-aurora),
+      border-color var(--dur-hover) var(--ease-aurora),
+      color var(--dur-hover) var(--ease-aurora),
+      box-shadow var(--dur-hover) var(--ease-aurora),
+      transform var(--dur-hover) var(--ease-aurora);
+  }
+  button:hover:not(:disabled),
+  .button-link:hover {
+    background: var(--accent);
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    color: var(--accent-foreground);
+    text-decoration: none;
+  }
+  button:active:not(:disabled),
+  .button-link:active {
+    transform: scale(0.97);
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
-button:hover:not(:disabled),
-.button-link:hover {
-  background: var(--accent);
-  border-color: var(--primary);
-  color: var(--accent-foreground);
-  text-decoration: none;
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-/* Icon-only square buttons (navbar bell/sign-out/hamburger, notification
-   dismiss) need zero padding so a fixed-size flex box doesn't crush its
-   icon. Tailwind's utility classes (e.g. `p-0`) live in a cascade layer that
-   loses to this unlayered sheet, so the override has to live here instead. */
 .icon-btn-flush {
   padding: 0;
 }
 button.primary,
 .button-link.primary {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--gradient-brand);
+  border-color: transparent;
   color: var(--primary-foreground);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--primary) 55%, transparent);
 }
 button.primary:hover:not(:disabled),
-.button-link.primary:hover {
-  background: #0b5f59;
-  color: #fff;
+.button-link.primary:hover,
+button.primary:focus-visible,
+.button-link.primary:focus-visible {
+  background: var(--gradient-brand);
+  border-color: transparent;
+  color: var(--primary-foreground);
+  filter: brightness(1.06);
+  box-shadow:
+    0 10px 22px -8px color-mix(in srgb, var(--primary) 60%, transparent),
+    var(--glow-ring);
+}
+
+/* Clinical action buttons: each keeps its own text label; colour is never the
+   only signal. */
+button.clinical-confirm,
+.button-link.clinical-confirm {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  color: var(--success);
+}
+button.clinical-confirm:hover:not(:disabled),
+.button-link.clinical-confirm:hover {
+  background: color-mix(in srgb, var(--success-soft) 80%, var(--success));
+  border-color: var(--success);
+  color: var(--success);
+}
+button.clinical-stop,
+.button-link.clinical-stop {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+button.clinical-stop:hover:not(:disabled),
+.button-link.clinical-stop:hover {
+  background: color-mix(in srgb, var(--danger-soft) 80%, var(--danger));
+  border-color: var(--danger);
+  color: var(--danger);
+}
+button.clinical-critical,
+.button-link.clinical-critical {
+  background: var(--destructive);
+  border-color: transparent;
+  color: var(--destructive-foreground);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--destructive) 55%, transparent);
+}
+button.clinical-critical:hover:not(:disabled),
+.button-link.clinical-critical:hover {
+  background: color-mix(in srgb, var(--destructive) 88%, black);
+  border-color: transparent;
+  color: var(--destructive-foreground);
 }
 .button-row {
   display: flex;
@@ -759,8 +902,8 @@ button.primary:hover:not(:disabled),
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 999px;
-  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 700;
   margin-right: 0.3rem;
@@ -783,24 +926,24 @@ button.primary:hover:not(:disabled),
 }
 
 .state-message {
-  border-radius: 10px;
-  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  padding: 0.9rem 1.1rem;
   margin: 0.9rem 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
 }
 .state-message p {
   margin: 0.35rem 0;
 }
 .state-loading {
-  background: var(--info-soft);
-  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--info-soft) 85%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--glass-border));
 }
 .state-empty {
-  background: var(--muted-bg);
+  background: color-mix(in srgb, var(--muted-bg) 80%, transparent);
 }
 .state-error {
   background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--glass-border));
 }
 
 .confirm-check {
@@ -809,9 +952,9 @@ button.primary:hover:not(:disabled),
   align-items: flex-start;
   margin: 1rem 0;
   line-height: 1.55;
-  background: var(--muted-bg);
-  padding: 0.85rem 1rem;
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted-bg) 80%, transparent);
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
 }
 .confirm-check input {
   margin-top: 0.2rem;
@@ -824,9 +967,13 @@ button.primary:hover:not(:disabled),
   display: grid;
   grid-template-columns: minmax(140px, 0.35fr) 1fr;
   gap: 0.65rem 1.25rem;
-  background: var(--muted-bg);
+  background: color-mix(in srgb, var(--muted-bg) 70%, transparent);
   padding: 1.25rem;
-  border-radius: 12px;
+  border-radius: 18px;
+}
+.detail-list-plain {
+  background: transparent;
+  padding: 0;
 }
 .detail-list dt {
   font-weight: 650;
@@ -850,17 +997,24 @@ button.primary:hover:not(:disabled),
   gap: 0.6rem 1rem;
   align-items: center;
   justify-content: space-between;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1rem;
-  background: var(--card);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  padding: 1rem 1.15rem;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
+    border-color var(--dur-hover) var(--ease-aurora),
+    background-color var(--dur-hover) var(--ease-aurora),
+    box-shadow 220ms var(--ease-aurora),
+    transform 220ms var(--ease-aurora);
 }
 .list-card:hover {
-  border-color: var(--primary);
-  background: var(--accent);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--glass-border));
+  background: color-mix(in srgb, var(--accent) 70%, var(--glass));
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-2px);
 }
 .checklist li label {
   display: flex;
@@ -877,15 +1031,47 @@ button.primary:hover:not(:disabled),
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 .metric-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
   padding: 1.25rem;
   display: grid;
   gap: 0.35rem;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+  transition:
+    border-color var(--dur-hover) var(--ease-aurora),
+    box-shadow 220ms var(--ease-aurora),
+    transform 220ms var(--ease-aurora);
+}
+/* Top accent hairline that fades in on hover - chrome, the number never moves. */
+.metric-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 1.25rem auto 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-brand);
+  opacity: 0;
+  transition: opacity 220ms var(--ease-aurora);
+}
+.metric-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+  transform: translateY(-3px);
+}
+.metric-card:hover::before {
+  opacity: 0.9;
 }
 .metric-card-head {
   display: flex;
@@ -898,12 +1084,14 @@ button.primary:hover:not(:disabled),
   color: var(--muted-foreground);
 }
 .metric-value {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: var(--foreground);
 }
 .metric-value small {
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 600;
   margin-left: 0.2rem;
@@ -926,37 +1114,33 @@ button.primary:hover:not(:disabled),
   color: var(--muted-foreground);
 }
 
-/* Small tinted icon slot shared by metric cards, chart headers and step
-   cards — a consistent "chip" so an icon never floats unframed. */
+/* Soft tinted icon slot shared by metric cards, chart headers and step cards. */
 .icon-chip {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 10px;
-  background: var(--accent);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 14px;
+  background: var(--gradient-brand-soft), var(--accent);
+  background-color: var(--accent);
+  background-image: var(--gradient-brand-soft);
   color: var(--primary);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 6px 14px -8px color-mix(in srgb, var(--primary) 45%, transparent);
 }
 .icon-chip-lg {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 12px;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 16px;
 }
 
 fieldset {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
 }
-.role-picker {
-  display: flex;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-  margin: 1rem 0;
-  padding: 1rem;
-}
-.role-picker label,
 .form-grid label {
   display: grid;
   gap: 0.35rem;
@@ -970,17 +1154,65 @@ fieldset {
 .full-width {
   grid-column: 1 / -1;
 }
-input[type='number'],
-input[type='text'],
-textarea,
-select {
-  font: inherit;
-  padding: 0.6rem;
-  border: 1px solid var(--input);
-  border-radius: 8px;
-  max-width: 100%;
-  background: var(--card);
-  color: var(--foreground);
+/* Inputs: 44px tall, rounded-xl, clear focus ring. In @layer base so
+   utility classes on shadcn primitives can still override them. */
+@layer base {
+  input[type='number'],
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='search'],
+  input[type='tel'],
+  input[type='url'],
+  input[type='date'],
+  input[type='time'],
+  textarea,
+  select {
+    font: inherit;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-xl);
+    max-width: 100%;
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+    color: var(--foreground);
+    transition:
+      border-color var(--dur-hover) var(--ease-aurora),
+      box-shadow var(--dur-hover) var(--ease-aurora),
+      background-color var(--dur-hover) var(--ease-aurora);
+  }
+  input[type='number']:hover,
+  input[type='text']:hover,
+  input[type='email']:hover,
+  input[type='password']:hover,
+  input[type='search']:hover,
+  textarea:hover,
+  select:hover {
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--input));
+  }
+  input[type='number']:focus-visible,
+  input[type='text']:focus-visible,
+  input[type='email']:focus-visible,
+  input[type='password']:focus-visible,
+  input[type='search']:focus-visible,
+  input[type='tel']:focus-visible,
+  input[type='url']:focus-visible,
+  input[type='date']:focus-visible,
+  input[type='time']:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    background: var(--card);
+    box-shadow: var(--glow-ring);
+  }
+  textarea {
+    min-height: 5.5rem;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
+  }
 }
 input[type='range'] {
   width: 100%;
@@ -993,9 +1225,10 @@ input[type='range'] {
   max-width: 520px;
   aspect-ratio: 4 / 3;
   background: var(--camera-surface);
-  border-radius: 12px;
+  border-radius: 20px;
   overflow: hidden;
   margin: 1rem 0;
+  box-shadow: var(--shadow-soft);
 }
 .camera-preview video {
   width: 100%;
@@ -1026,7 +1259,7 @@ input[type='range'] {
 .pose-overlay text {
   fill: var(--camera-text);
   stroke: none;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .live-grid,
@@ -1035,6 +1268,11 @@ input[type='range'] {
   grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
   gap: 1.5rem;
 }
+/* The WebGL canvas carries a fixed pixel width between resize observations. */
+.live-grid > *,
+.twin-grid > * {
+  min-width: 0;
+}
 .live-metrics {
   display: grid;
   gap: 0.75rem;
@@ -1042,13 +1280,13 @@ input[type='range'] {
 }
 .warning-list {
   background: var(--warning-soft);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 0.6rem 0.9rem;
 }
 
 .chart-empty {
   border: 1px dashed var(--input);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 2rem;
   text-align: center;
   color: var(--muted-foreground);
@@ -1062,8 +1300,12 @@ input[type='range'] {
 .data-table th,
 .data-table td {
   text-align: left;
-  padding: 0.55rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.data-table th {
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 .data-table caption {
   text-align: left;
@@ -1073,17 +1315,116 @@ input[type='range'] {
 }
 
 .twin-canvas {
-  height: 280px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  /* Scales down on a phone, stops at 280px so it never dominates a desktop card. */
+  height: clamp(200px, 46vw, 280px);
+  min-width: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
   overflow: hidden;
-  background: var(--muted-bg);
-  transition: border-color 180ms ease;
+  /* Soft pool of light behind the figure plus a quiet floor-ward darkening, all
+     from tokens (the grounding channel: a 3D shadow catcher cannot work at the
+     shallow camera elevation the knee angle requires). */
+  background:
+    radial-gradient(
+      76% 58% at 50% 40%,
+      color-mix(in srgb, var(--card) 92%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      120% 46% at 50% 108%,
+      color-mix(in oklab, var(--muted-bg) 72%, black),
+      transparent 68%
+    ),
+    linear-gradient(180deg, var(--muted-bg), color-mix(in oklab, var(--muted-bg) 90%, black));
+  box-shadow:
+    inset 0 2px 12px -4px color-mix(in srgb, var(--shadow-ink) 28%, transparent),
+    0 1px 0 var(--glass-highlight);
+  transition: border-color var(--dur-hover) var(--ease-aurora);
 }
 .twin-canvas:hover {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--glass-border));
 }
-/* Only the WebGL canvas is draggable; the 2D fallback keeps a normal cursor. */
+.twin-fallback {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.twin-fallback-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.twin-viewer {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.twin-viewer .twin-canvas {
+  /* width:100% is load-bearing: margin-inline:auto on a grid item cancels the
+     default stretch (see the R3F sizing feedback loop). */
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.twin-viewer .twin-canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.twin-viewer .twin-canvas[data-armed] {
+  border-color: var(--primary);
+  box-shadow:
+    inset 0 2px 12px -4px color-mix(in srgb, var(--shadow-ink) 28%, transparent),
+    var(--glow-ring);
+}
+.twin-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.twin-viewer-hint {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.twin-viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.twin-viewer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  /* 2.75rem = 44px, the touch-target floor. */
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 650;
+  box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
+}
+.twin-viewer-button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.twin-viewer-button-wide {
+  padding: 0 0.9rem;
+}
 .twin-canvas canvas {
   cursor: grab;
   touch-action: pan-y;
@@ -1096,7 +1437,9 @@ input[type='range'] {
   display: grid;
   place-content: center;
   border: 1px dashed var(--input);
-  border-radius: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--muted-bg) 50%, transparent);
+  color: var(--muted-foreground);
 }
 
 /* Recharts inherits tokens: axes, legend and tooltip stay legible. */
@@ -1108,8 +1451,8 @@ input[type='range'] {
   color: var(--foreground) !important;
 }
 .recharts-default-tooltip {
-  border-radius: 10px !important;
-  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--glass-border) !important;
   background: var(--popover) !important;
 }
 .recharts-tooltip-label,
@@ -1120,16 +1463,17 @@ input[type='range'] {
   stroke: var(--border);
 }
 
-/* Branded tooltip for ChartTooltip (TrendChart) — same popover surface as the
-   theme picker / notifications panel, so charts read as one system. */
+/* Branded tooltip for ChartTooltip - same glass popover as menus. */
 .chart-tooltip {
   min-width: 10rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--popover);
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   color: var(--popover-foreground);
-  padding: 0.6rem 0.75rem;
-  box-shadow: var(--card-shadow-hover);
+  padding: 0.65rem 0.8rem;
+  box-shadow: var(--shadow-lifted);
   font-size: 0.82rem;
 }
 .chart-tooltip-label {
@@ -1150,93 +1494,83 @@ input[type='range'] {
   flex-shrink: 0;
 }
 
-/* Sidebar stays visually separate from content and marks the active route with more than colour. */
+/* Floating inset sidebar: detached, 24px radius, glass on a dark tint. The
+   layout owner positions it with an inset; this class supplies the surface. */
 .sidebar-shell {
+  position: relative;
+  border-radius: var(--radius-sidebar);
+  border: 1px solid color-mix(in srgb, var(--sidebar-primary) 14%, var(--sidebar-border));
   background-image: linear-gradient(
     180deg,
-    var(--sidebar),
-    color-mix(in oklab, var(--sidebar) 88%, black)
+    color-mix(in srgb, var(--sidebar) 90%, transparent),
+    color-mix(in oklab, var(--sidebar) 82%, black)
   );
-  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--sidebar-primary) 8%, transparent);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    var(--shadow-lifted);
 }
-/* Soft radial wash behind the logo header — a quiet premium touch, not a spotlight. */
 .sidebar-glow {
   position: absolute;
   inset: -20% 0 auto 0;
   height: 220px;
   pointer-events: none;
+  border-radius: inherit;
   background: radial-gradient(
-    120px 120px at 54px 20px,
-    color-mix(in srgb, var(--sidebar-primary) 16%, transparent),
+    140px 140px at 54px 24px,
+    color-mix(in srgb, var(--sidebar-primary) 22%, transparent),
     transparent 70%
   );
   z-index: 0;
 }
 
-/* Floating collapse toggle — straddles the sidebar's edge rather than taking a
-   full-width row, so it reads as chrome, not navigation. */
-.sidebar-collapse-toggle {
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms ease;
-}
-.sidebar-collapse-toggle:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  transform: scale(1.08);
-  box-shadow: var(--card-shadow-hover);
-}
-.sidebar-collapse-toggle:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
 .app-sidebar-link {
   position: relative;
+  border-radius: 16px;
   transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    opacity 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--dur-hover) var(--ease-aurora),
+    color var(--dur-hover) var(--ease-aurora),
+    opacity var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora);
 }
 .app-sidebar-link:hover {
   transform: translateX(2px);
 }
 .app-sidebar-link[aria-current='page'] {
-  background: var(--sidebar-accent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sidebar-primary) 24%, transparent),
+    color-mix(in srgb, var(--sidebar-accent) 80%, transparent)
+  );
   color: var(--sidebar-foreground);
   font-weight: 700;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-primary) 25%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-primary) 28%, transparent);
 }
 .app-sidebar-link[aria-current='page']::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
+  top: 10px;
+  bottom: 10px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--sidebar-primary);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--sidebar-primary) 70%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--sidebar-primary) 70%, transparent);
 }
 
-/* Logo badge: a soft halo instead of a flat chip. */
 .sidebar-logo-badge {
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--sidebar-primary) 16%, transparent),
-    0 4px 10px -4px color-mix(in srgb, var(--sidebar-primary) 55%, transparent);
+    0 6px 14px -4px color-mix(in srgb, var(--sidebar-primary) 55%, transparent);
 }
 
-/* Sidebar's own chrome buttons (collapse toggle, drawer close) — same nudge
-   language as the nav links, tuned for the dark sidebar surface rather than
-   .icon-btn's light-surface tokens. */
 .sidebar-action {
+  border-radius: 14px;
   transition:
-    background-color 160ms ease,
-    opacity 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--dur-hover) var(--ease-aurora),
+    opacity var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora);
 }
 .sidebar-action:hover {
   transform: translateX(2px);
@@ -1246,55 +1580,16 @@ input[type='range'] {
   outline-offset: 2px;
 }
 
-/* Metric tiles: lift plus a top accent bar that wipes in from the left.
-   The measured number itself never moves or re-animates — only the chrome. */
-.metric-card {
-  position: relative;
-  overflow: hidden;
-  transition:
-    border-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.metric-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--primary),
-    color-mix(in srgb, var(--primary) 35%, transparent)
-  );
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.metric-card:hover {
-  border-color: var(--primary);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
-    var(--card-shadow-hover);
-  transform: translateY(-3px);
-}
-.metric-card:hover::before {
-  transform: scaleX(1);
-}
-
 .drawer-backdrop {
-  animation: fade-in 160ms ease-out both;
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  animation: fade-in 200ms var(--ease-aurora) both;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 .drawer-panel {
-  animation: drawer-in 180ms ease-out both;
+  animation: drawer-in 260ms var(--ease-aurora) both;
 }
-/* Rounded on the open edge only — scoped to the drawer's own copy of the
-   sidebar, not the permanent desktop <aside>, which stays flush with the page
-   edge. Rounding the sidebar's own background (rather than clipping the
-   panel with overflow:hidden) keeps focus rings near the edges uncropped. */
 .drawer-panel .sidebar-shell {
-  border-radius: 0 20px 20px 0;
+  border-radius: var(--radius-sidebar);
 }
 @keyframes fade-in {
   from {
@@ -1317,33 +1612,19 @@ input[type='range'] {
 
 .chart-card {
   transition:
-    border-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color var(--dur-hover) var(--ease-aurora),
+    box-shadow 220ms var(--ease-aurora),
+    transform 220ms var(--ease-aurora);
 }
 .chart-card:hover {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--glass-border));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
-    var(--card-shadow-hover);
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
   transform: translateY(-2px);
 }
 
-.list-card {
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.list-card:hover {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
-    var(--card-shadow-hover);
-  transform: translateY(-2px);
-}
-
-/* Lightweight medical illustrations used as masked backgrounds — they follow the active theme. */
+/* Lightweight medical illustrations used as masked backgrounds. */
 .medical-bg {
   position: relative;
   isolation: isolate;
@@ -1378,39 +1659,368 @@ input[type='range'] {
   opacity: 0.08;
 }
 
-/* App page and card entrance motion — one-shot, never looping. */
+/* ---------------------------------------------------------------------------
+   Clinical chrome: chart header rule, triage accents, chart-paper panels and a
+   vitals strip, all token-driven.
+   --------------------------------------------------------------------------- */
+.card-chart-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.card-chart-head > :nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.card-chart-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--card-foreground);
+}
+.card-chart-meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+
+/* Triage accent: a 4px leading spine, always paired with a status pill. */
+.card-triage {
+  border-left-width: 4px;
+  border-left-style: solid;
+}
+.card-triage-stable {
+  border-left-color: var(--triage-stable);
+}
+.card-triage-caution {
+  border-left-color: var(--triage-caution);
+}
+.card-triage-critical {
+  border-left-color: var(--triage-critical);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--triage-critical) 8%, transparent),
+    transparent 200px
+  );
+}
+
+/* Chart-paper grid above the card background, content above the grid. */
+.card-chart-paper {
+  position: relative;
+  isolation: isolate;
+}
+.card-chart-paper > * {
+  position: relative;
+  z-index: 1;
+}
+.card-chart-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(to right, var(--chart-paper) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--chart-paper) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(to bottom, black, transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent 72%);
+}
+
+/* Recessed plot well, now a soft inner glass panel (no hard edge). */
+.chart-well {
+  padding: 0.6rem 0.5rem 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--muted-bg) 45%, transparent);
+  box-shadow: inset 0 2px 10px -6px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
+}
+
+.vitals-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--muted-bg) 60%, transparent);
+  overflow: hidden;
+}
+.vitals-strip > * {
+  padding: 0.8rem 1.1rem;
+  border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.vitals-strip > :first-child {
+  border-left: 0;
+}
+.vitals-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.vitals-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
+.vitals-value {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+/* Measured numbers line up column-to-column and don't jitter. */
+.metric-value,
+.data-table td,
+.vitals-value,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.patient-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1.15rem;
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--primary);
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-soft);
+}
+.patient-banner-name {
+  font-family: var(--font-display);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.patient-banner-field {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+.patient-banner-field strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Static ECG complex hairline: static by design, an animated trace would imply
+   a live reading. Sizing/display are left to the call site. */
+.ecg-rule {
+  color: var(--primary);
+  opacity: 0.5;
+}
+.ecg-rule path {
+  stroke: currentColor;
+  stroke-width: 1.25;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Mobile bottom bar: a floating rounded pill with safe-area padding. */
+.mobile-nav {
+  margin: 0 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  height: 68px;
+  padding: 6px 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+.mobile-nav-link {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mobile-nav-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.mobile-nav-icon {
+  display: flex;
+  width: 36px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  transition:
+    color var(--dur-hover) var(--ease-aurora),
+    background-color var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora);
+}
+.mobile-nav-icon.is-active {
+  background: var(--gradient-brand-soft);
+  background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+.mobile-nav-link.active {
+  color: var(--foreground);
+}
+.mobile-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-nav-more[aria-expanded='true'] {
+  color: var(--primary);
+}
+
+.sidebar-group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0.5rem;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sidebar-foreground);
+}
+.sidebar-group-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sidebar-primary) 30%, transparent),
+    transparent
+  );
+}
+
+/* Standing status block at the foot of the sidebar. The text states the mode
+   outright so the meaning does not depend on the pulse. */
+.sidebar-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sidebar-accent) 55%, transparent);
+}
+.sidebar-status-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--sidebar-primary);
+  animation: vital-pulse 2.6s var(--ease-aurora) infinite;
+}
+.sidebar-status-text {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--sidebar-foreground);
+}
+@keyframes vital-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--sidebar-primary) 50%, transparent);
+  }
+  55% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--sidebar-primary) 0%, transparent);
+  }
+}
+
+/* App page and card entrance motion: one-shot, never looping. */
 .page-enter {
-  animation: page-in 320ms ease-out both;
+  animation: page-in var(--dur-enter) var(--ease-aurora) backwards;
 }
 @keyframes page-in {
   from {
-    opacity: 0.75;
-    transform: translateY(6px);
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-.motion-stagger > * {
-  animation: reveal-in 420ms ease-out both;
+/* `backwards`, never `both`: a forwards fill would keep `transform: none` as an
+   animated value and silently kill the hover lift. */
+:is(.screen-stack, .motion-stagger) > * {
+  /* Reset, not inherited: a stagger row is itself a stack child. */
+  --stagger: 0ms;
+  animation: card-in var(--dur-enter) var(--ease-aurora) backwards;
+  animation-delay: var(--stagger);
 }
-.motion-stagger > *:nth-child(2) {
-  animation-delay: 70ms;
+:is(.screen-stack, .motion-stagger) > *:nth-child(2) {
+  --stagger: 60ms;
 }
-.motion-stagger > *:nth-child(3) {
-  animation-delay: 140ms;
+:is(.screen-stack, .motion-stagger) > *:nth-child(3) {
+  --stagger: 115ms;
 }
-.motion-stagger > *:nth-child(n + 4) {
-  animation-delay: 190ms;
+:is(.screen-stack, .motion-stagger) > *:nth-child(4) {
+  --stagger: 165ms;
+}
+:is(.screen-stack, .motion-stagger) > *:nth-child(5) {
+  --stagger: 205ms;
+}
+:is(.screen-stack, .motion-stagger) > *:nth-child(6) {
+  --stagger: 235ms;
+}
+:is(.screen-stack, .motion-stagger) > *:nth-child(n + 7) {
+  --stagger: 255ms;
+}
+:is(.screen-stack, .motion-stagger) :is(.screen-stack, .motion-stagger) > * {
+  animation-duration: 340ms;
 }
 
-/* Landing motion — decorative only; reduced-motion users see final state. */
+/* Landing motion: decorative only; reduced-motion users see the final state. */
 .reveal {
   opacity: 1;
 }
 .reveal.is-visible {
-  animation: reveal-in 500ms ease-out both;
+  animation: reveal-in var(--dur-enter) var(--ease-aurora) both;
 }
 @keyframes reveal-in {
   from {
@@ -1422,12 +2032,9 @@ input[type='range'] {
     transform: none;
   }
 }
-.landing-section {
-  scroll-margin-top: 5rem;
-}
 .hero-pulse {
   opacity: 1;
-  animation: hero-pulse 2.4s ease-in-out infinite;
+  animation: hero-pulse 2.4s var(--ease-aurora) infinite;
 }
 @keyframes hero-pulse {
   0%,
@@ -1442,9 +2049,6 @@ input[type='range'] {
   height: 140px;
 }
 
-/* Compact 3D preview used wherever a screen illustrates one specific recorded
-   or configured angle inline with its other content (session result, protocol
-   detail) — distinct from .landing-twin, which is sized for the marketing page. */
 .twin-preview {
   display: grid;
   gap: 1rem;
@@ -1459,19 +2063,124 @@ input[type='range'] {
   }
 }
 
-@media (max-width: 720px) {
-  .app-shell {
-    padding: 1rem 1rem 3rem;
+/* Session-capture helpers (camera setup and live session screens). */
+.form-stack {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 34rem;
+  margin: 1rem 0;
+}
+.form-stack label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.notice {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--glass-border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--info-soft) 85%, transparent);
+  color: var(--foreground);
+}
+.quality-status {
+  margin: 0;
+}
+.error-message {
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--glass-border));
+  border-left: 4px solid var(--danger);
+  border-radius: 14px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.simulated-label {
+  display: inline-block;
+  width: fit-content;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--simulated-bg);
+  color: var(--simulated-fg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.session-controls {
+  margin-top: 1rem;
+}
+.state-list {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.1rem;
+  color: var(--muted-foreground);
+}
+
+/* Theme swatches: soft lit spheres over the inline colour. */
+.theme-swatch {
+  background-image:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.7), transparent 46%),
+    radial-gradient(circle at 72% 82%, rgb(0 0 0 / 0.2), transparent 62%);
+  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+}
+.theme-menu {
+  background: var(--glass-strong);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lifted);
+  transform-origin: top right;
+  animation: theme-menu-in 200ms var(--ease-aurora) backwards;
+}
+@keyframes theme-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
   }
-  .app-nav {
-    border-radius: 16px;
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.theme-option {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 14px;
+  transition:
+    background-color var(--dur-hover) var(--ease-aurora),
+    transform var(--dur-hover) var(--ease-aurora);
+}
+.theme-option:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent);
+  transform: translateX(2px);
+}
+.theme-option[aria-checked='true'] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* Phone-width actions stack as full-width targets. */
+@media (max-width: 30rem) {
+  .button-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .button-row > * {
     width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    justify-content: center;
+    text-align: center;
   }
+}
+
+@media (max-width: 720px) {
   .live-grid,
   .twin-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .detail-list {
     grid-template-columns: 1fr;
@@ -1483,6 +2192,19 @@ input[type='range'] {
   .card {
     padding: 1.15rem;
   }
+  h1 {
+    font-size: 1.6rem;
+  }
+  .vitals-strip {
+    grid-auto-flow: row;
+  }
+  .vitals-strip > * {
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+  .vitals-strip > :first-child {
+    border-top: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1492,227 +2214,19 @@ input[type='range'] {
     transition: none !important;
     animation: none !important;
   }
-  /* Without a transition a hover lift would snap, which is exactly the jolt
-     these users asked to avoid. Keep the colour cues, drop the movement. */
+  /* Without a transition a hover lift would snap; keep colour cues, drop movement. */
   .card-interactive:hover,
   .metric-card:hover,
   .chart-card:hover,
-  .list-card:hover {
+  .list-card:hover,
+  .theme-option:hover,
+  .icon-btn:hover,
+  .app-sidebar-link:hover,
+  .sidebar-action:hover,
+  button:active,
+  .button-link:active,
+  .icon-btn:active,
+  .twin-viewer-button:active {
     transform: none !important;
-  }
-  .metric-card::before {
-    display: none !important;
-  }
-}
-
-input,
-select {
-  font: inherit;
-  color: inherit;
-  border: 1px solid #94a3b8;
-  border-radius: 6px;
-  background: #fff;
-  padding: 0.55rem 0.7rem;
-}
-
-.form-stack {
-  display: grid;
-  gap: 0.8rem;
-  max-width: 34rem;
-  margin: 1rem 0;
-}
-
-.form-stack label {
-  display: grid;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-
-.local-demo,
-.consent-panel,
-.camera-preview,
-.metric-card {
-  border: 1px solid #d7dee8;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-top: 1rem;
-  background: #fff;
-}
-
-.local-demo {
-  background: #f8fafc;
-}
-
-.consent-panel h2,
-.camera-preview h2 {
-  margin: 0 0 0.5rem;
-}
-
-.consent-panel p {
-  line-height: 1.55;
-}
-
-.checkbox-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  margin: 0.75rem 0;
-  line-height: 1.45;
-}
-
-.checkbox-row input {
-  margin-top: 0.25rem;
-  flex: 0 0 auto;
-}
-
-.button-row,
-.section-heading-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-
-.section-heading-row {
-  justify-content: space-between;
-}
-
-.section-heading-row h2,
-.section-heading-row p {
-  margin-top: 0;
-}
-
-.protocol-summary,
-.notice {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.85rem 1rem;
-  border-radius: 6px;
-  background: #eff6ff;
-  color: #1e3a5f;
-  margin: 1rem 0;
-}
-
-.error-message {
-  color: #991b1b;
-  background: #fef2f2;
-  border-left: 4px solid #dc2626;
-  padding: 0.75rem 0.9rem;
-  border-radius: 4px;
-}
-
-.camera-preview video {
-  display: block;
-  width: 100%;
-  max-height: 32rem;
-  background: #0f172a;
-  border-radius: 6px;
-  object-fit: contain;
-}
-
-.status-pill,
-.simulated-label {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.25rem 0.65rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.status-good {
-  color: #166534;
-  background: #dcfce7;
-}
-
-.status-waiting {
-  color: #854d0e;
-  background: #fef9c3;
-}
-
-.live-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(15rem, 0.8fr);
-  gap: 1rem;
-  align-items: start;
-  margin-top: 1rem;
-}
-
-.live-preview,
-.metric-card {
-  margin-top: 0;
-}
-
-.live-preview video {
-  max-height: 28rem;
-}
-
-.camera-off {
-  display: grid;
-  min-height: 16rem;
-  place-items: center;
-  color: #475569;
-  background: #e2e8f0;
-  border-radius: 6px;
-  text-align: center;
-  padding: 1rem;
-}
-
-.metric-panel {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.metric-card {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.metric-card span {
-  color: #475569;
-}
-
-.metric-card strong {
-  font-size: 2rem;
-}
-
-.metric-card .movement-state {
-  font-size: 1.1rem;
-}
-
-.result-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.75rem;
-  margin: 1rem 0;
-}
-
-.quality-status {
-  margin: 0;
-}
-
-.simulated-label {
-  color: #fff;
-  background: #4c1d95;
-  margin: 0;
-  width: fit-content;
-}
-
-.button-link {
-  display: inline-block;
-  padding: 0.55rem 0.9rem;
-  border-radius: 6px;
-  color: #fff;
-  background: #155e75;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.session-controls {
-  margin-top: 1rem;
-}
-
-@media (max-width: 720px) {
-  .live-layout {
-    grid-template-columns: 1fr;
   }
 }

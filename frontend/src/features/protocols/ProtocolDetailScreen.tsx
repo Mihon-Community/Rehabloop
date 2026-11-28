@@ -85,15 +85,11 @@ export function ProtocolDetailScreen() {
             <dl className="vitals-strip">
               <div className="min-w-0">
                 <dt className="vitals-label">Target side</dt>
-                <dd className="vitals-value capitalize">
-                  {protocol.side ?? 'Not configured'}
-                </dd>
+                <dd className="vitals-value capitalize">{protocol.side ?? 'Not configured'}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="vitals-label">Target reps</dt>
-                <dd className="vitals-value">
-                  {protocol.target_reps ?? 'Not configured'}
-                </dd>
+                <dd className="vitals-value">{protocol.target_reps ?? 'Not configured'}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="vitals-label">Target angle range</dt>

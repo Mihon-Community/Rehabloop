@@ -28,8 +28,17 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { kneeRotationRadians, REST_POSE_ANGLE_DEG } from './angleMapping';
 import { RotateCcw, ZoomIn, ZoomOut } from '@/components/icon';
+import '@/styles/twin.css';
 
 const RIG_URL = '/models/twin-rig.glb';
+
+/** Calls onReady once on mount; rendered where the view has settled. */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
+  return null;
+}
 useGLTF.preload(RIG_URL);
 
 /** Three.js cannot parse CSS var(), so resolve tokens to concrete colours here. */
@@ -63,26 +72,17 @@ function makePalette(): TwinPalette {
   };
 }
 
-class AvatarErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** Falls back to the supplied 2D schematic when the 3D rig fails to load or render. */
+class AvatarErrorBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   render() {
-    return this.state.failed ? (
-      /* `.twin-fallback` carries no rules in index.css, so the panel's own
-         centring and padding are set here — without them the message sat
-         flush in the corner of the canvas box. */
-      <p
-        className="twin-fallback grid h-full place-content-center p-4 text-center text-sm text-[var(--muted-foreground)]"
-        role="status"
-      >
-        Interactive 3D view is unavailable in this browser. The measured values are still shown
-        beside it.
-      </p>
-    ) : (
-      this.props.children
-    );
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
@@ -520,6 +520,7 @@ export default function TwinAvatar({
   kind = 'measured',
   interactive = false,
   context,
+  onReady,
 }: {
   angle: number | null;
   variant: 'primary' | 'compare';
@@ -538,6 +539,8 @@ export default function TwinAvatar({
    * reader unable to tell them apart. Never changes what is drawn.
    */
   context?: string;
+  /** Fires once the rig has rendered or a fallback is showing, so a poster can hand over. */
+  onReady?: () => void;
 }) {
   const { themeId } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -620,7 +623,18 @@ export default function TwinAvatar({
           nothing for it keeps the box empty for that tick instead of flashing
           the 2D fallback schematic and replacing it. */}
       {webgl === null ? null : webgl ? (
-        <AvatarErrorBoundary>
+        <AvatarErrorBoundary
+          fallback={
+            <div className="twin-fallback-wrap">
+              <ReadySignal onReady={onReady} />
+              <SvgAvatar angle={angle} variant={variant} palette={palette} kind={kind} />
+              <p className="twin-fallback-note" role="status">
+                3D model unavailable. Showing the 2D schematic; the measured values are still shown
+                beside it.
+              </p>
+            </div>
+          }
+        >
           {/* A three-quarter camera rather than dead-on elevation: the bend at
               the knee is the subject, and it reads as a bend only when the
               limb has some depth across the frame.
@@ -659,6 +673,7 @@ export default function TwinAvatar({
                 missing={missing}
                 reducedMotion={reducedMotion}
               />
+              <ReadySignal onReady={onReady} />
             </Suspense>
             <Suspense fallback={null}>
               <RigStage shadowMapSize={shadowMapSize} />
@@ -688,7 +703,10 @@ export default function TwinAvatar({
           </Canvas>
         </AvatarErrorBoundary>
       ) : (
-        <SvgAvatar angle={angle} variant={variant} palette={palette} kind={kind} />
+        <>
+          <ReadySignal onReady={onReady} />
+          <SvgAvatar angle={angle} variant={variant} palette={palette} kind={kind} />
+        </>
       )}
     </>
   );
@@ -702,7 +720,7 @@ export default function TwinAvatar({
   }
 
   return (
-    <div className="twin-viewer">
+    <div className="twin-viewer twin-stage">
       <div
         className="twin-canvas"
         role="img"
@@ -730,7 +748,7 @@ export default function TwinAvatar({
         {scene}
       </div>
 
-      <div className="twin-viewer-bar">
+      <div className="twin-viewer-bar twin-keys">
         {/* States every key the viewer already answers to: the zoom and reset
             shortcuts were otherwise discoverable only by trying them. */}
         <p id={hintId} className="twin-viewer-hint">

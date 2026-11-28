@@ -1,4 +1,13 @@
-import type { ApiErrorBody, Profile, Protocol, SessionSummary, SummaryPayload } from '../types';
+import type {
+  ApiErrorBody,
+  CreateProtocolRequest,
+  ProgressResponse,
+  Profile,
+  Protocol,
+  SessionSummary,
+  SummaryPayload,
+  UpdateProtocolRequest,
+} from '../types';
 import { getLocalDemoToken } from './auth';
 import { supabase } from './supabase';
 
@@ -12,6 +21,13 @@ export class ApiError extends Error {
     super(body.detail ?? `API error ${status}`);
     this.name = 'ApiError';
   }
+}
+
+/** Window event raised when the API rejects a credential the browser still holds. */
+export const SESSION_REJECTED_EVENT = 'rehabloop:session-rejected';
+
+function notifySessionRejected(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_REJECTED_EVENT));
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -33,6 +49,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep the fallback message */
     }
+    // Only a request that carried a credential can have "expired". Presentation
+    // only: the backend stays the authority on what any caller may do.
+    if (response.status === 401 && accessToken) notifySessionRejected();
     throw new ApiError(response.status, body);
   }
   return (await response.json()) as T;
@@ -58,7 +77,15 @@ export const api = {
       body: JSON.stringify({}),
     }),
   getSession: (id: string) => request<SessionSummary>(`/api/v1/sessions/${id}`),
-  progress: (patientId: string) => request<unknown>(`/api/v1/patients/${patientId}/progress`),
+  progress: (patientId: string) =>
+    request<ProgressResponse>(`/api/v1/patients/${patientId}/progress`),
+  createProtocol: (body: CreateProtocolRequest) =>
+    request<Protocol>('/api/v1/protocols', { method: 'POST', body: JSON.stringify(body) }),
+  updateProtocol: (protocolId: string, body: UpdateProtocolRequest) =>
+    request<Protocol>(`/api/v1/protocols/${protocolId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   createSummary: (id: string) =>
     request<SummaryPayload>(`/api/v1/sessions/${id}/summary`, { method: 'POST' }),
 };

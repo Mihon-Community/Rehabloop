@@ -22,6 +22,21 @@ export function isLocalDemoSession(): boolean {
   return Boolean(getLocalDemoToken());
 }
 
+const DEMO_ACCESS_KEY = 'rehabloop-demo-access';
+
+/**
+ * Remembers, for this browser tab only, that someone chose display-only demo
+ * access. It signs nobody in and grants nothing: it just stops the route guard
+ * from bouncing a deliberate demo visit to the sign-in page.
+ */
+export function markDemoAccess(): void {
+  if (typeof window !== 'undefined') window.sessionStorage.setItem(DEMO_ACCESS_KEY, '1');
+}
+
+export function hasDemoAccess(): boolean {
+  return typeof window !== 'undefined' && window.sessionStorage.getItem(DEMO_ACCESS_KEY) === '1';
+}
+
 /** Real Supabase Auth only. Demo access is a separate, clearly labelled path. */
 export async function signInWithPassword(email: string, password: string) {
   if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
@@ -38,6 +53,10 @@ export async function signUpWithPassword(email: string, password: string) {
 }
 
 export async function signOut() {
+  // Clear the browser-held markers first so a failed network call cannot leave
+  // the tab looking signed in.
+  clearLocalDemoToken();
+  if (typeof window !== 'undefined') window.sessionStorage.removeItem(DEMO_ACCESS_KEY);
   if (supabase) await supabase.auth.signOut();
 }
 

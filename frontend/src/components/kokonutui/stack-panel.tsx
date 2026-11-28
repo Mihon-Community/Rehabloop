@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 /**
  * @author: @dorianbaffier
@@ -13,7 +13,7 @@
  * RehabLoop CSS custom properties so the panel follows every theme.
  */
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   AnimatePresence,
   animate,
@@ -24,7 +24,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useTransform,
-} from "motion/react";
+} from 'motion/react';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -32,9 +32,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-} from "react";
-import { flushSync } from "react-dom";
-import { cn } from "@/lib/utils";
+} from 'react';
+import { flushSync } from 'react-dom';
+import { cn } from '@/lib/utils';
 
 export interface StackRow {
   id: string;
@@ -50,7 +50,7 @@ export interface StackRow {
   selected?: boolean;
   /** Shows a switch in this state, for rows that turn something on. */
   checked?: boolean;
-  tone?: "default" | "danger";
+  tone?: 'default' | 'danger';
 }
 
 export interface StackSection {
@@ -73,8 +73,8 @@ export interface StackPanelProps {
 }
 
 // iOS pushes with a curve close to this; the page settles without bounce.
-const PUSH = { type: "spring", duration: 0.42, bounce: 0 } as const;
-const HEIGHT = { type: "spring", duration: 0.38, bounce: 0 } as const;
+const PUSH = { type: 'spring', duration: 0.42, bounce: 0 } as const;
+const HEIGHT = { type: 'spring', duration: 0.38, bounce: 0 } as const;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 // The page underneath moves a third as far as the one on top.
 const PARALLAX = 0.3;
@@ -117,7 +117,7 @@ function Title({
       run(
         el,
         { opacity: [0, 1], x: [direction * 24, 0] },
-        { duration: reduced ? 0 : 0.28, ease: EASE_OUT }
+        { duration: reduced ? 0 : 0.28, ease: EASE_OUT },
       );
       return;
     }
@@ -126,16 +126,11 @@ function Title({
     const fontSize = Number.parseFloat(getComputedStyle(el).fontSize);
     const scale = origin.fontSize / fontSize;
     const dx = origin.left - (own.left - box.left);
-    const dy =
-      origin.top + origin.height / 2 - (own.top - box.top + own.height / 2);
+    const dy = origin.top + origin.height / 2 - (own.top - box.top + own.height / 2);
     // Placed at the row before the first frame, so it never flashes in the
     // header first.
     el.style.transform = `translateX(${dx}px) translateY(${dy}px) scale(${scale})`;
-    run(
-      el,
-      { x: [dx, 0], y: [dy, 0], scale: [scale, 1], opacity: [1, 1] },
-      PUSH
-    );
+    run(el, { x: [dx, 0], y: [dy, 0], scale: [scale, 1], opacity: [1, 1] }, PUSH);
   }, [scope, run, origin, direction, panel, reduced]);
 
   return (
@@ -147,7 +142,7 @@ function Title({
         transition: { duration: 0.18, ease: EASE_OUT },
       }}
       ref={scope}
-      style={{ transformOrigin: "left center" }}
+      style={{ transformOrigin: 'left center' }}
     >
       {text}
     </motion.span>
@@ -204,10 +199,8 @@ function RowView({
     <>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-left text-[15px]",
-          row.tone === "danger"
-            ? "text-[var(--destructive)]"
-            : "text-[var(--foreground)]"
+          'min-w-0 flex-1 truncate text-left text-[15px]',
+          row.tone === 'danger' ? 'text-[var(--destructive)]' : 'text-[var(--foreground)]',
         )}
         ref={labelRef}
       >
@@ -223,10 +216,7 @@ function RowView({
       {row.selected !== undefined && (
         <Check
           aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0 text-[var(--primary)]",
-            !row.selected && "invisible"
-          )}
+          className={cn('size-4 shrink-0 text-[var(--primary)]', !row.selected && 'invisible')}
         />
       )}
       {row.to && (
@@ -237,13 +227,13 @@ function RowView({
       )}
     </>
   );
-  const base = "flex min-h-11 w-full items-center gap-2 px-3 py-2";
+  const base = 'flex min-h-11 w-full items-center gap-2 px-3 py-2';
   if (!interactive) {
     return <div className={base}>{content}</div>;
   }
   const className = cn(
     base,
-    "outline-none transition-colors duration-150 hover:bg-[var(--accent)] focus-visible:bg-[var(--accent)] active:bg-[var(--accent)]"
+    'outline-none transition-colors duration-150 hover:bg-[var(--accent)] focus-visible:bg-[var(--accent)] active:bg-[var(--accent)]',
   );
   const onClick = () => {
     if (labelRef.current) {
@@ -288,7 +278,7 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
   const [direction, setDirection] = useState<1 | -1>(1);
   // "auto" until the first page is measured, so the server render has a
   // height too.
-  const [height, setHeight] = useState<number | "auto">("auto");
+  const [height, setHeight] = useState<number | 'auto'>('auto');
   const [busy, setBusy] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -345,7 +335,7 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
             height: rect.height,
             fontSize: Number.parseFloat(getComputedStyle(label).fontSize),
           }
-        : null
+        : null,
     );
     setDirection(1);
     setBusy(true);
@@ -375,9 +365,9 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
       // opened the page instead of dropping focus to the document.
       if (hadFocus && opener) {
         const rows = bodyRef.current?.querySelectorAll<HTMLElement>(
-          `[data-row="${CSS.escape(opener)}"]`
+          `[data-row="${CSS.escape(opener)}"]`,
         );
-        const row = [...(rows ?? [])].find((el) => !el.closest("[inert]"));
+        const row = [...(rows ?? [])].find((el) => !el.closest('[inert]'));
         row?.focus({ preventScroll: true });
       }
     });
@@ -392,7 +382,7 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape" && stack.length > 1) {
+    if (event.key === 'Escape' && stack.length > 1) {
       event.preventDefault();
       pop();
     }
@@ -403,8 +393,8 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/noNoninteractiveElementInteractions: Escape is a shortcut for the Back button */}
       <div
         className={cn(
-          "relative w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]",
-          className
+          'relative w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]',
+          className,
         )}
         onKeyDown={onKeyDown}
         ref={panelRef}
@@ -434,17 +424,12 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
               key={`${top}-${stack.length}`}
               origin={origin}
               panel={panelRef.current}
-              text={pages[top]?.title ?? ""}
+              text={pages[top]?.title ?? ''}
             />
           </AnimatePresence>
         </div>
 
-        <motion.div
-          animate={{ height }}
-          className="relative"
-          ref={bodyRef}
-          transition={HEIGHT}
-        >
+        <motion.div animate={{ height }} className="relative" ref={bodyRef} transition={HEIGHT}>
           {under && pages[under] && (
             <motion.div
               aria-hidden="true"
@@ -457,16 +442,13 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
               style={{ x: underX }}
             >
               <Page onOpen={() => undefined} page={pages[under]} />
-              <motion.div
-                className="absolute inset-0 bg-black"
-                style={{ opacity: shade }}
-              />
+              <motion.div className="absolute inset-0 bg-black" style={{ opacity: shade }} />
             </motion.div>
           )}
           {pages[top] && (
             <motion.div
               className="relative bg-[var(--card)]"
-              drag={stack.length > 1 && !busy ? "x" : false}
+              drag={stack.length > 1 && !busy ? 'x' : false}
               dragConstraints={{ left: 0, right: 0 }}
               dragDirectionLock
               dragElastic={{ left: 0, right: 1 }}
@@ -475,8 +457,7 @@ export function StackPanel({ pages, root, className }: StackPanelProps) {
               onDragEnd={onDragEnd}
               style={{
                 x,
-                boxShadow:
-                  stack.length > 1 ? "-8px 0 24px -12px rgb(0 0 0 / 0.18)" : "",
+                boxShadow: stack.length > 1 ? '-8px 0 24px -12px rgb(0 0 0 / 0.18)' : '',
               }}
             >
               <Page measureRef={measure} onOpen={push} page={pages[top]} />
@@ -493,14 +474,14 @@ function Toggle({ on }: { on: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative h-[22px] w-9 shrink-0 rounded-full transition-colors duration-200",
-        on ? "bg-[var(--primary)]" : "bg-[var(--border)]"
+        'relative h-[22px] w-9 shrink-0 rounded-full transition-colors duration-200',
+        on ? 'bg-[var(--primary)]' : 'bg-[var(--border)]',
       )}
     >
       <span
         className={cn(
-          "absolute top-0.5 left-0.5 size-[18px] rounded-full bg-[var(--card)] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
-          on && "translate-x-3.5"
+          'absolute top-0.5 left-0.5 size-[18px] rounded-full bg-[var(--card)] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+          on && 'translate-x-3.5',
         )}
       />
     </span>
@@ -509,28 +490,23 @@ function Toggle({ on }: { on: boolean }) {
 
 /** Workspace settings, three levels deep. */
 export default function StackPanelDemo({ className }: { className?: string }) {
-  const [theme, setTheme] = useState("System");
-  const [density, setDensity] = useState("Comfortable");
+  const [theme, setTheme] = useState('System');
+  const [density, setDensity] = useState('Comfortable');
   const [alerts, setAlerts] = useState({
     mentions: true,
     digest: false,
     deploys: true,
   });
-  const [quiet, setQuiet] = useState("22:00 – 07:00");
+  const [quiet, setQuiet] = useState('22:00 – 07:00');
 
-  const flip = (key: keyof typeof alerts) => () =>
-    setAlerts((a) => ({ ...a, [key]: !a[key] }));
+  const flip = (key: keyof typeof alerts) => () => setAlerts((a) => ({ ...a, [key]: !a[key] }));
   const toggleRow = (id: keyof typeof alerts, label: string): StackRow => ({
     id,
     label,
     onSelect: flip(id),
     checked: alerts[id],
   });
-  const choice = (
-    value: string,
-    current: string,
-    set: (v: string) => void
-  ): StackRow => ({
+  const choice = (value: string, current: string, set: (v: string) => void): StackRow => ({
     id: value,
     label: value,
     selected: value === current,
@@ -539,53 +515,53 @@ export default function StackPanelDemo({ className }: { className?: string }) {
 
   const pages: Record<string, StackPage> = {
     settings: {
-      title: "Settings",
+      title: 'Settings',
       sections: [
         {
           rows: [
             {
-              id: "account",
-              label: "Account",
-              detail: "Maya Chen",
-              to: "account",
+              id: 'account',
+              label: 'Account',
+              detail: 'Maya Chen',
+              to: 'account',
             },
             {
-              id: "appearance",
-              label: "Appearance",
+              id: 'appearance',
+              label: 'Appearance',
               detail: theme,
-              to: "appearance",
+              to: 'appearance',
             },
             {
-              id: "notifications",
-              label: "Notifications",
-              to: "notifications",
+              id: 'notifications',
+              label: 'Notifications',
+              to: 'notifications',
             },
           ],
         },
         {
           rows: [
-            { id: "billing", label: "Billing", detail: "Pro", to: "billing" },
-            { id: "shortcuts", label: "Keyboard shortcuts", detail: "34" },
+            { id: 'billing', label: 'Billing', detail: 'Pro', to: 'billing' },
+            { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '34' },
           ],
         },
       ],
     },
     account: {
-      title: "Account",
+      title: 'Account',
       sections: [
         {
           rows: [
-            { id: "name", label: "Name", detail: "Maya Chen" },
-            { id: "email", label: "Email", detail: "maya@acme.com" },
-            { id: "security", label: "Password & security", to: "security" },
+            { id: 'name', label: 'Name', detail: 'Maya Chen' },
+            { id: 'email', label: 'Email', detail: 'maya@acme.com' },
+            { id: 'security', label: 'Password & security', to: 'security' },
           ],
         },
         {
           rows: [
             {
-              id: "sign-out",
-              label: "Sign out",
-              tone: "danger",
+              id: 'sign-out',
+              label: 'Sign out',
+              tone: 'danger',
               onSelect: () => undefined,
             },
           ],
@@ -593,75 +569,69 @@ export default function StackPanelDemo({ className }: { className?: string }) {
       ],
     },
     security: {
-      title: "Password & security",
+      title: 'Password & security',
       sections: [
         {
           rows: [
             {
-              id: "password",
-              label: "Password",
-              detail: "Changed 3 months ago",
+              id: 'password',
+              label: 'Password',
+              detail: 'Changed 3 months ago',
             },
-            { id: "2fa", label: "Two-factor", detail: "Authenticator app" },
-            { id: "sessions", label: "Active sessions", detail: "3" },
+            { id: '2fa', label: 'Two-factor', detail: 'Authenticator app' },
+            { id: 'sessions', label: 'Active sessions', detail: '3' },
           ],
-          footer: "Signing out of a session takes effect on its next request.",
+          footer: 'Signing out of a session takes effect on its next request.',
         },
       ],
     },
     appearance: {
-      title: "Appearance",
+      title: 'Appearance',
       sections: [
         {
-          title: "Theme",
-          rows: ["Light", "Dark", "System"].map((v) =>
-            choice(v, theme, setTheme)
-          ),
+          title: 'Theme',
+          rows: ['Light', 'Dark', 'System'].map((v) => choice(v, theme, setTheme)),
         },
         {
-          title: "Density",
-          rows: ["Comfortable", "Compact"].map((v) =>
-            choice(v, density, setDensity)
-          ),
+          title: 'Density',
+          rows: ['Comfortable', 'Compact'].map((v) => choice(v, density, setDensity)),
         },
       ],
     },
     notifications: {
-      title: "Notifications",
+      title: 'Notifications',
       sections: [
         {
           rows: [
-            toggleRow("mentions", "Mentions"),
-            toggleRow("deploys", "Failed deploys"),
-            toggleRow("digest", "Weekly digest"),
+            toggleRow('mentions', 'Mentions'),
+            toggleRow('deploys', 'Failed deploys'),
+            toggleRow('digest', 'Weekly digest'),
           ],
         },
         {
-          rows: [
-            { id: "quiet", label: "Quiet hours", detail: quiet, to: "quiet" },
-          ],
-          footer: "Nothing but failed deploys gets through in quiet hours.",
+          rows: [{ id: 'quiet', label: 'Quiet hours', detail: quiet, to: 'quiet' }],
+          footer: 'Nothing but failed deploys gets through in quiet hours.',
         },
       ],
     },
     quiet: {
-      title: "Quiet hours",
+      title: 'Quiet hours',
       sections: [
         {
-          rows: ["Off", "22:00 – 07:00", "20:00 – 09:00", "Weekends"].map((v) =>
-            choice(v, quiet, setQuiet)
+          rows: ['Off', '22:00 – 07:00', '20:00 – 09:00', 'Weekends'].map((v) =>
+            choice(v, quiet, setQuiet),
           ),
         },
       ],
     },
     billing: {
-      title: "Billing",
+      title: 'Billing',
       sections: [
         {
           rows: [
-            { id: "plan", label: "Plan", detail: "Pro, yearly" },
-            { id: "next", label: "Next invoice", detail: "Nov 1 · $96" },
-            { id: "card", label: "Card", detail: "Visa ·· 4242" },
+            { id: 'plan', label: 'Plan', detail: 'Pro, yearly' },
+            { id: 'next', label: 'Next invoice', detail: 'Nov 1 · $96' },
+            { id: 'card', label: 'Card', detail: 'Visa ·· 4242' },
           ],
         },
       ],
