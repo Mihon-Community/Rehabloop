@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
@@ -8,7 +8,15 @@ import { loadSession } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import { demoCompareTrace } from '../../lib/mocks/fixtures';
 import type { AngleSample } from '../../types';
-import { compareAtFrame, frameAtElapsed } from './angleMapping';
+import {
+  compareAtFrame,
+  movementDirectionAt,
+  nearestByTimestamp,
+  nominalStepMs,
+  poseAtTime,
+  type MovementDirection,
+} from './angleMapping';
+import { captureTipsFor, GENERAL_CAPTURE_TIPS } from './captureTips';
 import {
   Activity,
   ArrowRight,
@@ -31,6 +39,15 @@ const TwinAvatar = lazy(() => import('./TwinAvatar'));
  * session reports "no earlier frame" rather than pairing unrelated moments.
  */
 const COMPARE_TOLERANCE_MS = 250;
+
+const SPEEDS = [0.5, 1, 2] as const;
+
+const DIRECTION_TEXT: Record<MovementDirection, string> = {
+  extending: 'Extending: the recorded angle is rising (leg straightening).',
+  flexing: 'Flexing: the recorded angle is falling (knee bending).',
+  steady: 'Steady: the recorded angle is barely changing.',
+  unknown: 'No direction: this frame has no measurement to compare with an earlier one.',
+};
 
 /** One decimal, the precision the stored trace carries. */
 function oneDecimal(value: number): string {
@@ -62,6 +79,13 @@ export function RecoveryTwinScreen() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [rate, setRate] = useState<(typeof SPEEDS)[number]>(1);
+  // Display-only smoothing between recorded frames. Readouts never change.
+  const [smooth, setSmooth] = useState(true);
+  const [showArc, setShowArc] = useState(true);
+  const liveAngleRef = useRef<number | null | undefined>(undefined);
+  const compareLiveRef = useRef<number | null | undefined>(undefined);
+  const playheadMsRef = useRef(0);
   /* useId's colons are legal in id/for attributes but break querySelector, so
      the project strips them (same as TrendChart). */
   const rawId = useId().replace(/:/g, '');
@@ -74,6 +98,8 @@ export function RecoveryTwinScreen() {
   const sample = trace[index];
   const angle = sample?.angle_deg ?? null;
   const flags = data?.quality_flags ?? [];
+  const direction = movementDirectionAt(trace, index);
+  const flagTips = captureTipsFor(flags);
 
   /* Paired on timestamp, not array position: two sessions are comparable only
      where they recorded the same moment. Index pairing happened to work for
@@ -92,35 +118,59 @@ export function RecoveryTwinScreen() {
   }, [trace.length]);
 
   /* Replay is driven by the trace's own timestamps on a rAF loop, not a fixed
-     setInterval step. The old 600 ms step ran this 500 ms recording at 83% of
-     real speed, drifted, and would have ignored an uneven cadence entirely.
-     frameAtElapsed only ever returns the index of a frame that exists, so
-     nothing is skipped and nothing between frames is invented. */
-  const playFrom = useRef({ index: 0, at: 0 });
+     setInterval step, scaled by the chosen speed. The React index only ever
+     holds the index of a real recorded frame, so the readouts, the timeline
+     and the status text stay truthful. The smoothed pose the avatar draws
+     between frames travels through a ref instead (no re-render per animation
+     frame) and is strictly display-only: poseAtTime holds, never invents,
+     across a missing frame. */
+  const maxGapMs = useMemo(() => nominalStepMs(trace) * 2.5 || Number.POSITIVE_INFINITY, [trace]);
   useEffect(() => {
-    if (!playing || trace.length === 0) return;
-    playFrom.current = { index, at: performance.now() };
+    if (!playing || trace.length === 0) {
+      liveAngleRef.current = undefined;
+      compareLiveRef.current = undefined;
+      return;
+    }
+    const frameStart = trace[Math.min(index, trace.length - 1)].timestamp_ms;
+    const nextStart = trace[index + 1]?.timestamp_ms ?? Number.POSITIVE_INFINITY;
+    // A speed change re-seeds mid-frame from the live playhead instead of
+    // snapping back to the start of the frame.
+    const head = playheadMsRef.current;
+    const seedMs = head >= frameStart && head < nextStart ? head : frameStart;
+    const startedAt = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const next = frameAtElapsed(trace, playFrom.current.index, now - playFrom.current.at);
-      // Returning the current value unchanged lets React bail out: the loop
-      // runs at display rate, but a frame only lasts 500 ms, so without this
-      // it would re-render the screen ~30 times per displayed frame.
-      setIndex((current) => (current === next ? current : next));
-      if (next >= trace.length - 1) {
+      const timeMs = seedMs + (now - startedAt) * rate;
+      playheadMsRef.current = timeMs;
+      const pose = poseAtTime(trace, timeMs, maxGapMs);
+      // Same value returns the same state, so React bails out: the loop runs
+      // at display rate but only re-renders when the recorded frame changes.
+      setIndex((current) => (current === pose.index ? current : pose.index));
+      liveAngleRef.current = smooth ? pose.angle : undefined;
+      compareLiveRef.current =
+        smooth && nearestByTimestamp(demoCompareTrace, timeMs, COMPARE_TOLERANCE_MS)
+          ? poseAtTime(demoCompareTrace, timeMs, maxGapMs).angle
+          : undefined;
+      if (pose.index >= trace.length - 1) {
         // Stops on the last recorded frame instead of looping silently, so the
         // transport's state stays truthful about what is happening.
+        liveAngleRef.current = undefined;
+        compareLiveRef.current = undefined;
         setPlaying(false);
         return;
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-    // `index` is read once to seed the start position; re-running on every
-    // frame would restart the clock and freeze playback on one frame.
+    return () => {
+      cancelAnimationFrame(raf);
+      liveAngleRef.current = undefined;
+      compareLiveRef.current = undefined;
+    };
+    // `index` seeds the start position only; re-running on every frame would
+    // restart the clock and freeze playback on one frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, trace]);
+  }, [playing, trace, rate, smooth, maxGapMs]);
 
   /* Scrubbing or stepping is a deliberate act on one frame, so either stops
      playback instead of fighting the timer for the next 600 ms. */
@@ -233,7 +283,15 @@ export function RecoveryTwinScreen() {
                 <h3 className="m-0">This session</h3>
                 <p className="meta">Measured frames from the recording you are reviewing.</p>
                 <Suspense fallback={<ViewerLoading />}>
-                  <TwinAvatar angle={angle} variant="primary" context="this session" interactive />
+                  <TwinAvatar
+                    angle={angle}
+                    variant="primary"
+                    context="this session"
+                    interactive
+                    showAngleArc={showArc}
+                    direction={direction}
+                    liveAngleRef={liveAngleRef}
+                  />
                 </Suspense>
                 {/* The readings sit here, as text, outside the canvas: the view
                     is never the only place a number appears. */}
@@ -247,6 +305,21 @@ export function RecoveryTwinScreen() {
                     <dd className="vitals-value">{sample?.rep_count ?? 0}</dd>
                   </div>
                 </dl>
+                <p className="twin-direction" aria-live="off">
+                  <ArrowRight
+                    className={
+                      direction === 'extending'
+                        ? '-rotate-90'
+                        : direction === 'flexing'
+                          ? 'rotate-90'
+                          : 'opacity-40'
+                    }
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <strong>Recorded direction.</strong> {DIRECTION_TEXT[direction]}
+                  </span>
+                </p>
                 <p>
                   {angle === null ? (
                     <StatusPill tone="bad">
@@ -269,7 +342,13 @@ export function RecoveryTwinScreen() {
                     the two frames shown are the same moment of the movement.
                   </p>
                   <Suspense fallback={<ViewerLoading />}>
-                    <TwinAvatar angle={compareAngle} variant="compare" context="earlier session" />
+                    <TwinAvatar
+                      angle={compareAngle}
+                      variant="compare"
+                      context="earlier session"
+                      showAngleArc={showArc}
+                      liveAngleRef={compareLiveRef}
+                    />
                   </Suspense>
                   <dl className="vitals-strip twin-vitals mt-3">
                     <div className="min-w-0">
@@ -383,6 +462,44 @@ export function RecoveryTwinScreen() {
               </Button>
             </div>
 
+            {/* Speed and smoothing change only how fast and how fluidly the
+                recorded frames are played; they add no data. */}
+            <div className="twin-transport flex flex-wrap items-center gap-3" role="group" aria-label="Replay speed and smoothing">
+              <div className="chart-range" role="group" aria-label="Replay speed">
+                {SPEEDS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chart-range-chip"
+                    aria-pressed={rate === value}
+                    onClick={() => setRate(value)}
+                  >
+                    {value}×
+                  </button>
+                ))}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-pressed={smooth}
+                onClick={() => setSmooth((v) => !v)}
+              >
+                {smooth ? 'Smooth motion: on' : 'Smooth motion: off'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-pressed={showArc}
+                onClick={() => setShowArc((v) => !v)}
+              >
+                {showArc ? 'Angle arc: on' : 'Angle arc: off'}
+              </Button>
+              <p className="meta m-0">
+                Smoothing blends between two recorded frames for display only. Readouts always show
+                recorded values, and gaps are never filled.
+              </p>
+            </div>
+
             {/* Explicit label/value pairing: the <label> names the slider, the
                 <output> restates the position for sighted users, and
                 aria-valuetext gives a keyboard user the same reading. */}
@@ -411,6 +528,39 @@ export function RecoveryTwinScreen() {
                 with invented motion.
               </p>
             </div>
+          </section>
+
+          <section className="card" aria-labelledby={`${replayTitleId}-tips`}>
+            <div className="card-chart-head flex-wrap">
+              <span className="icon-chip" aria-hidden="true">
+                <Info className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 id={`${replayTitleId}-tips`} className="card-chart-title">
+                  Getting a more reliable measurement
+                </h2>
+                <p className="card-chart-meta">
+                  Camera and framing tips only. Follow your clinician's protocol for the movement
+                  itself.
+                </p>
+              </div>
+            </div>
+            {flagTips.length > 0 ? (
+              <>
+                <h3 className="m-0 mt-2">For this session</h3>
+                <ul className="twin-tips">
+                  {flagTips.map((tip) => (
+                    <li key={tip.id}>{tip.text}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            <h3 className="m-0 mt-2">Every time</h3>
+            <ul className="twin-tips">
+              {GENERAL_CAPTURE_TIPS.map((tip) => (
+                <li key={tip.id}>{tip.text}</li>
+              ))}
+            </ul>
           </section>
 
           <p className="meta">

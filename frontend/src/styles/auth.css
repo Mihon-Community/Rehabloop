@@ -5,6 +5,7 @@
 .auth-page {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(
       60rem 40rem at 85% -10%,
@@ -23,6 +24,7 @@
 .auth-split {
   display: grid;
   min-height: 100vh;
+  min-height: 100dvh;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -57,9 +59,16 @@
 
 @media (min-width: 1024px) {
   .auth-brand {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    height: calc(100vh - 2rem);
+    height: calc(100dvh - 2rem);
+    min-height: 32rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 1.5rem;
   }
 }
 
@@ -149,4 +158,211 @@
 .auth-toggle[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-foreground);
+}
+
+/* Responsive refinements ---------------------------------------------------- */
+
+/* Home-indicator / notch clearance for the form column on phones. */
+.auth-panel {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* Keep the brand copy comfortable on 1024-1279px, where the panel is narrow. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .auth-brand {
+    padding: 2rem;
+  }
+}
+
+/* Tall desktops: centre the form column instead of leaving it top-hugging. */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .auth-panel > main {
+    flex: 0 1 auto;
+    margin-block: auto;
+  }
+}
+
+/* Small phones. 16px inputs stop iOS Safari zooming the page on focus. */
+@media (max-width: 639px) {
+  .auth-input {
+    font-size: 1rem;
+  }
+  .auth-card {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .auth-card {
+    padding: 1rem;
+  }
+  .auth-input.has-toggle {
+    padding-right: 4rem;
+  }
+}
+
+/* Touch screens: 44px targets for the password toggle. */
+@media (pointer: coarse) {
+  .auth-toggle {
+    min-height: 2.75rem;
+    min-width: 3rem;
+  }
+  .auth-input {
+    height: 3rem;
+  }
+}
+
+/* Short landscape phones: don't force a full-height layout. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .auth-page,
+  .auth-split {
+    min-height: 0;
+  }
+}
+
+/* Motion and form polish ---------------------------------------------------- */
+
+/* Eye icon swap in the password toggle. */
+.auth-toggle-icon {
+  display: inline-flex;
+  animation: auth-pop 180ms var(--ease-aurora);
+}
+@keyframes auth-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Soft focus glow that eases in, rather than snapping on. */
+.auth-input {
+  transition:
+    box-shadow var(--dur-hover) var(--ease-aurora),
+    border-color var(--dur-hover) var(--ease-aurora);
+}
+.auth-input:focus-visible {
+  border-color: var(--ring);
+}
+
+/* Failed attempt: a short horizontal shake on the form. */
+.auth-shake {
+  animation: auth-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes auth-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+/* Submit succeeded: the button turns to the success tone with a quick pop. */
+.auth-submit-success {
+  background: var(--success) !important;
+  background-image: none !important;
+  color: #fff !important;
+  animation: auth-success-pop 360ms var(--ease-aurora);
+}
+@keyframes auth-success-pop {
+  0% {
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Password strength meter: four segments plus a text label. */
+.auth-strength {
+  margin-top: 0.5rem;
+}
+.auth-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+}
+.auth-strength-bars span {
+  height: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  transition: background-color 240ms var(--ease-aurora);
+}
+.auth-strength[data-score='0'] .auth-strength-bars span[data-on='true'],
+.auth-strength[data-score='1'] .auth-strength-bars span[data-on='true'] {
+  background: var(--danger);
+}
+.auth-strength[data-score='2'] .auth-strength-bars span[data-on='true'] {
+  background: var(--warning);
+}
+.auth-strength[data-score='3'] .auth-strength-bars span[data-on='true'],
+.auth-strength[data-score='4'] .auth-strength-bars span[data-on='true'] {
+  background: var(--success);
+}
+.auth-strength-label {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* Slow drift on the page gradient. Decorative only. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      32rem 24rem at 30% 30%,
+      color-mix(in srgb, var(--primary) 9%, transparent),
+      transparent 70%
+    );
+    animation: auth-drift 22s ease-in-out infinite alternate;
+  }
+  .auth-split,
+  .auth-page > header,
+  .auth-page > main {
+    position: relative;
+    z-index: 1;
+  }
+  @keyframes auth-drift {
+    to {
+      transform: translate3d(18%, 14%, 0) scale(1.15);
+    }
+  }
+  .auth-brand-twin {
+    animation: auth-float 6s ease-in-out infinite;
+  }
+  @keyframes auth-float {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shake,
+  .auth-toggle-icon,
+  .auth-submit-success {
+    animation: none;
+  }
 }

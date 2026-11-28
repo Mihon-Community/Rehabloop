@@ -208,7 +208,7 @@ export function FollowUpScreen() {
               </p>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-wrap">
             <table className="data-table">
               <caption>
                 Recorded sessions. Repetitions are counts; usable frames is the percentage of
@@ -244,9 +244,17 @@ export function FollowUpScreen() {
                         : 'Not recorded'}
                     </td>
                     <td>
-                      {session.quality_flags.length
-                        ? session.quality_flags.join(', ')
-                        : 'None recorded'}
+                      {session.quality_flags.length ? (
+                        <span className="flag-chips">
+                          {session.quality_flags.map((flag) => (
+                            <span key={flag} className="flag-chip">
+                              {flag}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="meta">None recorded</span>
+                      )}
                     </td>
                     <td>
                       <Link to={`/sessions/${session.id}/result`}>Open result</Link>

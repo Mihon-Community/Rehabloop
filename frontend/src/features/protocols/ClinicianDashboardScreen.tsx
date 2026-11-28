@@ -220,7 +220,7 @@ export function ClinicianDashboardScreen() {
             </ul>
           </Card>
 
-          <Card role="region" aria-labelledby="editor-heading">
+          <Card role="region" aria-labelledby="editor-heading" className="card-accent-left">
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
                 <SlidersHorizontal className="size-4" />
@@ -235,7 +235,10 @@ export function ClinicianDashboardScreen() {
               </div>
               <Badge variant="record">{draft.id}</Badge>
             </div>
-            <div className="form-grid">
+            <div className="protocol-editor">
+              <fieldset className="editor-group">
+                <legend>Repetitions</legend>
+                <div className="form-grid">
               <label>
                 Target repetitions (count)
                 <Input
@@ -248,6 +251,11 @@ export function ClinicianDashboardScreen() {
                   }
                 />
               </label>
+                </div>
+              </fieldset>
+              <fieldset className="editor-group">
+                <legend>Target range</legend>
+                <div className="form-grid">
               <label>
                 Target range minimum (° projected estimate)
                 <Input
@@ -272,6 +280,11 @@ export function ClinicianDashboardScreen() {
                   }
                 />
               </label>
+                </div>
+              </fieldset>
+              <fieldset className="editor-group">
+                <legend>Rest range</legend>
+                <div className="form-grid">
               <label>
                 Rest range minimum (° projected estimate)
                 <Input
@@ -304,6 +317,11 @@ export function ClinicianDashboardScreen() {
                   }
                 />
               </label>
+                </div>
+              </fieldset>
+              <fieldset className="editor-group">
+                <legend>Hold and notes</legend>
+                <div className="form-grid">
               <label>
                 Hold duration (s)
                 <Input
@@ -324,6 +342,8 @@ export function ClinicianDashboardScreen() {
                   onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
                 />
               </label>
+                </div>
+              </fieldset>
             </div>
 
             {/* The draft read back as labelled fields before it is committed, so
@@ -355,6 +375,7 @@ export function ClinicianDashboardScreen() {
               <p className="meta">Projected estimate, not a medical threshold.</p>
             </div>
 
+            <div className="editor-actions">
             <label className="confirm-check">
               <input
                 type="checkbox"
@@ -374,6 +395,7 @@ export function ClinicianDashboardScreen() {
                 <ClipboardCheck aria-hidden="true" />
                 {saving ? 'Saving…' : 'Save as new version'}
               </Button>
+            </div>
             </div>
             {saveOutcome?.kind === 'local' ? (
               <Card triage="caution" className="mt-4" role="status">

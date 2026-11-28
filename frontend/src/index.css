@@ -1291,27 +1291,90 @@ input[type='range'] {
   text-align: center;
   color: var(--muted-foreground);
 }
+/* Data tables: a rounded, scrollable frame with a banded header, quiet zebra
+   rows and tabular numerals. The frame is `.table-wrap`; a bare table still
+   works without it. */
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.9rem 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.table-wrap .data-table {
+  margin: 0;
+  min-width: 34rem;
+}
 .data-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.86rem;
   margin: 0.9rem 0;
+  font-variant-numeric: tabular-nums;
 }
 .data-table th,
 .data-table td {
   text-align: left;
-  padding: 0.6rem 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  vertical-align: top;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
-.data-table th {
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--muted-bg) 85%, var(--card));
+}
+.data-table tbody th {
   font-family: var(--font-display);
   font-weight: 700;
+  color: var(--foreground);
+}
+.data-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--muted-bg) 38%, transparent);
+}
+.data-table tbody tr {
+  transition: background-color var(--dur-hover) var(--ease-aurora);
+}
+.data-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 .data-table caption {
   text-align: left;
   color: var(--muted-foreground);
   font-size: 0.82rem;
-  padding-bottom: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  caption-side: top;
+}
+.flag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.flag-chip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .twin-canvas {
@@ -2228,5 +2291,58 @@ input[type='range'] {
   .icon-btn:active,
   .twin-viewer-button:active {
     transform: none !important;
+  }
+}
+
+/* Protocol editor: fields grouped into labelled sets, then a draft readback and
+   a confirm-and-save bar. Presentation only; no value or rule changes here. */
+.protocol-editor {
+  display: grid;
+  gap: 1rem;
+}
+.editor-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 1.1rem 1.1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--muted-bg) 38%, transparent);
+}
+.editor-group > legend {
+  padding: 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.editor-group .form-grid {
+  margin-top: 0.4rem;
+}
+.editor-group .form-grid > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--foreground);
+}
+.editor-actions {
+  margin-top: 1.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+.editor-actions .confirm-check {
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  transition: border-color var(--dur-hover) var(--ease-aurora);
+}
+.editor-actions .confirm-check:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.editor-actions .button-row {
+  margin-bottom: 0;
+}
+@media (max-width: 480px) {
+  .editor-group {
+    padding-inline: 0.85rem;
   }
 }

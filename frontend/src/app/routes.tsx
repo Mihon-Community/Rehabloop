@@ -4,6 +4,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AppShell } from '@/components/layout/AppShell';
 import { SignInScreen } from '@/features/auth/SignInScreen';
 import { SignUpScreen } from '@/features/auth/SignUpScreen';
+import { ForgotPasswordScreen } from '@/features/auth/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '@/features/auth/ResetPasswordScreen';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { RequireSession } from './RequireSession';
 import { SessionWatcher } from './SessionWatcher';
@@ -49,6 +51,11 @@ const SettingsScreen = lazyNamed(
   'SettingsScreen',
 );
 
+const NotificationsScreen = lazyNamed(
+  () => import('../features/notifications/NotificationsScreen'),
+  'NotificationsScreen',
+);
+
 /** Suspense per page so the shell (nav, header) paints while a screen chunk loads. */
 const page = (Screen: ComponentType) => (
   <Suspense fallback={<PageFallback />}>
@@ -84,6 +91,8 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/sign-in" element={<SignInScreen />} />
         <Route path="/sign-up" element={<SignUpScreen />} />
+        <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
+        <Route path="/reset-password" element={<ResetPasswordScreen />} />
         <Route path="/demo" element={page(AuthScreen)} />
 
         <Route element={<RequireSession />}>
@@ -97,6 +106,7 @@ export function AppRoutes() {
             <Route path="/follow-up" element={page(FollowUpScreen)} />
             <Route path="/follow-up/:patientId" element={page(FollowUpScreen)} />
             <Route path="/twin" element={page(RecoveryTwinScreen)} />
+            <Route path="/notifications" element={page(NotificationsScreen)} />
             <Route path="/settings" element={page(SettingsScreen)} />
           </Route>
         </Route>

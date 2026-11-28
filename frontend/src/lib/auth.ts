@@ -52,6 +52,32 @@ export async function signUpWithPassword(email: string, password: string) {
   return data.user;
 }
 
+/**
+ * Sends a password-reset email. Callers must show the same neutral message
+ * whether or not the address has an account, so this never reveals which
+ * emails are registered: only transport-level failures are thrown.
+ */
+export async function requestPasswordReset(email: string) {
+  if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
+  const redirectTo = `${window.location.origin}/reset-password`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw new Error(error.message);
+}
+
+/** Sets a new password for the recovery session opened from the emailed link. */
+export async function updatePassword(newPassword: string) {
+  if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
+}
+
+/** True when a recovery (or any) session is present, e.g. after the emailed link. */
+export async function hasRecoverySession(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getSession();
+  return Boolean(data.session);
+}
+
 export async function signOut() {
   // Clear the browser-held markers first so a failed network call cannot leave
   // the tab looking signed in.

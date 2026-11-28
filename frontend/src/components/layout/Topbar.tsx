@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
+import { useNotifications } from '@/app/notificationsStore';
+import { NotificationIcon } from '@/features/notifications/notificationIcon';
 import { pageTitle } from '@/app/themes';
 import { screenTitle } from './navItems';
 import '@/styles/nav.css';
 import { signOut } from '@/lib/auth';
 import { HamburgerIcon } from './HamburgerIcon';
 import { ThemePicker } from './ThemePicker';
-import { Bell, ClipboardCheck, LogOut, Palette, Stethoscope, Video } from '@/components/icon';
+import { Bell, LogOut, Stethoscope } from '@/components/icon';
 import { Search } from 'lucide-react';
 import { Badge, Button, NotificationList, type StackNotification } from '@/components/base';
 import {
@@ -22,45 +24,6 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 
-const demoNotifications: StackNotification[] = [
-  {
-    id: 'demo-1',
-    app: 'Demo',
-    title: 'Example session record',
-    body: 'Illustrative notification only — no real patient data.',
-    time: 'now',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <ClipboardCheck className="size-4" />
-      </span>
-    ),
-  },
-  {
-    id: 'demo-2',
-    app: 'Demo',
-    title: 'Theme preference saved',
-    body: 'Your theme choice is stored in this browser.',
-    time: '09:50',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <Palette className="size-4" />
-      </span>
-    ),
-  },
-  {
-    id: 'demo-3',
-    app: 'Demo',
-    title: 'Camera framing tip',
-    body: 'Check that the full leg is visible before starting a session.',
-    time: '09:12',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <Video className="size-4" />
-      </span>
-    ),
-  },
-];
-
 interface TopbarProps {
   onMenuClick: () => void;
   menuOpen: boolean;
@@ -72,14 +35,19 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
   const navigate = useNavigate();
   const { role, setRole, setCameraMode } = useDemo();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
-  const remainingNotifications = demoNotifications.filter(
-    (item) => !dismissedIds.includes(item.id),
-  );
+  const { active, unreadCount, dismiss } = useNotifications();
+  const panelNotifications: StackNotification[] = active.map((item) => ({
+    id: item.id,
+    app: 'Demo',
+    title: item.title,
+    body: item.body,
+    time: item.time,
+    icon: <NotificationIcon kind={item.kind} />,
+  }));
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -213,15 +181,15 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
               type="button"
               ref={bellRef}
               onClick={() => setNotificationsOpen((value) => !value)}
-              aria-label={`Notifications (${remainingNotifications.length} remaining)`}
+              aria-label={`Notifications (${unreadCount} unread)`}
               aria-expanded={notificationsOpen}
               aria-controls="notifications-panel"
               className="icon-btn relative flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full border border-transparent icon-btn-flush text-[var(--foreground)]"
             >
               <Bell aria-hidden="true" />
-              {remainingNotifications.length ? (
+              {unreadCount ? (
                 <span className="notif-badge absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[var(--destructive)] text-[10px] font-bold text-[var(--destructive-foreground)]">
-                  {remainingNotifications.length}
+                  {unreadCount}
                 </span>
               ) : null}
             </button>
@@ -247,17 +215,17 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
                         </h2>
                       </div>
                       <span className="flex size-7 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-[var(--primary)]">
-                        {remainingNotifications.length}
+                        {unreadCount}
                       </span>
                     </div>
-                    <NotificationList
-                      notifications={demoNotifications}
-                      onDismiss={(id: string) =>
-                        setDismissedIds((previous) =>
-                          previous.includes(id) ? previous : [...previous, id],
-                        )
-                      }
-                    />
+                    <NotificationList notifications={panelNotifications} onDismiss={dismiss} />
+                    <Link
+                      to="/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="mt-3 block text-center text-sm font-semibold text-[var(--primary)] underline-offset-4 hover:underline"
+                    >
+                      View all notifications
+                    </Link>
                   </div>,
                   document.body,
                 )

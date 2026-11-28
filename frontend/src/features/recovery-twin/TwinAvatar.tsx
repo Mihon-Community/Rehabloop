@@ -26,7 +26,8 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useTheme } from '@/app/themeStore';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { kneeRotationRadians, REST_POSE_ANGLE_DEG } from './angleMapping';
+import { kneeRotationRadians, REST_POSE_ANGLE_DEG, type MovementDirection } from './angleMapping';
+import { KneeArc, type RigJoints } from './KneeArc';
 import { RotateCcw, ZoomIn, ZoomOut } from '@/components/icon';
 import '@/styles/twin.css';
 
@@ -178,6 +179,19 @@ function useTwinRigScene() {
     if (kneePivot) {
       kneePivot.getWorldPosition(lowerLeg.position);
     }
+    /* Joint positions for the angle overlay, read from the asset before the
+       lower leg is re-parented and before recentring, in the same space the
+       hinge group lives in. */
+    const joint = (name: string) => {
+      const out = new Vector3();
+      cloned.getObjectByName(name)?.getWorldPosition(out);
+      return out;
+    };
+    const joints: RigJoints = {
+      hip: joint('HipJoint'),
+      knee: lowerLeg.position.clone(),
+      ankleRest: joint('AnkleJoint'),
+    };
     cloned.add(lowerLeg);
     for (const name of ['Shin', 'AnkleJoint', 'Foot']) {
       const node = cloned.getObjectByName(name);
@@ -193,7 +207,10 @@ function useTwinRigScene() {
     const center = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
     cloned.position.sub(center);
-    return { cloned, lowerLeg, size };
+    joints.hip.sub(center);
+    joints.knee.sub(center);
+    joints.ankleRest.sub(center);
+    return { cloned, lowerLeg, size, joints };
   }, [scene]);
 }
 
@@ -299,14 +316,20 @@ function TwinRig({
   palette,
   missing,
   reducedMotion,
+  liveAngleRef,
+  showArc,
+  direction,
 }: {
   angle: number | null;
   color: string;
   palette: TwinPalette;
   missing: boolean;
   reducedMotion: boolean;
+  liveAngleRef?: LiveAngleRef;
+  showArc: boolean;
+  direction?: MovementDirection;
 }) {
-  const { cloned, lowerLeg } = useTwinRigScene();
+  const { cloned, lowerLeg, joints } = useTwinRigScene();
   /* Reduced motion runs the canvas with frameloop="demand", where nothing is
      drawn unless something asks for a frame. Mutating three objects from an
      effect is invisible to the reconciler, so each effect below asks: without
@@ -413,11 +436,18 @@ function TwinRig({
 
   useFrame((_, delta) => {
     if (reducedMotion || missing) return;
-    // damp is frame-rate independent, so the ease looks the same at 60 and 144Hz.
+    const live = liveAngleRef?.current;
+    // null: no measurement at this instant, so hold rather than draw anything.
+    if (live === null) return;
+    // A number is the replay's display-only blend between two recorded frames:
+    // it already moves smoothly, so follow it tightly. Undefined means no live
+    // replay, so ease towards the recorded frame as before. damp is
+    // frame-rate independent, so both look the same at 60 and 144Hz.
+    const goal = live === undefined ? targetRotation : kneeRotationRadians(live);
     lowerLeg.rotation.z = MathUtils.damp(
       lowerLeg.rotation.z,
-      targetRotation,
-      6,
+      goal,
+      live === undefined ? 6 : 28,
       Math.min(delta, 0.1),
     );
   });
@@ -432,9 +462,27 @@ function TwinRig({
   return (
     <group>
       <primitive object={cloned} />
+      {showArc ? (
+        <KneeArc
+          joints={joints}
+          lowerLeg={lowerLeg}
+          color={palette.frame}
+          label={angle}
+          hidden={missing}
+          direction={direction}
+        />
+      ) : null}
     </group>
   );
 }
+
+/**
+ * Optional channel for the replay's display-only smoothing. A ref rather than a
+ * prop so a value that changes every animation frame never re-renders React:
+ * `undefined` = no live replay (use `angle`), a number = the blended angle to
+ * draw now, `null` = no measurement at this instant.
+ */
+export type LiveAngleRef = React.MutableRefObject<number | null | undefined>;
 
 /** What the on-screen and keyboard controls can do to the camera. */
 interface ViewerApi {
@@ -521,6 +569,9 @@ export default function TwinAvatar({
   interactive = false,
   context,
   onReady,
+  liveAngleRef,
+  showAngleArc = false,
+  direction,
 }: {
   angle: number | null;
   variant: 'primary' | 'compare';
@@ -541,6 +592,12 @@ export default function TwinAvatar({
   context?: string;
   /** Fires once the rig has rendered or a fallback is showing, so a poster can hand over. */
   onReady?: () => void;
+  /** Display-only replay smoothing; see LiveAngleRef. Ignored under reduced motion. */
+  liveAngleRef?: LiveAngleRef;
+  /** Draws the interior-angle wedge and label at the knee, from the recorded angle. */
+  showAngleArc?: boolean;
+  /** Observed movement direction (from recorded frames) shown as an arrowhead on the arc. */
+  direction?: MovementDirection;
 }) {
   const { themeId } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -672,6 +729,9 @@ export default function TwinAvatar({
                 palette={palette}
                 missing={missing}
                 reducedMotion={reducedMotion}
+                liveAngleRef={liveAngleRef}
+                showArc={showAngleArc}
+                direction={direction}
               />
               <ReadySignal onReady={onReady} />
             </Suspense>

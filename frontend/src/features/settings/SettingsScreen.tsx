@@ -4,8 +4,18 @@ import { useTheme } from '../../app/themeStore';
 import { themes, type ThemeId } from '../../app/themes';
 import { PageHeader } from '../../components/PageHeader';
 import { signOut } from '../../lib/auth';
-import { LogOut, SlidersHorizontal } from '@/components/icon';
+import { Camera, LogOut, Palette, SlidersHorizontal, Stethoscope, Users } from '@/components/icon';
+import type { ReactNode } from 'react';
 import { SettingsStack, type StackPage } from '@/components/base';
+
+/** Icon chip shown before a row, matching the panel heads used elsewhere. */
+function chip(icon: ReactNode) {
+  return (
+    <span className="icon-chip" aria-hidden="true">
+      {icon}
+    </span>
+  );
+}
 
 /** Settings — a second, drill-down surface for the same demo preferences the
  * topbar already exposes (theme, demo role, camera mode) plus sign out. */
@@ -39,6 +49,7 @@ export function SettingsScreen() {
               id: 'appearance',
               label: 'Appearance',
               detail: theme.label,
+              leading: chip(<Palette className="size-5" />),
               to: 'appearance',
             },
           ],
@@ -52,6 +63,7 @@ export function SettingsScreen() {
               id: 'role-patient',
               label: 'Patient',
               detail: 'Signing in opens the patient home screen.',
+              leading: chip(<Users className="size-5" />),
               selected: role === 'patient',
               onSelect: () => setRole('patient'),
             },
@@ -59,6 +71,7 @@ export function SettingsScreen() {
               id: 'role-clinician',
               label: 'Physiotherapist / clinician',
               detail: 'Signing in opens the clinician dashboard.',
+              leading: chip(<Stethoscope className="size-5" />),
               selected: role === 'clinician',
               onSelect: () => setRole('clinician'),
             },
@@ -72,6 +85,7 @@ export function SettingsScreen() {
             {
               id: 'camera-mode',
               label: 'Camera mode',
+              leading: chip(<Camera className="size-5" />),
               // Spelled out as well as shown by the switch, so the state is
               // never carried by the thumb position alone.
               detail:
@@ -110,6 +124,16 @@ export function SettingsScreen() {
             id: option.id,
             label: option.label,
             detail: option.description,
+            // Real colours from the theme, so each choice previews itself.
+            leading: (
+              <span
+                className="settings-swatch"
+                aria-hidden="true"
+                style={{
+                  background: `linear-gradient(135deg, ${option.preview[0]} 0 38%, ${option.preview[1]} 38% 72%, ${option.preview[2]} 72%)`,
+                }}
+              />
+            ),
             selected: option.id === themeId,
             onSelect: () => setThemeId(option.id as ThemeId),
           })),
@@ -121,7 +145,7 @@ export function SettingsScreen() {
   };
 
   return (
-    <div className="screen-stack">
+    <div className="screen-stack settings-page">
       <PageHeader
         eyebrow="Preferences"
         title="Settings"

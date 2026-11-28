@@ -5,7 +5,7 @@ import { SESSION_REJECTED_EVENT } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 
 /** Routes that are meant to be visited while signed out. */
-const PUBLIC_PATHS = ['/', '/sign-in', '/sign-up', '/demo'];
+const PUBLIC_PATHS = ['/', '/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/demo'];
 
 /**
  * Turns "the API rejected the credential this browser holds" into a clear next

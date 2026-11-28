@@ -45,6 +45,8 @@ import {
   LoaderCircle as LucideLoaderCircle,
   LockKeyhole as LucideLockKeyhole,
   LogOut as LucideLogOut,
+  Eye as LucideEye,
+  EyeOff as LucideEyeOff,
   Mail as LucideMail,
   Menu as LucideMenu,
   MessageCircle as LucideMessageCircle,
@@ -136,6 +138,8 @@ export const ListChecks = wrap('ListChecks', LucideListChecks);
 export const LoaderCircle = wrap('LoaderCircle', LucideLoaderCircle);
 export const LockKeyhole = wrap('LockKeyhole', LucideLockKeyhole);
 export const LogOut = wrap('LogOut', LucideLogOut);
+export const Eye = wrap('Eye', LucideEye);
+export const EyeOff = wrap('EyeOff', LucideEyeOff);
 export const Mail = wrap('Mail', LucideMail);
 export const Menu = wrap('Menu', LucideMenu);
 export const MessageCircle = wrap('MessageCircle', LucideMessageCircle);
