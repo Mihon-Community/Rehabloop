@@ -10,6 +10,9 @@ import { ComparisonSection } from '../follow-up/ComparisonSection';
 import { loadSession, loadSummary, type SummaryResult } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import type { SessionDetail } from '../../types';
+import { RepetitionsSection } from './RepetitionsSection';
+import { SessionRecordActions } from './SessionRecordActions';
+import { DEMO_SESSION_ID } from './sessionLinks';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -62,7 +65,7 @@ function storageLabel(session: SessionDetail): { tone: 'good' | 'warn' | 'neutra
 /** Screen 6 — canonical stored numbers first, explanation beside them. */
 export function SessionResultScreen() {
   const { id } = useParams();
-  const sessionState = useAsync(() => loadSession(id ?? 'session-demo-1'), [id]);
+  const sessionState = useAsync(() => loadSession(id ?? DEMO_SESSION_ID), [id]);
   const [summaryState, setSummaryState] = useState<SummaryState>({ phase: 'loading' });
 
   useEffect(() => {
@@ -96,7 +99,10 @@ export function SessionResultScreen() {
             <p className="section-kicker">Capture pipeline · result</p>
             <div className="screen-title-row">
               <h1 id="result-heading">6. Session result</h1>
-              <SimulatedBadge source={sessionState.source ?? 'simulated'} />
+              {/* Only label what was actually shown: no badge while loading or on an error. */}
+              {sessionState.status === 'ready' ? (
+                <SimulatedBadge source={sessionState.source ?? 'simulated'} />
+              ) : null}
             </div>
             <p className="screen-intro mb-0">
               The recorded numbers come first. The plain-language explanation sits beside them and
@@ -168,11 +174,15 @@ export function SessionResultScreen() {
             <MetricCard
               label="Completed repetitions"
               value={metricValue(session.metrics.completed_reps)}
-              unit="/ target"
+              unit={
+                session.metrics.target_reps == null
+                  ? undefined
+                  : `of ${session.metrics.target_reps}`
+              }
               hint={
                 session.metrics.target_reps == null
                   ? 'Target not recorded'
-                  : `Target: ${session.metrics.target_reps}`
+                  : 'Against the configured target'
               }
               icon={<Repeat className="size-4" aria-hidden="true" />}
             />
@@ -259,6 +269,14 @@ export function SessionResultScreen() {
       ) : null}
 
       {session ? (
+        <RepetitionsSection
+          sessionId={session.session_id}
+          status={session.status}
+          qualityFlags={session.quality_flags}
+        />
+      ) : null}
+
+      {session ? (
         <section className="card">
           <div className="card-chart-head">
             <span className="icon-chip" aria-hidden="true">
@@ -304,24 +322,24 @@ export function SessionResultScreen() {
               <MessageCircle className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="section-kicker mb-0">Explanation, second</p>
+              <p className="section-kicker mb-0">Written report, second</p>
               <h2 id="explanation-heading" className="card-chart-title">
-                {summary?.data.source === 'nvidia'
-                  ? 'AI-generated explanation of recorded measurements'
-                  : summary
-                    ? 'Explanation of recorded measurements (fixed template)'
-                    : 'Explanation of recorded measurements'}
+                Session report
               </h2>
+              <p className="card-chart-meta">
+                The headline, measurement lines and data-quality note are written by RehabLoop from
+                the stored values above.
+              </p>
             </div>
             <SimulatedBadge source={summary?.source ?? sessionState.source ?? 'simulated'} />
           </div>
           {summaryState.phase === 'loading' ? (
-            <StateMessage kind="loading" title="Preparing explanation…">
+            <StateMessage kind="loading" title="Preparing written report…">
               Requesting a constrained summary; numbers below come only from the stored session.
             </StateMessage>
           ) : null}
           {summaryState.phase === 'error' ? (
-            <StateMessage kind="error" title="No explanation available">
+            <StateMessage kind="error" title="No written report available">
               {summaryState.message} The stored measurements above are unaffected.
             </StateMessage>
           ) : null}
@@ -337,8 +355,18 @@ export function SessionResultScreen() {
                 </StateMessage>
               ) : null}
               <h3>{summary.data.headline}</h3>
-              <p>{summary.data.what_was_measured}</p>
-              <ul>
+              <div className="mt-2">
+                {summary.data.source === 'nvidia' ? (
+                  <p className="meta mb-1 flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">AI-written overview</Badge>
+                    Only this overview paragraph was written by a language model, from the stored
+                    numbers.
+                  </p>
+                ) : null}
+                <p>{summary.data.what_was_measured}</p>
+              </div>
+              <h4 className="mt-4 mb-2">Measurements</h4>
+              <ul className="mb-4 list-disc space-y-2 pl-5">
                 {summary.data.observed_values.map((value) => (
                   <li key={value}>{value}</li>
                 ))}
@@ -347,12 +375,10 @@ export function SessionResultScreen() {
               <p className="meta">Clinician review: {summary.data.clinician_review_note}</p>
               {summary.data.disclaimer ? <p className="meta">{summary.data.disclaimer}</p> : null}
               {summary.data.persisted === false ? (
-                <p className="meta">
-                  This explanation was generated for this view and was not saved.
-                </p>
+                <p className="meta">This report was generated for this view and was not saved.</p>
               ) : null}
               <p className="meta">
-                <StatusPill tone="warn">No clinical advice</StatusPill> This explanation does not
+                <StatusPill tone="warn">No clinical advice</StatusPill> This report does not
                 diagnose, prescribe or say whether an exercise is safe.
               </p>
             </>
@@ -408,6 +434,14 @@ export function SessionResultScreen() {
             </table>
           </div>
         </section>
+      ) : null}
+
+      {session ? (
+        <SessionRecordActions
+          sessionId={session.session_id}
+          status={session.status}
+          startedAt={session.started_at}
+        />
       ) : null}
 
       {session ? (

@@ -11,6 +11,7 @@ import { loadProtocols, loadSessions } from '../../lib/data';
 import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import type { DemoProtocol } from '../../types';
+import { latestResultPath, useSessionLinks } from './sessionLinks';
 import {
   Activity,
   ArrowRight,
@@ -28,6 +29,7 @@ import '@/styles/dashboard.css';
 /** Screen 2 — assigned protocol, next guidance, recent status and read-only mode. */
 export function PatientHomeScreen() {
   const { cameraMode, setCameraMode, setSelectedProtocolId } = useDemo();
+  const resultPath = latestResultPath(useSessionLinks());
   const protocols = useAsync(() => loadProtocols(), []);
   const sessions = useAsync(async () => loadSessions(), []);
   const assigned: DemoProtocol[] = protocols.data ?? [];
@@ -241,9 +243,7 @@ export function PatientHomeScreen() {
                         </Button>
                       ) : (
                         <Button asChild variant="outline">
-                          <Link to="/sessions/session-demo-1/result">
-                            Review saved report (no camera)
-                          </Link>
+                          <Link to={resultPath}>Review latest result (no camera)</Link>
                         </Button>
                       )}
                     </div>

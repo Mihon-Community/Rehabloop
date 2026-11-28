@@ -7,8 +7,9 @@ import { StatusPill } from '../../components/StatusPill';
 import { loadSession } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
 import { demoCompareTrace } from '../../lib/mocks/fixtures';
-import type { AngleSample } from '../../types';
+import type { AngleSample, DataResult, SessionDetail } from '../../types';
 import { compareAtFrame, frameAtElapsed } from './angleMapping';
+import { latestResultPath, latestResultSessionId, useSessionLinks } from '../sessions/sessionLinks';
 import {
   Activity,
   ArrowRight,
@@ -58,7 +59,19 @@ function ViewerLoading() {
 
 /** Screen 8 — measured-angle replay with a visible gap for unusable frames. */
 export function RecoveryTwinScreen() {
-  const { status, data, source, error, reload } = useAsync(() => loadSession('session-demo-1'), []);
+  // The signed-in patient's newest completed session; the fixture only in demo
+  // mode, and nothing at all for an account with no completed session.
+  const links = useSessionLinks();
+  const twinSessionId = latestResultSessionId(links);
+  const resolving = links.mode === 'checking';
+  const noSession = !resolving && !twinSessionId;
+  const { status, data, source, error, reload } = useAsync<SessionDetail | undefined>(
+    async (): Promise<DataResult<SessionDetail | undefined>> =>
+      twinSessionId
+        ? loadSession(twinSessionId)
+        : { data: undefined, source: links.mode === 'live' ? 'live' : 'simulated' },
+    [twinSessionId, links.mode],
+  );
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -156,7 +169,15 @@ export function RecoveryTwinScreen() {
         </AlertDescription>
       </Alert>
 
-      {status === 'loading' ? <StateMessage kind="loading" title="Loading session trace…" /> : null}
+      {resolving || status === 'loading' ? (
+        <StateMessage kind="loading" title="Loading session trace…" />
+      ) : null}
+      {status === 'ready' && noSession ? (
+        <StateMessage kind="empty" title="No completed session to replay yet">
+          A replay appears once a session has been recorded and ended. No demonstration data is
+          shown for a signed-in account.
+        </StateMessage>
+      ) : null}
       {status === 'error' ? (
         <StateMessage
           kind="error"
@@ -171,14 +192,14 @@ export function RecoveryTwinScreen() {
           {error}
         </StateMessage>
       ) : null}
-      {status === 'ready' && trace.length === 0 ? (
+      {status === 'ready' && !resolving && twinSessionId && trace.length === 0 ? (
         <StateMessage kind="empty" title="No angle trace is available for this session">
           The API session summary does not include a frame-level trace yet. No motion is invented.
           Use the labelled simulated fixture in this demo build.
         </StateMessage>
       ) : null}
 
-      {status === 'ready' && trace.length > 0 ? (
+      {status === 'ready' && !resolving && trace.length > 0 ? (
         <>
           {/* Provenance as labelled fields rather than one punctuation-separated
               run: which session, which protocol version, which model and which
@@ -414,7 +435,7 @@ export function RecoveryTwinScreen() {
           </section>
 
           <p className="meta">
-            <Link to="/sessions/session-demo-1/result">Back to session result</Link>
+            <Link to={latestResultPath(links)}>Back to session result</Link>
           </p>
         </>
       ) : null}

@@ -363,3 +363,8 @@ and need review before integration:
   table. Dates are the UTC date of each `started_at`, and stored text is
   escaped. Any other `format` value gets a 422. Sent with `Cache-Control:
   no-store`.
+- `GET /api/v1/patients/{patient_id}/protocols` (the patient themself, or a
+  clinician with an active assignment; 404 for anyone else, 401
+  unauthenticated). Returns `Protocol[]`, the patient's active protocols. The
+  clinician editor uses it to create a new version of the patient's real
+  protocol rather than starting from demo values.

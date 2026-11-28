@@ -7,6 +7,7 @@ import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { loadProtocols } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
+import { latestResultPath, useSessionLinks } from '../sessions/sessionLinks';
 import { ClipboardCheck, ClipboardList, Gauge, ShieldAlert } from '@/components/icon';
 import { Badge, Button, Card } from '@/components/base';
 
@@ -16,6 +17,7 @@ const TwinAvatar = lazy(() => import('../recovery-twin/TwinAvatar'));
 export function ProtocolDetailScreen() {
   const { id } = useParams();
   const { setSelectedProtocolId } = useDemo();
+  const resultPath = latestResultPath(useSessionLinks());
   const [confirmed, setConfirmed] = useState(false);
   const navigate = useNavigate();
   const { status, data, source, error, reload } = useAsync(() => loadProtocols(), []);
@@ -243,9 +245,7 @@ export function ProtocolDetailScreen() {
                 Continue to camera setup
               </Button>
               <Button asChild variant="outline" size="lg">
-                <Link to="/sessions/session-demo-1/result">
-                  Review saved results without camera
-                </Link>
+                <Link to={resultPath}>Review latest result without camera</Link>
               </Button>
             </div>
             {!protocol.approved ? (

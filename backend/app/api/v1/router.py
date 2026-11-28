@@ -74,6 +74,23 @@ async def my_protocols(
     return [ProtocolResponse(**protocol) for protocol in await _service(request).my_protocols(user)]
 
 
+@router.get(
+    "/patients/{patient_id}/protocols",
+    response_model=list[ProtocolResponse],
+    responses={404: {"model": ErrorResponse}},
+    tags=["protocols"],
+)
+async def patient_protocols(
+    patient_id: UUID,
+    request: Request,
+    user: Annotated[AuthUser, Depends(current_user)],
+) -> list[ProtocolResponse]:
+    """PROPOSED (needs Steve's review): a patient's active protocols, for the
+    patient or an assigned clinician (so the editor can version the real one)."""
+    protocols = await _service(request).patient_protocols(user, str(patient_id))
+    return [ProtocolResponse(**protocol) for protocol in protocols]
+
+
 @router.post(
     "/protocols",
     response_model=ProtocolResponse,

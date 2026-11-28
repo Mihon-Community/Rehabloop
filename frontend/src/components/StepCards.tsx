@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, ClipboardList, FileText } from '@/components/icon';
 import { Badge } from '@/components/base';
+import { latestResultPath, useSessionLinks } from '@/features/sessions/sessionLinks';
 
 interface Step {
   number: string;
@@ -19,6 +20,8 @@ export function StepCards({
   protocolId: string;
   cameraMode: 'review' | 'camera';
 }) {
+  // The signed-in patient's own newest result; the fixture only in demo mode.
+  const resultPath = latestResultPath(useSessionLinks());
   const steps: Step[] = [
     {
       number: '01',
@@ -40,8 +43,8 @@ export function StepCards({
       number: '03',
       title: 'See the result',
       description: 'Review recorded measurements and what to take to your next visit.',
-      to: '/sessions/session-demo-1/result',
-      action: 'View saved report',
+      to: resultPath,
+      action: 'View latest result',
       icon: FileText,
     },
   ];

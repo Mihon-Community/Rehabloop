@@ -57,6 +57,23 @@ describe('loadSession fallback', () => {
       ApiError,
     );
   });
+  it('reports an unknown real session instead of showing the fixture as it', async () => {
+    vi.mocked(api.getSession).mockRejectedValue(
+      new ApiError(404, { detail: 'Session not found', code: 'NOT_FOUND' }),
+    );
+
+    await expect(loadSession('00000000-0000-0000-0000-0000000000ff')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('still uses the fixture when the backend is unreachable', async () => {
+    vi.mocked(api.getSession).mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const result = await loadSession('00000000-0000-0000-0000-0000000000ff');
+
+    expect(result.source).toBe('simulated');
+  });
 });
 
 describe('toProtocolView', () => {

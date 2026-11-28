@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
@@ -13,12 +13,21 @@ import {
   demoPatients,
   demoProtocols,
   isUuid,
+  loadAssignedPatients,
+  loadFollowUpOverview,
+  loadPatientProtocol,
   loadProgress,
   saveProtocolVersion,
 } from '../../lib/data';
 import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
-import type { DemoProtocol } from '../../types';
+import type {
+  DataResult,
+  DataSource,
+  DemoProtocol,
+  FollowUpStatus,
+  SessionRecord,
+} from '../../types';
 import {
   AlertTriangle,
   CalendarClock,
@@ -30,10 +39,51 @@ import {
 } from '@/components/icon';
 import { Badge, Button, Card, Input, Textarea } from '@/components/base';
 
+/* Schedule wording only: when sessions were recorded against the interval the
+   clinician set. It never describes the measurements or the patient. */
+const FOLLOW_UP_STATUS_TEXT: Record<FollowUpStatus, string> = {
+  overdue: 'No session within the set interval',
+  no_sessions_recorded: 'No sessions recorded yet',
+  no_interval_set: 'No follow-up interval set',
+  within_interval: 'Within the set interval',
+};
+
+const FOLLOW_UP_INTERVAL_MIN_DAYS = 1;
+const FOLLOW_UP_INTERVAL_MAX_DAYS = 365;
+
+/** An empty interval is valid (not set); a set one must be a whole number of days in range. */
+function intervalProblem(value: number | undefined): string | null {
+  if (value === undefined) return null;
+  if (
+    !Number.isInteger(value) ||
+    value < FOLLOW_UP_INTERVAL_MIN_DAYS ||
+    value > FOLLOW_UP_INTERVAL_MAX_DAYS
+  ) {
+    return `Enter a whole number of days from ${FOLLOW_UP_INTERVAL_MIN_DAYS} to ${FOLLOW_UP_INTERVAL_MAX_DAYS}, or leave it empty.`;
+  }
+  return null;
+}
+
+function nameOrPlaceholder(name: string | null | undefined): string {
+  return name && name.trim() ? name : 'Name not recorded';
+}
+
+function dayCount(days: number | null | undefined): string {
+  if (days === null || days === undefined) return 'Not available';
+  return `${days} day${days === 1 ? '' : 's'}`;
+}
+
 /** Screen 7 — patient list, protocol versioning, session review and trends. */
+/** A blank draft for a live patient with no protocol yet: nothing pre-filled. */
+function emptyProtocolDraft(): DemoProtocol {
+  return { id: 'new-protocol', name: 'Seated knee extension', version: 0, approved: false };
+}
+
 export function ClinicianDashboardScreen() {
   const { role, setRole } = useDemo();
-  const [patientId, setPatientId] = useState(demoPatients[0].id);
+  const patients = useAsync(() => loadAssignedPatients(), []);
+  const followUp = useAsync(() => loadFollowUpOverview(), []);
+  const [chosenPatientId, setPatientId] = useState<string | undefined>(undefined);
   const [noPatients, setNoPatients] = useState(false);
   const [revoked, setRevoked] = useState(false);
   const [draft, setDraft] = useState<DemoProtocol>(demoProtocols[0]);
@@ -47,11 +97,51 @@ export function ClinicianDashboardScreen() {
     | null
   >(null);
   const [saving, setSaving] = useState(false);
-  const progress = useAsync(() => loadProgress(patientId), [patientId]);
-  const patient = demoPatients.find((p) => p.id === patientId) ?? demoPatients[0];
+  const patientList = patients.status === 'ready' ? (patients.data ?? []) : [];
+  // The clinician's choice while it is still in the list, otherwise the first record.
+  const patientId =
+    patientList.find((p) => p.patient_id === chosenPatientId)?.patient_id ??
+    patientList[0]?.patient_id;
+  const progress = useAsync<SessionRecord[]>(
+    (): Promise<DataResult<SessionRecord[]>> =>
+      patientId ? loadProgress(patientId) : Promise.resolve({ data: [], source: 'simulated' }),
+    [patientId],
+  );
+  // The editor versions the selected patient's real protocol; it never saves
+  // demo values over a live patient's settings.
+  const patientProtocol = useAsync<DemoProtocol | null>(
+    (): Promise<DataResult<DemoProtocol | null>> =>
+      patientId
+        ? loadPatientProtocol(patientId)
+        : Promise.resolve({ data: demoProtocols[0], source: 'simulated' }),
+    [patientId],
+  );
+  useEffect(() => {
+    if (patientProtocol.status !== 'ready') return;
+    setDraft(patientProtocol.data ?? emptyProtocolDraft());
+    setSaveOutcome(null);
+    setConfirmed(false);
+  }, [patientProtocol.status, patientProtocol.data]);
+  const selected = patientList.find((p) => p.patient_id === patientId);
+  const selectedFollowUp = followUp.data?.patients.find((p) => p.patient_id === patientId);
+  const patientName = nameOrPlaceholder(selected?.display_name);
+  // Live protocol name from the follow-up overview; the demo record's own name otherwise.
+  const protocolName =
+    selectedFollowUp?.active_protocol?.protocol_name ??
+    demoPatients.find((p) => p.id === patientId)?.protocol_name;
   const flaggedSessions = progress.data?.filter((s) => s.quality_flags.length > 0).length ?? 0;
+  const noAssignedPatients =
+    noPatients || (patients.status === 'ready' && patientList.length === 0);
+  const showRecords = !noAssignedPatients && !revoked && patientId !== undefined;
+  const pageSource: DataSource = [patients.source, followUp.source, progress.source].includes(
+    'simulated',
+  )
+    ? 'simulated'
+    : 'live';
+  const intervalError = intervalProblem(draft.follow_up_interval_days);
 
   async function saveDraft() {
+    if (!patientId || intervalError) return;
     setSaving(true);
     setSaveOutcome(null);
     try {
@@ -90,19 +180,21 @@ export function ClinicianDashboardScreen() {
         title="Clinician dashboard"
         description="Review assigned patients, session status and quality flags at a glance. Protocol changes require an explicit clinician action."
         icon={<Stethoscope className="size-5" aria-hidden="true" />}
-        badge={<SimulatedBadge source="simulated" />}
+        badge={<SimulatedBadge source={pageSource} />}
       />
 
       {/* Record context, kept above every panel so it is never ambiguous whose
           data — and which protocol version — is on screen. Hidden only while a
           simulated state says this account cannot see these patients at all. */}
-      {!noPatients && !revoked ? (
+      {showRecords ? (
         <div className="patient-banner">
-          <span className="patient-banner-name">{patient.display_name}</span>
-          <Badge variant="record">{patient.id}</Badge>
-          <span className="patient-banner-field">
-            Protocol <strong>{patient.protocol_name}</strong>
-          </span>
+          <span className="patient-banner-name">{patientName}</span>
+          <Badge variant="record">{patientId}</Badge>
+          {protocolName ? (
+            <span className="patient-banner-field">
+              Protocol <strong>{protocolName}</strong>
+            </span>
+          ) : null}
           <span className="patient-banner-field">
             Protocol version <strong>{draft.version}</strong>
           </span>
@@ -142,14 +234,14 @@ export function ClinicianDashboardScreen() {
           <div className="metric-grid motion-stagger">
             <MetricCard
               label="Assigned patients"
-              value={demoPatients.length}
-              hint="Demo accounts"
+              value={patientList.length}
+              hint={patients.source === 'live' ? 'Active assignments' : 'Demo accounts'}
               icon={<Users className="size-4" aria-hidden="true" />}
             />
             <MetricCard
               label="Recorded sessions"
               value={progress.data.length}
-              hint={patient.display_name}
+              hint={patientName}
               icon={<CalendarClock className="size-4" aria-hidden="true" />}
             />
             <MetricCard
@@ -168,7 +260,23 @@ export function ClinicianDashboardScreen() {
             {revoked ? 'Restore access' : 'Simulate revoked access'}
           </Button>
         </div>
-        {noPatients ? (
+        {patients.status === 'loading' ? (
+          <StateMessage kind="loading" title="Loading assigned patients…" />
+        ) : null}
+        {patients.status === 'error' ? (
+          <StateMessage
+            kind="error"
+            title="Could not load assigned patients"
+            action={
+              <Button variant="outline" size="sm" onClick={patients.reload}>
+                Retry
+              </Button>
+            }
+          >
+            {patients.error}
+          </StateMessage>
+        ) : null}
+        {noAssignedPatients ? (
           <StateMessage kind="empty" title="No assigned patients">
             There are no patients assigned to this account. No protocol or exercise is suggested.
           </StateMessage>
@@ -181,7 +289,7 @@ export function ClinicianDashboardScreen() {
         ) : null}
       </Card>
 
-      {!noPatients && !revoked ? (
+      {showRecords ? (
         <>
           <Card role="region" aria-labelledby="patients-heading">
             <div className="card-chart-head flex-wrap">
@@ -196,28 +304,135 @@ export function ClinicianDashboardScreen() {
                   Selecting a record changes only what is displayed below.
                 </p>
               </div>
-              <Badge variant="outline">{demoPatients.length} records</Badge>
+              <Badge variant="outline">
+                {patientList.length} record{patientList.length === 1 ? '' : 's'}
+              </Badge>
+              <SimulatedBadge source={patients.source ?? 'simulated'} />
             </div>
             <ul className="item-list motion-stagger">
-              {demoPatients.map((p) => (
-                <li key={p.id} className="list-card">
+              {patientList.map((p) => (
+                <li key={p.patient_id} className="list-card">
                   <Button
                     type="button"
                     size="lg"
-                    variant={p.id === patientId ? 'secondary' : 'outline'}
-                    aria-pressed={p.id === patientId}
-                    onClick={() => setPatientId(p.id)}
+                    variant={p.patient_id === patientId ? 'secondary' : 'outline'}
+                    aria-pressed={p.patient_id === patientId}
+                    onClick={() => setPatientId(p.patient_id)}
                   >
-                    {p.display_name} {p.id === patientId ? '(selected)' : ''}
+                    {nameOrPlaceholder(p.display_name)}{' '}
+                    {p.patient_id === patientId ? '(selected)' : ''}
                   </Button>
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Badge variant="record">{p.id}</Badge>
-                    <span className="meta">{p.protocol_name}</span>
-                    <Link to={`/follow-up/${p.id}`}>Follow-up record</Link>
+                    <Badge variant="record">{p.patient_id}</Badge>
+                    <Link to={`/follow-up/${p.patient_id}`}>Follow-up record</Link>
                   </span>
                 </li>
               ))}
             </ul>
+          </Card>
+
+          <Card role="region" aria-labelledby="follow-up-heading">
+            <div className="card-chart-head flex-wrap">
+              <span className="icon-chip" aria-hidden="true">
+                <CalendarClock className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="follow-up-heading" className="card-chart-title">
+                  Follow-up
+                </h2>
+                <p className="card-chart-meta">
+                  When each patient last recorded a completed session, against the follow-up
+                  interval set in their protocol. A schedule note only: it says nothing about the
+                  measurements or the patient&rsquo;s condition.
+                </p>
+              </div>
+              {followUp.status === 'ready' ? (
+                <SimulatedBadge source={followUp.source ?? 'simulated'} />
+              ) : null}
+            </div>
+            {followUp.status === 'loading' ? (
+              <StateMessage kind="loading" title="Loading follow-up overview…" />
+            ) : null}
+            {followUp.status === 'error' ? (
+              <StateMessage
+                kind="error"
+                title="Could not load the follow-up overview"
+                action={
+                  <Button variant="outline" size="sm" onClick={followUp.reload}>
+                    Retry
+                  </Button>
+                }
+              >
+                {followUp.error}
+              </StateMessage>
+            ) : null}
+            {followUp.status === 'ready' && !followUp.data?.patients.length ? (
+              <StateMessage kind="empty" title="No assigned patients to list">
+                The follow-up overview has no patients for this account.
+              </StateMessage>
+            ) : null}
+            {followUp.status === 'ready' && followUp.data?.patients.length ? (
+              <div className="overflow-x-auto">
+                <table className="data-table">
+                  <caption>
+                    Follow-up schedule per assigned patient, as of{' '}
+                    {formatSessionDate(followUp.data.generated_at)}. Counts are completed sessions;
+                    days are whole days since the last completed session started.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Patient</th>
+                      <th scope="col">Schedule status</th>
+                      <th scope="col">Completed sessions</th>
+                      <th scope="col">Last session</th>
+                      <th scope="col">Days since last session</th>
+                      <th scope="col">Interval set</th>
+                      <th scope="col">Record</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {followUp.data.patients.map((row) => (
+                      <tr key={row.patient_id}>
+                        <th scope="row">
+                          {nameOrPlaceholder(row.display_name)}
+                          <div>
+                            <Badge variant="record">{row.patient_id}</Badge>
+                          </div>
+                        </th>
+                        <td>
+                          {/* Neutral for every status: a missed interval is a
+                              schedule note, never an alarm. */}
+                          <StatusPill tone="neutral">
+                            {FOLLOW_UP_STATUS_TEXT[row.follow_up_status] ?? row.follow_up_status}
+                          </StatusPill>
+                        </td>
+                        <td>{row.completed_session_count}</td>
+                        <td className="whitespace-nowrap">
+                          {row.last_completed_session
+                            ? formatSessionDate(row.last_completed_session.started_at)
+                            : 'None recorded'}
+                        </td>
+                        <td>{dayCount(row.days_since_last_session)}</td>
+                        <td>
+                          {row.active_protocol?.follow_up_interval_days != null
+                            ? dayCount(row.active_protocol.follow_up_interval_days)
+                            : 'Not set'}
+                        </td>
+                        <td>
+                          <Link to={`/follow-up/${row.patient_id}`}>
+                            Follow-up record
+                            <span className="sr-only">
+                              {' '}
+                              for {nameOrPlaceholder(row.display_name)}
+                            </span>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
           </Card>
 
           <Card role="region" aria-labelledby="editor-heading">
@@ -227,7 +442,7 @@ export function ClinicianDashboardScreen() {
               </span>
               <div className="min-w-0">
                 <h2 id="editor-heading" className="card-chart-title">
-                  Protocol editor — {patient.display_name}
+                  Protocol editor — {patientName}
                 </h2>
                 <p className="card-chart-meta">
                   Current version: {draft.version}. Saving creates version {draft.version + 1}.
@@ -316,6 +531,30 @@ export function ClinicianDashboardScreen() {
                   }
                 />
               </label>
+              <label>
+                Follow-up interval (days, optional)
+                <Input
+                  type="number"
+                  min={FOLLOW_UP_INTERVAL_MIN_DAYS}
+                  max={FOLLOW_UP_INTERVAL_MAX_DAYS}
+                  step="1"
+                  inputMode="numeric"
+                  aria-describedby="follow-up-interval-hint"
+                  aria-invalid={intervalError ? true : undefined}
+                  value={draft.follow_up_interval_days ?? ''}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      follow_up_interval_days:
+                        event.target.value === '' ? undefined : Number(event.target.value),
+                    })
+                  }
+                />
+                <span id="follow-up-interval-hint" className="meta">
+                  {intervalError ??
+                    'Whole days, 1–365. Leave empty for no interval. Used only to note when no session has been recorded within this many days.'}
+                </span>
+              </label>
               <label className="full-width">
                 Clinician notes
                 <Textarea
@@ -348,6 +587,14 @@ export function ClinicianDashboardScreen() {
                   </dd>
                 </div>
                 <div className="min-w-0">
+                  <dt className="vitals-label">Follow-up interval</dt>
+                  <dd className="vitals-value">
+                    {draft.follow_up_interval_days !== undefined
+                      ? dayCount(draft.follow_up_interval_days)
+                      : 'Not set'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
                   <dt className="vitals-label">Version</dt>
                   <dd className="vitals-value">{draft.version}</dd>
                 </div>
@@ -368,13 +615,17 @@ export function ClinicianDashboardScreen() {
                 type="button"
                 variant="confirm"
                 size="lg"
-                disabled={!confirmed || saving}
+                disabled={!confirmed || saving || intervalError !== null}
                 onClick={() => void saveDraft()}
               >
                 <ClipboardCheck aria-hidden="true" />
                 {saving ? 'Saving…' : 'Save as new version'}
               </Button>
             </div>
+            <p className="meta">
+              Saving a protocol change creates a new protocol version; earlier versions are kept
+              unchanged.
+            </p>
             {saveOutcome?.kind === 'local' ? (
               <Card triage="caution" className="mt-4" role="status">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -434,7 +685,7 @@ export function ClinicianDashboardScreen() {
               </span>
               <div className="min-w-0">
                 <h2 id="sessions-heading" className="card-chart-title">
-                  Sessions for {patient.display_name}
+                  Sessions for {patientName}
                 </h2>
                 <p className="card-chart-meta">
                   Stored session values only. Review quality flags before interpretation.
@@ -479,8 +730,8 @@ export function ClinicianDashboardScreen() {
               <div className="overflow-x-auto">
                 <table className="data-table">
                   <caption>
-                    Recorded sessions for {patient.display_name}. Repetitions are counts; usable
-                    frames is a percentage of recorded frames.
+                    Recorded sessions for {patientName}. Repetitions are counts; usable frames is a
+                    percentage of recorded frames.
                   </caption>
                   <thead>
                     <tr>

@@ -1016,3 +1016,20 @@ def test_in_flight_checkpoint_never_lands_after_completion() -> None:
     completed = asyncio.run(run())
     assert order == ["checkpoint", "complete"]
     assert completed["status"] == "completed"
+
+
+def test_patient_protocols_are_readable_by_owner_and_assigned_clinician_only() -> None:
+    other_patient = "33333333-3333-4333-8333-333333333333"
+    with _client() as client:
+        protocol_id = _create_protocol(client)
+        url = f"/api/v1/patients/{DEV_PATIENT_ID}/protocols"
+        for headers in (PATIENT, CLINICIAN):
+            response = client.get(url, headers=headers)
+            assert response.status_code == 200
+            assert [protocol["id"] for protocol in response.json()] == [protocol_id]
+            assert response.json()[0]["parameters"] == PROTOCOL_PARAMETERS
+        # Unassigned patient: same 404 as any invisible resource.
+        other = f"/api/v1/patients/{other_patient}/protocols"
+        assert client.get(other, headers=CLINICIAN).status_code == 404
+        assert client.get(other, headers=PATIENT).status_code == 404
+        assert client.get(url).status_code == 401

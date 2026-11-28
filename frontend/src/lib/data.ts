@@ -7,7 +7,12 @@ import {
   deterministicSummary,
 } from './mocks/fixtures';
 import type {
+  AssignedPatient,
   DataResult,
+  FollowUpOverview,
+  FollowUpPatient,
+  RepEventItem,
+  ReviewRecord,
   DemoProtocol,
   Protocol,
   SessionDetail,
@@ -83,6 +88,8 @@ export function toProtocolView(protocol: Protocol): DemoProtocol {
   const parameters = protocol.parameters ?? {};
   const side = readNonEmptyString(parameters, 'side');
   const holdMs = readFiniteNumber(parameters, 'hold_ms');
+  // Optional whole-day schedule interval; anything else is treated as not set.
+  const intervalDays = readFiniteNumber(parameters, 'follow_up_interval_days');
   return {
     id: protocol.id,
     name: protocol.protocol_name,
@@ -96,6 +103,8 @@ export function toProtocolView(protocol: Protocol): DemoProtocol {
     version: protocol.version,
     approved: protocol.approved_at !== null && protocol.active,
     camera_view: readNonEmptyString(parameters, 'camera') === 'side' ? 'side' : undefined,
+    follow_up_interval_days:
+      intervalDays !== undefined && Number.isInteger(intervalDays) ? intervalDays : undefined,
   };
 }
 
@@ -132,6 +141,9 @@ export async function loadSession(id: string): Promise<DataResult<SessionDetail>
       source: simulated ? 'simulated' : 'live',
     };
   } catch (error) {
+    // A real session id the backend answers 404 for is unknown or not this
+    // user's: show that, never the fixture dressed up as their session.
+    if (isUuid(id) && error instanceof ApiError && error.status === 404) throw error;
     if (!unavailable(error) && !malformedRequest(error)) throw error;
     return { data: demoSessionDetail, source: 'simulated' };
   }
@@ -273,6 +285,10 @@ export function toProtocolParameters(draft: DemoProtocol): Record<string, unknow
     next.hold_ms = Math.round(draft.hold_duration_seconds * 1000);
   }
   if (draft.camera_view) next.camera = draft.camera_view;
+  // Optional schedule interval: sent only when the clinician entered one.
+  if (draft.follow_up_interval_days !== undefined) {
+    next.follow_up_interval_days = draft.follow_up_interval_days;
+  }
   return next;
 }
 
@@ -317,6 +333,170 @@ export async function loadMe(): Promise<
       data: { id: 'demo-user', role: 'patient', display_name: 'Demo user' },
       source: 'simulated',
     };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PROPOSED endpoints (docs/api_contract.md, pending review). Same rules as
+// `loadSessions`: demo mode (no sign-in, backend unreachable, or the wrong
+// role) keeps labelled fixtures; a real refusal is rethrown, never masked.
+// ---------------------------------------------------------------------------
+
+async function signedInAs(role: 'patient' | 'clinician'): Promise<boolean> {
+  const me = await loadMe();
+  return me.source === 'live' && me.data.role === role;
+}
+
+function demoAssignedPatients(): AssignedPatient[] {
+  return demoPatients.map((p) => ({ patient_id: p.id, display_name: p.display_name }));
+}
+
+/** The signed-in clinician's active patient assignments. */
+export async function loadAssignedPatients(): Promise<DataResult<AssignedPatient[]>> {
+  try {
+    if (!(await signedInAs('clinician')))
+      return { data: demoAssignedPatients(), source: 'simulated' };
+    const result = await api.assignedPatients();
+    if (!result || !Array.isArray(result.patients)) throw new Error('Unexpected patient list');
+    return { data: result.patients, source: 'live' };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: demoAssignedPatients(), source: 'simulated' };
+  }
+}
+
+/** Demo overview derived only from the labelled fixtures; no interval is invented. */
+function demoFollowUpOverview(): FollowUpOverview {
+  const now = Date.now();
+  const patients: FollowUpPatient[] = demoPatients.map((p) => {
+    const completed = p.sessions.filter(
+      (session) => session.status === 'completed' && session.started_at,
+    );
+    const last = completed.reduce<(typeof completed)[number] | undefined>(
+      (latest, session) =>
+        !latest || Date.parse(session.started_at!) > Date.parse(latest.started_at!)
+          ? session
+          : latest,
+      undefined,
+    );
+    return {
+      patient_id: p.id,
+      display_name: p.display_name,
+      completed_session_count: completed.length,
+      last_completed_session: last
+        ? {
+            session_id: last.id,
+            started_at: last.started_at!,
+            protocol_id: last.protocol_id ?? '',
+            protocol_version: last.protocol_version ?? 1,
+            quality_flags: last.quality_flags ?? [],
+          }
+        : null,
+      days_since_last_session: last
+        ? Math.max(0, Math.floor((now - Date.parse(last.started_at!)) / 86_400_000))
+        : null,
+      active_protocol: null,
+      follow_up_status: last ? 'no_interval_set' : 'no_sessions_recorded',
+    };
+  });
+  return {
+    clinician_id: 'demo-clinician',
+    generated_at: new Date(now).toISOString(),
+    patients,
+    persisted: false,
+  };
+}
+
+/** Who has recorded sessions recently, against the clinician-set interval. */
+export async function loadFollowUpOverview(): Promise<DataResult<FollowUpOverview>> {
+  try {
+    if (!(await signedInAs('clinician')))
+      return { data: demoFollowUpOverview(), source: 'simulated' };
+    const result = await api.followUpOverview();
+    if (!result || !Array.isArray(result.patients)) throw new Error('Unexpected follow-up payload');
+    return { data: result, source: 'live' };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: demoFollowUpOverview(), source: 'simulated' };
+  }
+}
+
+/**
+ * The dated review record for one completed session. `null` in demo mode or
+ * for a fixture session id: there is no stored record, and none is invented.
+ */
+export async function loadReviewRecord(
+  sessionId: string,
+): Promise<DataResult<ReviewRecord | null>> {
+  if (!isUuid(sessionId)) return { data: null, source: 'simulated' };
+  try {
+    const record = await api.reviewRecord(sessionId);
+    return { data: record, source: record.context.simulated ? 'simulated' : 'live' };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: null, source: 'simulated' };
+  }
+}
+
+/** Printable markdown of the same record; throws when it cannot be produced. */
+export async function loadReviewRecordMarkdown(sessionId: string): Promise<string> {
+  return api.reviewRecordMarkdown(sessionId);
+}
+
+/** Stored per-repetition events; an empty list in demo mode or for fixture ids. */
+export async function loadRepEvents(sessionId: string): Promise<DataResult<RepEventItem[]>> {
+  if (!isUuid(sessionId)) return { data: [], source: 'simulated' };
+  try {
+    const result = await api.repEvents(sessionId);
+    return {
+      data: Array.isArray(result.rep_events) ? result.rep_events : [],
+      source: result.simulated ? 'simulated' : 'live',
+    };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: [], source: 'simulated' };
+  }
+}
+
+/**
+ * Newest completed live session for the signed-in patient, so navigation can
+ * open a real record instead of the `session-demo-1` fixture. `undefined` in
+ * demo mode or when nothing has been completed yet.
+ */
+export async function loadLatestCompletedSessionId(): Promise<string | undefined> {
+  try {
+    const sessions = await loadSessions();
+    if (sessions.source !== 'live') return undefined;
+    const dated = sessions.data.filter(
+      (session) => session.status === 'completed' && session.started_at,
+    );
+    dated.sort((a, b) => Date.parse(b.started_at!) - Date.parse(a.started_at!));
+    return dated[0]?.id;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The protocol the clinician editor should version for this patient: their most
+ * recently approved active protocol. `null` for a live patient with none, so the
+ * editor starts empty instead of pre-filling demo angles as if they were a
+ * clinician's settings. Fixture patients keep the demo protocol.
+ */
+export async function loadPatientProtocol(
+  patientId: string,
+): Promise<DataResult<DemoProtocol | null>> {
+  if (!isUuid(patientId)) return { data: demoProtocols[0], source: 'simulated' };
+  try {
+    const protocols = await api.patientProtocols(patientId);
+    const approvedAt = (p: Protocol) => (p.approved_at ? Date.parse(p.approved_at) || 0 : 0);
+    const active = protocols
+      .filter((p) => p.active)
+      .sort((a, b) => approvedAt(b) - approvedAt(a) || b.version - a.version);
+    return { data: active[0] ? toProtocolView(active[0]) : null, source: 'live' };
+  } catch (error) {
+    if (!unavailable(error) && !malformedRequest(error)) throw error;
+    return { data: demoProtocols[0], source: 'simulated' };
   }
 }
 

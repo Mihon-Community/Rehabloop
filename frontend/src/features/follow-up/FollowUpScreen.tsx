@@ -7,13 +7,21 @@ import { StatusPill } from '@/components/StatusPill';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card } from '@/components/base';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarClock, ClipboardCheck, Info, RotateCcw } from '@/components/icon';
-import { demoPatients, loadProgress, loadSession, loadSessions, loadSummary } from '@/lib/data';
+import {
+  demoPatients,
+  loadAssignedPatients,
+  loadProgress,
+  loadSession,
+  loadSessions,
+  loadSummary,
+} from '@/lib/data';
 import { formatSessionDate } from '@/lib/format';
 import { demoSessionDetail } from '@/lib/mocks/fixtures';
 import { useAsync } from '@/lib/useAsync';
-import type { SessionDetail, SessionRecord, SummaryComparison } from '@/types';
+import type { AssignedPatient, SessionDetail, SessionRecord, SummaryComparison } from '@/types';
 import { ComparisonSection, type ComparisonLoad } from './ComparisonSection';
 import { latestCompleted } from './comparison';
+import { ReviewRecordActions } from './ReviewRecordActions';
 
 type LatestState =
   | { phase: 'idle' }
@@ -49,12 +57,22 @@ export function FollowUpScreen() {
     () => (patientId ? loadProgress(patientId) : loadSessions()),
     [patientId],
   );
+  // Banner name only: the clinician's own assignment list (labelled demo list in
+  // demo mode). Access to the record itself is still decided by the server.
+  const assigned = useAsync<AssignedPatient[]>(
+    () => (patientId ? loadAssignedPatients() : Promise.resolve({ data: [], source: 'simulated' })),
+    [patientId],
+  );
   const [latest, setLatest] = useState<LatestState>({ phase: 'idle' });
 
   const sessions = history.status === 'ready' ? newestFirst(history.data ?? []) : [];
   const source = history.source ?? 'simulated';
   const target = history.status === 'ready' ? latestCompleted(sessions) : undefined;
   const demoPatient = patientId ? demoPatients.find((p) => p.id === patientId) : undefined;
+  const assignedName = patientId
+    ? assigned.data?.find((p) => p.patient_id === patientId)?.display_name
+    : undefined;
+  const bannerName = assignedName ?? demoPatient?.display_name ?? 'Patient record';
 
   useEffect(() => {
     if (!target) {
@@ -115,9 +133,7 @@ export function FollowUpScreen() {
 
       {patientId ? (
         <div className="patient-banner">
-          <span className="patient-banner-name">
-            {demoPatient?.display_name ?? 'Patient record'}
-          </span>
+          <span className="patient-banner-name">{bannerName}</span>
           <Badge variant="record">{patientId}</Badge>
           <span className="patient-banner-field">
             Access to a real record is decided by the server, not by this page.
@@ -184,6 +200,10 @@ export function FollowUpScreen() {
           summaryPersisted={latest.phase === 'ready' ? latest.summaryPersisted : undefined}
           headingId="follow-up-comparison-heading"
         />
+      ) : null}
+
+      {history.status === 'ready' && target ? (
+        <ReviewRecordActions key={target.id} sessionId={target.id} startedAt={target.started_at} />
       ) : null}
 
       {history.status === 'ready' && target && latest.phase === 'idle' ? (

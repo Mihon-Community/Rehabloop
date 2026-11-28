@@ -547,6 +547,40 @@ integration and the remaining items done directly.
 - All new API surface is PROPOSED in `docs/api_contract.md`; it needs Steve's
   review and frontend wiring.
 
+## Implemented 2026-11-29 — frontend wired to the new endpoints (user-requested)
+
+The user explicitly asked for frontend wiring in this session. The work was
+done with 2 parallel agents (clinician side; session side), plus integration,
+fixes and browser end-to-end testing against the rebuilt Docker stack (live
+Supabase, synthetic accounts).
+
+- Data layer: API calls and loaders for the patient list, follow-up overview,
+  review record (JSON and markdown), rep events, abort and patient protocols.
+- Clinician dashboard: real patient list; follow-up panel with neutral
+  schedule wording; optional interval field. The protocol editor now loads the
+  patient's real protocol. Before this, Save would have created a protocol from
+  demo values. This needed the new `GET /patients/{id}/protocols`.
+- Follow-up record and Result pages: review-record download (.md) and print
+  (record-only print CSS, checked in a real browser), a repetitions table, and
+  "Session report" with an AI badge on the overview only.
+- Navigation: the Result and Protocol links open the real latest session and
+  protocol, not `session-demo-1` / `protocol-demo-1`. A patient-only guard
+  covers `/home`, `/protocols/:id` and `/setup`. "Stop without a result"
+  (abort) is on the live session screen.
+- Fixes found while testing: a valid but unknown session UUID showed demo
+  data, and now shows "Session not found"; a SIMULATED badge appeared on
+  error/loading states; the repetitions card read "7/ target" and now reads
+  "7 of 8"; two tests broken by the upstream merge were fixed (the App test
+  failed because `RequireSession` redirected when Supabase is configured).
+- Not browser-tested: recording a live session, because that would stream the
+  user's real webcam. The abort flow was verified through the live API instead
+  (abort 200, then 409 for a repeat abort, summary and review record).
+- Checks: backend 128 passed / 1 skipped; frontend 145/145 tests passing,
+  typecheck clean, lint 0 errors, formatting clean.
+- Known: pages take 3–7 s to load on Supabase (several sequential reads per
+  page); `SessionRecordActions` (sessions) and `ReviewRecordActions`
+  (follow-up) are near-duplicates and can be merged.
+
 ## Explicitly not planned
 
 - Still no model that infers injury, danger, clinical status, recovery,

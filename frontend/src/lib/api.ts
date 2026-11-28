@@ -1,5 +1,9 @@
 import type {
   ApiErrorBody,
+  AssignedPatientsResponse,
+  FollowUpOverview,
+  RepEventsResponse,
+  ReviewRecord,
   CreateProtocolRequest,
   ProgressResponse,
   Profile,
@@ -31,6 +35,17 @@ function notifySessionRejected(): void {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
+  return (await response.json()) as T;
+}
+
+/** Same auth and error handling as `request`, for non-JSON bodies (markdown). */
+async function requestText(path: string, init?: RequestInit): Promise<string> {
+  const response = await send(path, init);
+  return response.text();
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
   const accessToken = data.session?.access_token ?? getLocalDemoToken();
   const headers = new Headers(init?.headers);
@@ -54,13 +69,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (response.status === 401 && accessToken) notifySessionRejected();
     throw new ApiError(response.status, body);
   }
-  return (await response.json()) as T;
+  return response;
 }
 
 export const api = {
   health: () => request<{ status: string; storage_mode?: 'memory' | 'supabase' }>('/api/v1/health'),
   me: () => request<Profile>('/api/v1/me'),
   myProtocols: () => request<Protocol[]>('/api/v1/patients/me/protocols'),
+  // PROPOSED: a patient's active protocols, for the patient or an assigned clinician.
+  patientProtocols: (patientId: string) =>
+    request<Protocol[]>(`/api/v1/patients/${patientId}/protocols`),
   createSession: (protocolId: string) =>
     request<SessionSummary>('/api/v1/sessions', {
       method: 'POST',
@@ -88,6 +106,17 @@ export const api = {
     }),
   createSummary: (id: string) =>
     request<SummaryPayload>(`/api/v1/sessions/${id}/summary`, { method: 'POST' }),
+  // PROPOSED endpoints (docs/api_contract.md, pending review).
+  abortSession: (sessionId: string) =>
+    request<SessionSummary>(`/api/v1/sessions/${sessionId}/abort`, { method: 'POST' }),
+  assignedPatients: () => request<AssignedPatientsResponse>('/api/v1/clinicians/me/patients'),
+  followUpOverview: () => request<FollowUpOverview>('/api/v1/clinicians/me/follow-up'),
+  repEvents: (sessionId: string) =>
+    request<RepEventsResponse>(`/api/v1/sessions/${sessionId}/rep-events`),
+  reviewRecord: (sessionId: string) =>
+    request<ReviewRecord>(`/api/v1/sessions/${sessionId}/review-record`),
+  reviewRecordMarkdown: (sessionId: string) =>
+    requestText(`/api/v1/sessions/${sessionId}/review-record?format=markdown`),
 };
 
 /** The backend accepts a short-lived session token here, never the user JWT. */

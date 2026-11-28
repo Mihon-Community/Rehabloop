@@ -10,6 +10,7 @@ import {
   Square,
   Video,
   VideoOff,
+  XCircle,
 } from 'lucide-react';
 import '../../styles/session.css';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
@@ -26,6 +27,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { api, sessionStreamUrl } from '../../lib/api';
+import { isUuid } from '../../lib/data';
 import {
   getActiveCameraStream,
   setActiveCameraStream,
@@ -33,6 +35,7 @@ import {
 } from '../../lib/camera';
 import { initialStreamState, reduceStreamEvent, type StreamState } from '../../lib/stream';
 import type { MeasurementEvent, QualityWarningEvent, StreamErrorEvent } from '../../types';
+import { useSessionLinks } from './sessionLinks';
 
 type LiveRouteState = {
   streamToken?: string;
@@ -53,6 +56,7 @@ export function LiveSessionScreen() {
   const { id: sessionId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { refresh: refreshSessionLinks } = useSessionLinks();
   const routeState = (location.state ?? {}) as LiveRouteState;
   const videoRef = useRef<HTMLVideoElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -66,6 +70,8 @@ export function LiveSessionScreen() {
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(getActiveCameraStream());
   const [paused, setPaused] = useState(!getActiveCameraStream() || !routeState.streamToken);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+  const [abortConfirmOpen, setAbortConfirmOpen] = useState(false);
+  const [aborting, setAborting] = useState(false);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -275,11 +281,35 @@ export function LiveSessionScreen() {
       socketRef.current?.close(1000, 'session completed');
       stopActiveCameraStream();
       setCameraStream(null);
+      // This is now the newest completed session; navigation should open it.
+      refreshSessionLinks();
       navigate(`/sessions/${sessionId}/result`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not end the session.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Stop early: the session becomes `aborted` and produces no result or summary. */
+  async function abortSession() {
+    if (!sessionId) return;
+    setBusy(true);
+    setAborting(true);
+    setError('');
+    try {
+      await api.abortSession(sessionId);
+      manualCloseRef.current = true;
+      socketRef.current?.close(1000, 'session aborted');
+      stopActiveCameraStream();
+      setCameraStream(null);
+      refreshSessionLinks();
+      navigate('/home');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not end the session.');
+    } finally {
+      setBusy(false);
+      setAborting(false);
     }
   }
 
@@ -491,8 +521,51 @@ export function LiveSessionScreen() {
               type="button"
             >
               <Square aria-hidden="true" />
-              {busy ? 'Saving…' : 'End session'}
+              {busy && !aborting ? 'Saving…' : 'End session'}
             </Button>
+            {/* Only a stored session can be aborted on the server. */}
+            {isUuid(sessionId) ? (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={busy}
+                onClick={() => setAbortConfirmOpen(true)}
+                aria-haspopup="dialog"
+                type="button"
+              >
+                <XCircle aria-hidden="true" />
+                {aborting ? 'Stopping…' : 'Stop without a result'}
+              </Button>
+            ) : null}
+            <Dialog open={abortConfirmOpen} onOpenChange={setAbortConfirmOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Stop this session without a result?</DialogTitle>
+                  <DialogDescription>
+                    The camera stops and this session is marked as stopped early. It produces no
+                    result, summary or comparison and cannot be resumed. The session itself stays
+                    listed as stopped early.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Keep recording
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="button"
+                    variant="critical"
+                    onClick={() => {
+                      setAbortConfirmOpen(false);
+                      void abortSession();
+                    }}
+                  >
+                    Stop without a result
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
             <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
               <DialogContent>
                 <DialogHeader>

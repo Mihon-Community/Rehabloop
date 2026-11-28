@@ -14,6 +14,7 @@ vi.mock('../../lib/api', () => ({
   api: {
     startSession: vi.fn(),
     completeSession: vi.fn(),
+    abortSession: vi.fn(),
   },
   sessionStreamUrl: vi.fn(() => 'ws://localhost:8000/test-stream'),
 }));
@@ -176,5 +177,56 @@ describe('LiveSessionScreen', () => {
     expect(getUserMedia).toHaveBeenCalledOnce();
     expect(api.startSession).toHaveBeenCalledWith('session-1', 'consent-1');
     expect(setActiveCameraStream).toHaveBeenCalledWith(resumedStream);
+    // `session-1` is not a stored (UUID) session, so it cannot be aborted on the server.
+    expect(
+      screen.queryByRole('button', { name: /stop without a result/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('ends a stored session without a result after confirmation, then goes home', async () => {
+    const storedId = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
+    vi.mocked(api.abortSession).mockResolvedValue({ ...sessionResponse, status: 'aborted' });
+    render(
+      <MemoryRouter
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+        initialEntries={[
+          {
+            pathname: `/sessions/${storedId}/live`,
+            state: { streamToken: 'token-1', consentRecordId: 'consent-1' },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/sessions/:id/live" element={<LiveSessionScreen />} />
+          <Route path="/home" element={<p>Patient home route</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /stop without a result/i }));
+    const dialog = await screen.findByRole('dialog', {
+      name: /stop this session without a result/i,
+    });
+    expect(dialog).toHaveTextContent(/produces no result, summary or comparison/i);
+
+    // Cancelling keeps the session running and calls nothing.
+    fireEvent.click(screen.getByRole('button', { name: /keep recording/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.abortSession).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /stop without a result/i }));
+    const confirm = await screen.findByRole('dialog', {
+      name: /stop this session without a result/i,
+    });
+    fireEvent.click(
+      Array.from(confirm.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Stop without a result',
+      )!,
+    );
+
+    expect(await screen.findByText('Patient home route')).toBeInTheDocument();
+    expect(api.abortSession).toHaveBeenCalledWith(storedId);
+    expect(api.completeSession).not.toHaveBeenCalled();
+    expect(stopActiveCameraStream).toHaveBeenCalled();
   });
 });

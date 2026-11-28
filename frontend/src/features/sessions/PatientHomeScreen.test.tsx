@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DemoProvider } from '../../app/DemoProvider';
 import type { DemoProtocol } from '../../types';
 import { PatientHomeScreen } from './PatientHomeScreen';
+import { SessionLinksContext, type SessionLinks } from './sessionLinks';
 
 vi.mock('../../lib/data', () => ({
   loadProtocols: vi.fn(),
@@ -53,5 +54,51 @@ describe('patient home clinical gate', () => {
     renderHome();
     expect(await screen.findByRole('link', { name: /review protocol/i })).toBeInTheDocument();
     expect(screen.getByText(/clinician-approved protocol present/i)).toBeInTheDocument();
+  });
+});
+
+describe('patient home result links', () => {
+  const LIVE_ID = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
+
+  function renderWithLinks(links: Omit<SessionLinks, 'refresh'>) {
+    render(
+      <MemoryRouter>
+        <DemoProvider>
+          <SessionLinksContext.Provider value={{ ...links, refresh: () => undefined }}>
+            <PatientHomeScreen />
+          </SessionLinksContext.Provider>
+        </DemoProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it("opens the signed-in patient's own latest result, never the fixture", async () => {
+    vi.mocked(loadProtocols).mockResolvedValue({ data: [protocol], source: 'live' });
+    renderWithLinks({ mode: 'live', role: 'patient', latestSessionId: LIVE_ID });
+    expect(
+      await screen.findByRole('link', { name: /review latest result \(no camera\)/i }),
+    ).toHaveAttribute('href', `/sessions/${LIVE_ID}/result`);
+    expect(screen.getByRole('link', { name: /^view latest result/i })).toHaveAttribute(
+      'href',
+      `/sessions/${LIVE_ID}/result`,
+    );
+    expect(document.querySelector('a[href*="session-demo-1"]')).toBeNull();
+  });
+
+  it('uses the resolving route when a signed-in patient has no completed session', async () => {
+    vi.mocked(loadProtocols).mockResolvedValue({ data: [protocol], source: 'live' });
+    renderWithLinks({ mode: 'live', role: 'patient' });
+    expect(
+      await screen.findByRole('link', { name: /review latest result \(no camera\)/i }),
+    ).toHaveAttribute('href', '/sessions/latest/result');
+    expect(document.querySelector('a[href*="session-demo-1"]')).toBeNull();
+  });
+
+  it('keeps the labelled fixture session in demo mode', async () => {
+    vi.mocked(loadProtocols).mockResolvedValue({ data: [protocol], source: 'simulated' });
+    renderWithLinks({ mode: 'demo' });
+    expect(
+      await screen.findByRole('link', { name: /review latest result \(no camera\)/i }),
+    ).toHaveAttribute('href', '/sessions/session-demo-1/result');
   });
 });

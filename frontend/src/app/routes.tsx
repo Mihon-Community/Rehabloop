@@ -40,6 +40,11 @@ const PatientHomeScreen = lazyNamed(
   () => import('../features/sessions/PatientHomeScreen'),
   'PatientHomeScreen',
 );
+const LatestSessionResult = lazyNamed(
+  () => import('../features/sessions/LatestSessionResult'),
+  'LatestSessionResult',
+);
+const PatientOnly = lazyNamed(() => import('../features/sessions/PatientOnly'), 'PatientOnly');
 const SessionResultScreen = lazyNamed(
   () => import('../features/sessions/SessionResultScreen'),
   'SessionResultScreen',
@@ -88,10 +93,17 @@ export function AppRoutes() {
 
         <Route element={<RequireSession />}>
           <Route element={<AppShell />}>
-            <Route path="/home" element={page(PatientHomeScreen)} />
-            <Route path="/protocols/:id" element={page(ProtocolDetailScreen)} />
-            <Route path="/setup" element={page(CameraSetupScreen)} />
+            {/* These screens call patient-only endpoints; a signed-in
+                clinician is pointed to the dashboard instead. */}
+            <Route element={page(PatientOnly)}>
+              <Route path="/home" element={page(PatientHomeScreen)} />
+              <Route path="/protocols/:id" element={page(ProtocolDetailScreen)} />
+              <Route path="/setup" element={page(CameraSetupScreen)} />
+            </Route>
             <Route path="/sessions/:id/live" element={page(LiveSessionScreen)} />
+            {/* Static segment, so it ranks above `:id` for links that cannot
+                know the latest session id (the command palette). */}
+            <Route path="/sessions/latest/result" element={page(LatestSessionResult)} />
             <Route path="/sessions/:id/result" element={page(SessionResultScreen)} />
             <Route path="/clinician" element={page(ClinicianDashboardScreen)} />
             <Route path="/follow-up" element={page(FollowUpScreen)} />

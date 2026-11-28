@@ -124,6 +124,17 @@ class SessionService:
             raise HTTPException(status_code=403, detail="Patient role required")
         return await self.repository.list_protocols(user.user_id)
 
+    async def patient_protocols(self, user: AuthUser, patient_id: str) -> list[dict[str, Any]]:
+        """Active protocols for one patient: the patient themself, or a clinician
+        with an active assignment. Anyone else gets 404, as for sessions."""
+        if user.role == "patient" and user.user_id == patient_id:
+            return await self.repository.list_protocols(patient_id)
+        if user.role == "clinician" and await self.repository.clinician_has_patient(
+            user.user_id, patient_id
+        ):
+            return await self.repository.list_protocols(patient_id)
+        raise HTTPException(status_code=404, detail="Patient not found")
+
     async def create_session(self, user: AuthUser, body: CreateSessionRequest) -> dict[str, Any]:
         protocol = await self.repository.get_protocol(str(body.protocol_id))
         if protocol is None or not protocol["active"]:
