@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CameraSetupScreen } from './CameraSetupScreen';
 import { DemoProvider } from '../../app/DemoProvider';
@@ -86,6 +86,8 @@ describe('CameraSetupScreen', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    // Unmount before restoring mocks, so no effect calls a reset loader.
+    cleanup();
     vi.restoreAllMocks();
   });
 

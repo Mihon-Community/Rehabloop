@@ -140,6 +140,8 @@ beforeEach(() => {
 afterEach(() => {
   // Unmount first, so no pending effect runs against restored mocks.
   cleanup();
+  // Unmount before restoring mocks, so no effect calls a reset loader.
+  cleanup();
   vi.restoreAllMocks();
   document.body.classList.remove('rl-printing-record');
 });

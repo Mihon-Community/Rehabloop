@@ -120,7 +120,7 @@ export function Sidebar({
             <p className="sidebar-group-label">{group.name}</p>
             <ul className="space-y-1">
               {group.items.map((item) => (
-                <li key={item.to}>
+                <li key={item.label}>
                   <SidebarLink
                     item={item}
                     collapsed={collapsed}

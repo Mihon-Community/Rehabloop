@@ -10,6 +10,7 @@ vi.mock('@/lib/data', async (importOriginal) => ({
   loadFollowUpOverview: vi.fn(),
   loadPatientProtocol: vi.fn(),
   loadProgress: vi.fn(),
+  loadSharedRecords: vi.fn(),
   saveProtocolVersion: vi.fn(),
 }));
 
@@ -18,6 +19,7 @@ import {
   loadFollowUpOverview,
   loadPatientProtocol,
   loadProgress,
+  loadSharedRecords,
   saveProtocolVersion,
 } from '@/lib/data';
 import { ClinicianDashboardScreen } from './ClinicianDashboardScreen';
@@ -159,6 +161,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   // Tests that build their own mocks still need the editor's protocol load to resolve.
   vi.mocked(loadPatientProtocol).mockResolvedValue({ data: null, source: 'simulated' });
+  vi.mocked(loadSharedRecords).mockResolvedValue({ data: [], source: 'live' });
 });
 
 describe('ClinicianDashboardScreen — assigned patients and follow-up', () => {

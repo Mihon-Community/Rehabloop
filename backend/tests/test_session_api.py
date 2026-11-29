@@ -1033,3 +1033,31 @@ def test_patient_protocols_are_readable_by_owner_and_assigned_clinician_only() -
         assert client.get(other, headers=CLINICIAN).status_code == 404
         assert client.get(other, headers=PATIENT).status_code == 404
         assert client.get(url).status_code == 401
+
+
+def test_supabase_repository_reuses_one_http_client_per_event_loop() -> None:
+    """Performance regression: every PostgREST call opened a new connection."""
+    settings = _settings(
+        app_env="staging",
+        auth_mode="supabase",
+        supabase_url="https://supabase.test",
+        supabase_service_role_key="unit-test-key",
+    )
+    repo = SupabaseRepository(
+        settings, transport=httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+    )
+
+    async def run() -> tuple[object, object]:
+        await repo.get_profile(DEV_PATIENT_ID)
+        first = repo._http
+        await repo.list_sessions(DEV_PATIENT_ID)
+        await repo.clinician_has_patient(DEV_CLINICIAN_ID, DEV_PATIENT_ID)
+        second = repo._http
+        await repo.aclose()
+        return first, second
+
+    first, second = asyncio.run(run())
+    assert first is not None and first is second
+    # A new event loop gets its own client instead of a closed one.
+    asyncio.run(repo.get_profile(DEV_PATIENT_ID))
+    assert repo._http is not first

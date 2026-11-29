@@ -49,14 +49,15 @@ afterEach(() => {
 });
 
 describe('RehabLoop public journey', () => {
-  it('opens on the public landing page with safety messaging', () => {
+  it('opens on the public landing page with safety messaging', async () => {
     render(
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <App />
       </MemoryRouter>,
     );
+    // Routes are lazy-loaded, so wait for the landing page to arrive.
     expect(
-      screen.getByRole('heading', { name: /see how a prescribed movement was performed/i }),
+      await screen.findByRole('heading', { name: /see how a prescribed movement was performed/i }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/prototype, not a medical device/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('navigation', { name: /public navigation/i })).toBeInTheDocument();
@@ -87,8 +88,12 @@ describe('session navigation', () => {
 
   it('keeps the fixture session for demo mode only', async () => {
     renderAt('/settings');
-    const link = await resultLink();
-    await vi.waitFor(() => expect(link).toHaveAttribute('href', '/sessions/session-demo-1/result'));
+    await resultLink();
+    await vi.waitFor(
+      async () =>
+        expect(await resultLink()).toHaveAttribute('href', '/sessions/session-demo-1/result'),
+      { timeout: 15000 },
+    );
     expect(screen.queryByRole('link', { name: 'Live session' })).not.toBeInTheDocument();
   });
 
@@ -99,8 +104,13 @@ describe('session navigation', () => {
     });
     vi.mocked(loadLatestCompletedSessionId).mockResolvedValue(LIVE_ID);
     renderAt('/settings');
-    const link = await resultLink();
-    await vi.waitFor(() => expect(link).toHaveAttribute('href', `/sessions/${LIVE_ID}/result`));
+    await resultLink();
+    await vi.waitFor(
+      async () => expect(await resultLink()).toHaveAttribute('href', `/sessions/${LIVE_ID}/result`),
+      {
+        timeout: 15000,
+      },
+    );
     expect(document.querySelector('a[href*="session-demo-1"]')).toBeNull();
   });
 

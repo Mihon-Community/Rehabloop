@@ -31,6 +31,7 @@ import {
 import '@/styles/twin.css';
 import { Alert, AlertDescription, AlertTitle, Badge, Button } from '@/components/base';
 
+const EMPTY_TRACE: AngleSample[] = [];
 const TwinAvatar = lazy(() => import('./TwinAvatar'));
 
 /**
@@ -105,7 +106,9 @@ export function RecoveryTwinScreen() {
   const timelineId = `twin-timeline-${rawId}`;
   const timelineNoteId = `twin-timeline-note-${rawId}`;
 
-  const trace: AngleSample[] = data?.angle_trace ?? [];
+  // A shared empty array, not a fresh `[]`, so memos and the replay loop's
+  // effect are not rebuilt on every render while there is no trace.
+  const trace: AngleSample[] = data?.angle_trace ?? EMPTY_TRACE;
   const lastFrame = Math.max(trace.length - 1, 0);
   const sample = trace[index];
   const angle = sample?.angle_deg ?? null;
@@ -481,7 +484,9 @@ export function RecoveryTwinScreen() {
                 className="min-h-11 twin-compare-toggle"
                 onClick={() => setCompare((v) => !v)}
                 disabled={!canCompare}
-                title={canCompare ? undefined : 'No earlier session trace is available from the API.'}
+                title={
+                  canCompare ? undefined : 'No earlier session trace is available from the API.'
+                }
                 aria-pressed={compare}
               >
                 <GitCompareArrows aria-hidden="true" />
@@ -491,7 +496,11 @@ export function RecoveryTwinScreen() {
 
             {/* Speed and smoothing change only how fast and how fluidly the
                 recorded frames are played; they add no data. */}
-            <div className="twin-transport flex flex-wrap items-center gap-3" role="group" aria-label="Replay speed and smoothing">
+            <div
+              className="twin-transport flex flex-wrap items-center gap-3"
+              role="group"
+              aria-label="Replay speed and smoothing"
+            >
               <div className="chart-range" role="group" aria-label="Replay speed">
                 {SPEEDS.map((value) => (
                   <button

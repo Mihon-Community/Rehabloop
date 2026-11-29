@@ -36,9 +36,45 @@ function notifySessionRejected(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_REJECTED_EVENT));
 }
 
+/**
+ * Several screens and the navigation load the same data on one page view, so
+ * identical GETs made close together share one request and its result for a
+ * few seconds. The key includes the caller's token, so accounts never share
+ * responses; any write clears the cache so nothing stale is shown after it.
+ */
+const GET_REUSE_MS = 3000;
+const recentGets = new Map<string, { at: number; value: Promise<unknown> }>();
+
+export function clearRequestCache(): void {
+  recentGets.clear();
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await send(path, init);
-  return (await response.json()) as T;
+  const method = (init?.method ?? 'GET').toUpperCase();
+  if (method !== 'GET') {
+    recentGets.clear();
+    try {
+      const response = await send(path, init);
+      return (await response.json()) as T;
+    } finally {
+      recentGets.clear();
+    }
+  }
+  const token = await currentToken();
+  const key = `${token ?? 'anonymous'} ${path}`;
+  const now = Date.now();
+  let entry = recentGets.get(key);
+  if (!entry || now - entry.at > GET_REUSE_MS) {
+    const value = send(path, init, token).then((response) => response.json() as Promise<unknown>);
+    entry = { at: now, value };
+    recentGets.set(key, entry);
+    // Failures are never reused: the next caller retries.
+    value.catch(() => {
+      if (recentGets.get(key)?.value === value) recentGets.delete(key);
+    });
+  }
+  // Each caller gets its own copy, so one screen cannot mutate another's data.
+  return structuredClone(await entry.value) as T;
 }
 
 /** Same auth and error handling as `request`, for non-JSON bodies (markdown). */
@@ -47,10 +83,14 @@ async function requestText(path: string, init?: RequestInit): Promise<string> {
   return response.text();
 }
 
-async function send(path: string, init?: RequestInit): Promise<Response> {
+async function currentToken(): Promise<string | null> {
   const supabase = await getSupabase();
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
-  const accessToken = data.session?.access_token ?? getLocalDemoToken();
+  return data.session?.access_token ?? getLocalDemoToken() ?? null;
+}
+
+async function send(path: string, init?: RequestInit, token?: string | null): Promise<Response> {
+  const accessToken = token === undefined ? await currentToken() : token;
   const headers = new Headers(init?.headers);
   headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);

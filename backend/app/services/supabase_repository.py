@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -34,6 +35,10 @@ class SupabaseRepository:
         self._configured = bool(
             settings.supabase_url and settings.supabase_service_role_key.get_secret_value()
         )
+        # Reused across requests so each Supabase call skips the TCP/TLS
+        # handshake (a new client per call cost a full handshake every time).
+        self._http: httpx.AsyncClient | None = None
+        self._http_loop: asyncio.AbstractEventLoop | None = None
 
     @property
     def configured(self) -> bool:
@@ -65,19 +70,34 @@ class SupabaseRepository:
         headers = self._headers()
         if prefer:
             headers["Prefer"] = prefer
-        timeout = httpx.Timeout(connect=5, read=10, write=10, pool=5)
-        async with httpx.AsyncClient(timeout=timeout, transport=self._transport) as client:
-            response = await client.request(
-                method,
-                f"{self.settings.supabase_url.rstrip('/')}/rest/v1/{table}",
-                params=params,
-                json=body,
-                headers=headers,
-            )
+        response = await self._client().request(
+            method,
+            f"{self.settings.supabase_url.rstrip('/')}/rest/v1/{table}",
+            params=params,
+            json=body,
+            headers=headers,
+        )
         response.raise_for_status()
         if not response.content:
             return None
         return response.json()
+
+    def _client(self) -> httpx.AsyncClient:
+        # A pooled client is bound to the event loop it first ran on; tests
+        # (and any caller using asyncio.run repeatedly) get a fresh one.
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._http.is_closed or self._http_loop is not loop:
+            self._http = httpx.AsyncClient(
+                timeout=httpx.Timeout(connect=5, read=10, write=10, pool=5),
+                transport=self._transport,
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            )
+            self._http_loop = loop
+        return self._http
+
+    async def aclose(self) -> None:
+        if self._http is not None and not self._http.is_closed:
+            await self._http.aclose()
 
     async def clinician_has_patient(self, clinician_id: str, patient_id: str) -> bool:
         rows = await self._request(
@@ -325,23 +345,25 @@ class SupabaseRepository:
             return []
         session_ids = ",".join(str(row["id"]) for row in rows)
         protocol_ids = ",".join(sorted({str(row["protocol_id"]) for row in rows}))
-        protocol_rows = await self._request(
-            "GET",
-            "exercise_protocols",
-            params={"select": "id,version,clinician_id", "id": f"in.({protocol_ids})"},
-        )
-        metric_rows = await self._request(
-            "GET",
-            "session_metrics",
-            params={
-                "select": "session_id,metric_key,numeric_value,text_value",
-                "session_id": f"in.({session_ids})",
-            },
-        )
-        flag_rows = await self._request(
-            "GET",
-            "session_flags",
-            params={"select": "session_id,flag_code", "session_id": f"in.({session_ids})"},
+        protocol_rows, metric_rows, flag_rows = await asyncio.gather(
+            self._request(
+                "GET",
+                "exercise_protocols",
+                params={"select": "id,version,clinician_id", "id": f"in.({protocol_ids})"},
+            ),
+            self._request(
+                "GET",
+                "session_metrics",
+                params={
+                    "select": "session_id,metric_key,numeric_value,text_value",
+                    "session_id": f"in.({session_ids})",
+                },
+            ),
+            self._request(
+                "GET",
+                "session_flags",
+                params={"select": "session_id,flag_code", "session_id": f"in.({session_ids})"},
+            ),
         )
         protocols = {str(protocol["id"]): protocol for protocol in protocol_rows or []}
         metrics: dict[str, dict[str, Any]] = {}

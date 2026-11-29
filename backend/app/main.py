@@ -115,7 +115,7 @@ def create_app(
         finally:
             if sweeper is not None:
                 sweeper.cancel()
-            for resource in (auth_verifier, vision):
+            for resource in (auth_verifier, vision, storage):
                 close = getattr(resource, "aclose", None)
                 if close is not None:
                     await close()

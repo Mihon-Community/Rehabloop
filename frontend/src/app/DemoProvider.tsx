@@ -53,9 +53,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => {
     const request = ++latestRequest.current;
     setLinks({ mode: 'checking' });
-    void resolveSessionLinks().then((next) => {
-      if (request === latestRequest.current) setLinks(next);
-    });
+    resolveSessionLinks()
+      // Never leave navigation stuck on "checking": an unexpected failure is
+      // treated like a signed-in account with no known session (no fixture).
+      .catch((): ResolvedLinks => ({ mode: 'live' }))
+      .then((next) => {
+        if (request === latestRequest.current) setLinks(next);
+      });
   }, []);
   const sessionLinks = useMemo<SessionLinks>(() => ({ ...links, refresh }), [links, refresh]);
 

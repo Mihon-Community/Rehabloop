@@ -56,6 +56,9 @@ class SupabaseJWTAuthVerifier:
 
     _ASYMMETRIC_ALGORITHMS = {"ES256", "RS256"}
     _JWKS_TTL_SECONDS = 600
+    # The token is still verified on every request; only the role/profile row
+    # is reused briefly, so a role change takes effect within this window.
+    _PROFILE_TTL_SECONDS = 30.0
 
     def __init__(
         self,
@@ -78,6 +81,19 @@ class SupabaseJWTAuthVerifier:
         self._jwks: dict[str, object] | None = None
         self._jwks_loaded_at = 0.0
         self._jwks_lock = asyncio.Lock()
+        self._profiles: dict[str, tuple[float, dict[str, object]]] = {}
+
+    async def _cached_profile(self, user_id: str) -> dict[str, object] | None:
+        now = time.monotonic()
+        cached = self._profiles.get(user_id)
+        if cached is not None and now - cached[0] < self._PROFILE_TTL_SECONDS:
+            return cached[1]
+        profile = await self._profile_lookup(user_id)
+        if profile is None:
+            self._profiles.pop(user_id, None)
+        else:
+            self._profiles[user_id] = (now, profile)
+        return profile
 
     async def verify(self, authorization: str | None) -> AuthUser:
         token = _bearer_token(authorization)
@@ -101,7 +117,7 @@ class SupabaseJWTAuthVerifier:
             raise HTTPException(status_code=401, detail="Invalid access token")
 
         try:
-            profile = await self._profile_lookup(user_id)
+            profile = await self._cached_profile(user_id)
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             # ValueError covers json.JSONDecodeError: a 2xx upstream response
             # with a body that isn't valid JSON (SupabaseRepository._request

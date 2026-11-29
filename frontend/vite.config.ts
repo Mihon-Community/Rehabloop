@@ -116,5 +116,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Screens are lazy-loaded, so a test that mounts the app shell first waits
+    // for those modules to transform; 5 s was too tight under a full parallel run.
+    testTimeout: 20000,
   },
 });

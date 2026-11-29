@@ -109,7 +109,10 @@ export function ClinicianDashboardScreen() {
     patientList[0]?.patient_id;
   const progress = useAsync<SessionRecord[]>(
     (): Promise<DataResult<SessionRecord[]>> =>
-      patientId ? loadProgress(patientId) : Promise.resolve({ data: [], source: 'simulated' }),
+      // No patient selected yet means nothing was requested: the placeholder
+      // must not mark the page simulated (the patient list decides that), or a
+      // live dashboard briefly shows a SIMULATED badge while it loads.
+      patientId ? loadProgress(patientId) : Promise.resolve({ data: [], source: 'live' }),
     [patientId],
   );
   // The editor versions the selected patient's real protocol; it never saves

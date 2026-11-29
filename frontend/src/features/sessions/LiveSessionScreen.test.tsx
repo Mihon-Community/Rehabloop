@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LiveSessionScreen } from './LiveSessionScreen';
 import { api, sessionStreamUrl } from '../../lib/api';
@@ -113,6 +113,8 @@ describe('LiveSessionScreen', () => {
   });
 
   afterEach(() => {
+    // Unmount before restoring mocks, so no effect calls a reset loader.
+    cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../app/ThemeProvider';
@@ -251,6 +251,8 @@ describe('session result review record actions', () => {
   });
 
   afterEach(() => {
+    // Unmount before restoring mocks, so no effect calls a reset loader.
+    cleanup();
     vi.restoreAllMocks();
     document.body.classList.remove('rl-printing-session-record');
   });

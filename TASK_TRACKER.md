@@ -603,6 +603,32 @@ Supabase, synthetic accounts).
 - Checks: backend 133 passed / 1 skipped; frontend 151/151 tests passing,
   typecheck, lint (0 errors) and formatting clean.
 
+## Fixed 2026-11-29 — UI slowness after the develop merge
+
+Measured in the browser on the live stack (synthetic accounts) before and after.
+
+- Patient home made 17 API calls per load (`/me` x7, protocols x4, progress
+  x4), and each call was slow. Now 3 calls; warm content-ready in about 1.4 s.
+- Backend: the Supabase repository opened a new HTTPS connection for every
+  PostgREST call. It now uses one pooled client (closed on shutdown, recreated
+  per event loop). The JWT verifier fetched the profile row on every request;
+  it is now reused for 30 s, while the token is still verified on every
+  request. Session-list child reads now run in parallel. Single calls: `/me`
+  0.37 s -> 0.008 s warm, protocols 0.62 -> 0.30 s, progress 1.59 -> 0.47 s.
+- Frontend: identical GETs within 3 s share one request (keyed by token;
+  any write clears the cache; each caller gets its own copy). Sidebar items
+  are keyed by label, so resolving a link no longer remounts them. Session
+  link resolution can no longer get stuck on "checking" if it throws. The
+  dashboard no longer flashes SIMULATED while loading. Recovery Twin no longer
+  rebuilds its replay memos and effect on every render (stable empty trace).
+- Tests: the merge's lazy-loaded routes made several tests timing-sensitive,
+  and four test files restored mocks before unmounting. Both are fixed; the
+  full suite passed 200/200 three runs in a row. Backend 135 passed / 1 live
+  skipped.
+- Remaining cost: each clinician-dashboard call is still 1-2 s, from chained
+  Supabase round trips (about 0.12-0.25 s each). Seven merged frontend files
+  have Prettier-only differences.
+
 ## Explicitly not planned
 
 - Still no model that infers injury, danger, clinical status, recovery,
