@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { pageTitle } from '@/app/themes';
 import { screenTitle } from './navItems';
 import { PageTransition } from '@/components/PageTransition';
 import { AnimatePresence, motion } from 'motion/react';
 import { SafetyBanner } from '@/components/SafetyBanner';
-import { CommandPalette } from '@/components/CommandPalette';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -13,6 +12,11 @@ import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import '@/styles/nav.css';
+
+/* cmdk + the dialog only download the first time the palette is opened. */
+const CommandPalette = lazy(() =>
+  import('@/components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
 
 const COLLAPSE_KEY = 'rehabloop-sidebar-collapsed';
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -30,6 +34,8 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  /* Sticky: once opened, the palette stays mounted and owns its own shortcut. */
+  const [paletteMounted, setPaletteMounted] = useState(false);
   const { pathname } = useLocation();
   const drawerRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -51,6 +57,27 @@ export function AppShell() {
     }
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
+
+  const openPalette = useCallback(() => {
+    setPaletteMounted(true);
+    setPaletteOpen(true);
+  }, []);
+
+  /* Until the lazy palette is mounted, the shell handles the first Cmd/Ctrl+K
+     itself (same rules as CommandPalette); afterwards the palette's listener
+     takes over, so the shortcut is never handled twice. */
+  useEffect(() => {
+    if (paletteMounted) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (document.querySelector('[aria-modal="true"]')) return;
+        openPalette();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [paletteMounted, openPalette]);
 
   useFocusTrap(drawerOpen, drawerRef, () => setDrawerOpen(false));
 
@@ -119,7 +146,7 @@ export function AppShell() {
           <Topbar
             onMenuClick={() => setDrawerOpen(true)}
             menuOpen={drawerOpen}
-            onSearchClick={() => setPaletteOpen(true)}
+            onSearchClick={openPalette}
           />
 
           {/* The reading column grows in steps so large displays get wider
@@ -138,7 +165,11 @@ export function AppShell() {
         </div>
 
         <MobileNav onMoreClick={() => setDrawerOpen(true)} menuOpen={drawerOpen} />
-        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        {paletteMounted ? (
+          <Suspense fallback={null}>
+            <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+          </Suspense>
+        ) : null}
       </div>
     </TooltipProvider>
   );

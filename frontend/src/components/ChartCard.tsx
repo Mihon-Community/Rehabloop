@@ -13,57 +13,42 @@ const RANGES: Array<{ id: ChartRange; label: string }> = [
   { id: 'all', label: 'All' },
 ];
 
-/** Branded glass tooltip shared by every chart. */
-export function ChartTooltip({
-  active,
-  payload,
-  label,
-  formatValue,
+/**
+ * Range chips that filter already-loaded sessions. Rendered once above a group
+ * of chart cards so one choice drives every chart.
+ */
+export function ChartRangeControl({
+  range,
+  onRangeChange,
+  ranges = RANGES.map((r) => r.id),
+  label = 'Date range (filters loaded sessions only)',
 }: {
-  active?: boolean;
-  payload?: ReadonlyArray<{
-    value?: number | string | null;
-    color?: string;
-    name?: number | string;
-  }>;
-  label?: number | string;
-  formatValue: (value: number | string, name?: string) => string;
+  range: ChartRange;
+  onRangeChange: (range: ChartRange) => void;
+  /** Which chips to offer; defaults to all three. */
+  ranges?: ChartRange[];
+  label?: string;
 }) {
-  if (!active || !payload?.length) return null;
+  const offered = RANGES.filter((r) => ranges.includes(r.id));
   return (
-    <div className="chart-tooltip">
-      <p className="chart-tooltip-label">Session on {label}</p>
-      {payload.map((entry, index) =>
-        entry.value == null ? null : (
-          <p className="chart-tooltip-row" key={index}>
-            <span
-              className="chart-tooltip-dot"
-              style={{ background: entry.color }}
-              aria-hidden="true"
-            />
-            {formatValue(entry.value, entry.name === undefined ? undefined : String(entry.name))}
-          </p>
-        ),
-      )}
-    </div>
-  );
-}
-
-/** Optional legend; single-series charts should omit it. */
-export function ChartLegend({ items }: { items: Array<{ label: string; color: string }> }) {
-  return (
-    <ul className="chart-legend" aria-label="Legend">
-      {items.map((item) => (
-        <li className="chart-legend-item" key={item.label}>
-          <span
-            className="chart-legend-swatch"
-            style={{ background: item.color }}
-            aria-hidden="true"
-          />
-          {item.label}
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="chart-range" role="group" aria-label={label}>
+        {offered.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className="chart-range-chip"
+            aria-pressed={range === r.id}
+            onClick={() => onRangeChange(r.id)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        Range: {RANGES.find((r) => r.id === range)?.label}
+      </p>
+    </>
   );
 }
 
@@ -72,10 +57,8 @@ interface ChartCardProps {
   title: string;
   icon: ReactNode;
   caption: string;
-  ariaLabel: string;
   source: DataSource;
-  range: ChartRange;
-  onRangeChange: (range: ChartRange) => void;
+  /** The plot; it sets its own height and carries its own role="img" label. */
   children: ReactNode;
   table: ReactNode;
 }
@@ -85,10 +68,7 @@ export function ChartCard({
   title,
   icon,
   caption,
-  ariaLabel,
   source,
-  range,
-  onRangeChange,
   children,
   table,
 }: ChartCardProps) {
@@ -116,42 +96,19 @@ export function ChartCard({
             </TabsTrigger>
           </TabsList>
         </div>
-        <div
-          className="chart-range"
-          role="group"
-          aria-label="Date range (filters loaded sessions only)"
-        >
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="chart-range-chip"
-              aria-pressed={range === r.id}
-              onClick={() => onRangeChange(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-        <p className="sr-only" role="status" aria-live="polite">
-          Range: {RANGES.find((r) => r.id === range)?.label}
-        </p>
-        <TabsContent value="chart">
+        {/* forceMount keeps the plot mounted while the table tab is open, so a
+            range change made meanwhile still animates instead of redrawing. */}
+        <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden">
           <figure>
-            <figcaption className="meta mb-3">{caption}</figcaption>
-            <div
-              className="chart-well h-60 w-full"
-              role="group"
-              aria-label={`${ariaLabel}. Use the Data table tab for exact values.`}
-            >
-              {children}
-            </div>
+            <figcaption className="meta mb-3">
+              {caption} Use the Data table tab for exact values.
+            </figcaption>
+            <div className="chart-well w-full">{children}</div>
           </figure>
         </TabsContent>
         {/* The table cannot usefully squeeze below about 30rem, so it scrolls
           sideways within the card rather than widening the page. */}
         <TabsContent value="table" className="overflow-x-auto">
-          <p className="meta mb-3">{caption}</p>
           {table}
         </TabsContent>
       </section>

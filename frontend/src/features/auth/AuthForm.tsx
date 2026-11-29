@@ -6,9 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { motion } from 'motion/react';
 import '@/styles/auth.css';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
@@ -88,7 +86,6 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [succeeded, setSucceeded] = useState(false);
   const [shakeCount, setShakeCount] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
-  const reduced = useReducedMotion();
   // Without a Supabase project the honest state on first paint is "warning",
   // not "idle": the notice is part of the page, not a reaction to a submit.
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'warning' | 'info'>(
@@ -218,11 +215,6 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const passwordType = showPassword ? 'text' : 'password';
   const iconClass =
     'pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]';
-  const enter = (delay = 0) => ({
-    initial: reduced ? (false as const) : { opacity: 0, y: 16 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const, delay },
-  });
 
   return (
     <div className="auth-page">
@@ -289,7 +281,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           </header>
 
           <main className="mx-auto w-full max-w-[34rem] flex-1 space-y-5 px-4 pb-10 pt-4 sm:px-6">
-            <motion.section aria-labelledby="auth-title" className="auth-card" {...enter()}>
+            <section aria-labelledby="auth-title" className="auth-card auth-enter">
               <div className="flex items-center gap-3">
                 <span className="icon-chip icon-chip-lg" aria-hidden="true">
                   {isSignUp ? <Users className="size-5" /> : <LockKeyhole className="size-5" />}
@@ -324,7 +316,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   </Alert>
                 ) : null}
 
-                <motion.div {...enter(0.12)}>
+                <div className="auth-enter" style={{ animationDelay: '120ms' }}>
                   <Label htmlFor="email" className="mb-1.5 block">
                     Email address
                   </Label>
@@ -348,9 +340,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   {fieldError.email ? (
                     <FieldError id="email-error">{fieldError.email}</FieldError>
                   ) : null}
-                </motion.div>
+                </div>
 
-                <motion.div {...enter(0.18)}>
+                <div className="auth-enter" style={{ animationDelay: '180ms' }}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
                     <Label htmlFor="password">Password</Label>
                     {isSignUp ? null : (
@@ -414,10 +406,10 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                     At least 8 characters.
                   </p>
                   {isSignUp ? <PasswordStrength password={password} id="password-strength" /> : null}
-                </motion.div>
+                </div>
 
                 {isSignUp ? (
-                  <motion.div {...enter(0.24)}>
+                  <div className="auth-enter" style={{ animationDelay: '240ms' }}>
                     <Label htmlFor="confirm-password" className="mb-1.5 block">
                       Confirm password
                     </Label>
@@ -440,10 +432,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                     {fieldError.confirm ? (
                       <FieldError id="confirm-error">{fieldError.confirm}</FieldError>
                     ) : null}
-                  </motion.div>
+                  </div>
                 ) : null}
 
-                <motion.div className="space-y-2 pt-1" {...enter(isSignUp ? 0.3 : 0.24)}>
+                <div
+                  className="auth-enter space-y-2 pt-1"
+                  style={{ animationDelay: isSignUp ? '300ms' : '240ms' }}
+                >
                   <Button
                     type="submit"
                     size="lg"
@@ -475,7 +470,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                         : 'Signing in… contacting the authentication service.'
                       : ''}
                   </p>
-                </motion.div>
+                </div>
               </form>
 
               <div className="mt-5 border-t border-[var(--glass-border)] pt-4 text-sm">
@@ -500,12 +495,11 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   <Link to="/">Back to home</Link>
                 </p>
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section
+            <section
               aria-labelledby="demo-access-heading"
-              className="auth-card"
-              {...enter(0.08)}
+              className="auth-card auth-enter auth-enter-delay"
             >
               <div className="card-chart-head flex-wrap">
                 <span className="icon-chip icon-chip-lg" aria-hidden="true">
@@ -579,7 +573,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 <SimulatedBadge source="simulated" /> Example metrics shown in demo mode are
                 labelled simulated and are never presented as real inference.
               </p>
-            </motion.section>
+            </section>
 
             <Alert variant="info" icon={<ShieldCheck className="size-5" />}>
               <AlertTitle>Prototype, not a medical device</AlertTitle>

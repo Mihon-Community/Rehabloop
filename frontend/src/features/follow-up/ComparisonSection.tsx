@@ -115,7 +115,7 @@ export function ComparisonSection({
 
       {view?.kind === 'ready' ? (
         <>
-          <div className="table-wrap">
+          <div className="overflow-x-auto">
             <table className="data-table">
               <caption>
                 Recorded values from the current video and the previous video on this protocol.

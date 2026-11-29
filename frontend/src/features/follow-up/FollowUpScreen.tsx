@@ -208,7 +208,7 @@ export function FollowUpScreen() {
               </p>
             </div>
           </div>
-          <div className="table-wrap">
+          <div className="overflow-x-auto">
             <table className="data-table">
               <caption>
                 Recorded sessions. Repetitions are counts; usable frames is the percentage of

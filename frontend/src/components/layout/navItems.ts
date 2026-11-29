@@ -57,8 +57,6 @@ export const navGroups: { name: string; items: NavItem[] }[] = [
   },
 ];
 
-export const navItems: NavItem[] = navGroups.flatMap((group) => group.items);
-
 /** pageTitle() has no entry for /settings, so resolve it here. */
 export function screenTitle(pathname: string, fallback: string): string {
   return pathname === '/settings' ? 'Settings' : fallback;

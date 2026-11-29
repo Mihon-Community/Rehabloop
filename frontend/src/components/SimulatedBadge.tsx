@@ -1,4 +1,4 @@
-import { SIMULATED_LABEL } from '@/lib/mocks/fixtures';
+import { SIMULATED_LABEL } from '@/lib/labels';
 import type { DataSource } from '@/types';
 import { Badge } from '@/components/base';
 

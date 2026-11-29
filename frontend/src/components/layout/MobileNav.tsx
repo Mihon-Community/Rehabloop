@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { prefetchRoute } from '@/app/routes';
 import { cn } from '@/lib/utils';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Activity, Box, Home, type IconComponent, Menu, Video } from '@/components/icon';
@@ -41,7 +42,15 @@ export function MobileNav({
       className="mobile-nav fixed inset-x-0 bottom-0 z-30 flex items-stretch lg:hidden"
     >
       {tabs.map(({ to, label, icon: Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className="mobile-nav-link">
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className="mobile-nav-link"
+          onMouseEnter={() => prefetchRoute(to)}
+          onFocus={() => prefetchRoute(to)}
+          onTouchStart={() => prefetchRoute(to)}
+        >
           {({ isActive }) => (
             <>
               {isActive ? (

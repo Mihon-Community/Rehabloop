@@ -13,7 +13,7 @@ import type {
  * are NOT clinical thresholds, real inference or patient data. Every screen
  * rendering them must show the SIMULATED badge from `SIMULATED_LABEL`.
  */
-export const SIMULATED_LABEL = 'SIMULATED — synthetic demo data, not real inference';
+export { SIMULATED_LABEL } from '@/lib/labels';
 
 export const demoProtocols: DemoProtocol[] = [
   {
@@ -57,8 +57,11 @@ export const demoSessions: SessionRecord[] = [
     started_at: '2026-11-24T09:15:00Z',
     status: 'completed',
     completed_reps: 6,
+    target_reps: 8,
     usable_frame_pct: 89.5,
     projected_range_deg: 47.2,
+    projected_knee_angle_min_deg: 71.2,
+    projected_knee_angle_max_deg: 118.4,
     quality_flags: ['CAMERA_SIDE_VIEW_ASSUMED'],
   },
   {
@@ -68,8 +71,11 @@ export const demoSessions: SessionRecord[] = [
     started_at: '2026-11-20T09:12:00Z',
     status: 'completed',
     completed_reps: 8,
+    target_reps: 8,
     usable_frame_pct: 94.1,
     projected_range_deg: 44.6,
+    projected_knee_angle_min_deg: 72.0,
+    projected_knee_angle_max_deg: 116.6,
     quality_flags: [],
   },
   {
@@ -79,8 +85,11 @@ export const demoSessions: SessionRecord[] = [
     started_at: '2026-11-16T09:10:00Z',
     status: 'review_required',
     completed_reps: 4,
+    target_reps: 8,
     usable_frame_pct: 61.3,
     projected_range_deg: 38.9,
+    projected_knee_angle_min_deg: 74.1,
+    projected_knee_angle_max_deg: 113.0,
     quality_flags: ['ANKLE_LANDMARK_LOW_CONFIDENCE'],
   },
 ];

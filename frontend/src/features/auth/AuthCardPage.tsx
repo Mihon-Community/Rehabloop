@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import '@/styles/auth.css';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ThemePicker } from '@/components/layout/ThemePicker';
 import { HeartPulse } from '@/components/icon';
 import { Button } from '@/components/base';
@@ -22,7 +20,6 @@ export function AuthCardPage({
   title: string;
   children: ReactNode;
 }) {
-  const reduced = useReducedMotion();
   return (
     <div className="auth-page">
       <header className="flex h-16 w-full items-center gap-2 px-4 sm:px-8">
@@ -40,13 +37,7 @@ export function AuthCardPage({
         </div>
       </header>
       <main className="mx-auto w-full max-w-[30rem] px-4 pb-10 pt-6 sm:px-6 sm:pt-12">
-        <motion.section
-          aria-labelledby={titleId}
-          className="auth-card"
-          initial={reduced ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <section aria-labelledby={titleId} className="auth-card auth-enter">
           <div className="flex items-center gap-3">
             <span className="icon-chip icon-chip-lg" aria-hidden="true">
               {icon}
@@ -62,7 +53,7 @@ export function AuthCardPage({
             </div>
           </div>
           {children}
-        </motion.section>
+        </section>
       </main>
     </div>
   );

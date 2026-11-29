@@ -21,8 +21,6 @@
    --sidebar, --sidebar-foreground, --sidebar-accent, --sidebar-border,
    --sidebar-primary                    floating sidebar palette
    --camera-surface / -point / -text    camera preview palette
-   Legacy aliases: --ink --muted --line --surface --accent-soft --good(-soft)
-   --warn(-soft) --bad(-soft) --chart-line
    Tailwind colour utilities: bg-background bg-card bg-primary bg-muted
    bg-accent text-muted-foreground border-border ring-ring text-chart-1 ...
 
@@ -63,9 +61,9 @@
 
    COMPONENT CLASSES (restyled, names unchanged)
    card card-interactive chart-card metric-card icon-chip vitals-strip
-   patient-banner twin-canvas twin-viewer* app-sidebar-link sidebar-shell
-   mobile-nav mobile-nav-link status-* button-row notice error-message
-   simulated-label form-stack .glass (utility surface) .glass-strong
+   patient-banner twin-canvas twin-viewer* sidebar-shell mobile-nav
+   mobile-nav-link button-row notice error-message simulated-label form-stack
+   .glass (utility surface)
    .font-display (utility)
    ============================================================================ */
 
@@ -178,19 +176,6 @@
     color-mix(in oklab, var(--primary) 60%, var(--chart-2))
   );
 
-  /* Legacy aliases used by existing components. */
-  --ink: var(--foreground);
-  --muted: var(--muted-foreground);
-  --line: var(--border);
-  --surface: var(--card);
-  --accent-soft: var(--accent);
-  --good: var(--success);
-  --good-soft: var(--success-soft);
-  --warn: var(--warning);
-  --warn-soft: var(--warning-soft);
-  --bad: var(--danger);
-  --bad-soft: var(--danger-soft);
-  --chart-line: var(--chart-1);
   --depth-edge: var(--border);
   --depth-highlight: var(--glass-highlight);
 }
@@ -522,15 +507,6 @@ body::before {
     inset 0 1px 0 var(--glass-highlight),
     var(--shadow-soft);
 }
-.glass-strong {
-  background: var(--glass-strong);
-  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(150%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(150%);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-lifted);
-}
 
 /* App topbar: floating frosted strip, a soft hairline instead of a hard rule. */
 .app-topbar {
@@ -745,9 +721,6 @@ body::before {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
-.card-accent-left {
-  border-left: 4px solid var(--primary);
-}
 /* minmax(0, 1fr): an auto track takes the min-content of its widest child. */
 .screen-stack {
   display: grid;
@@ -850,79 +823,12 @@ button.primary:focus-visible,
     0 10px 22px -8px color-mix(in srgb, var(--primary) 60%, transparent),
     var(--glow-ring);
 }
-
-/* Clinical action buttons: each keeps its own text label; colour is never the
-   only signal. */
-button.clinical-confirm,
-.button-link.clinical-confirm {
-  background: var(--success-soft);
-  border-color: color-mix(in srgb, var(--success) 40%, transparent);
-  color: var(--success);
-}
-button.clinical-confirm:hover:not(:disabled),
-.button-link.clinical-confirm:hover {
-  background: color-mix(in srgb, var(--success-soft) 80%, var(--success));
-  border-color: var(--success);
-  color: var(--success);
-}
-button.clinical-stop,
-.button-link.clinical-stop {
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-  color: var(--danger);
-}
-button.clinical-stop:hover:not(:disabled),
-.button-link.clinical-stop:hover {
-  background: color-mix(in srgb, var(--danger-soft) 80%, var(--danger));
-  border-color: var(--danger);
-  color: var(--danger);
-}
-button.clinical-critical,
-.button-link.clinical-critical {
-  background: var(--destructive);
-  border-color: transparent;
-  color: var(--destructive-foreground);
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--destructive) 55%, transparent);
-}
-button.clinical-critical:hover:not(:disabled),
-.button-link.clinical-critical:hover {
-  background: color-mix(in srgb, var(--destructive) 88%, black);
-  border-color: transparent;
-  color: var(--destructive-foreground);
-}
 .button-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   align-items: center;
   margin: 1rem 0;
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border-radius: var(--radius-pill);
-  padding: 0.25rem 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-right: 0.3rem;
-}
-.status-good {
-  background: var(--success-soft);
-  color: var(--success);
-}
-.status-warn {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-.status-bad {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-.status-neutral {
-  background: var(--muted-bg);
-  color: var(--secondary-foreground);
 }
 
 .state-message {
@@ -1097,22 +1003,6 @@ button.clinical-critical:hover:not(:disabled),
   margin-left: 0.2rem;
   color: var(--muted-foreground);
 }
-.metric-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-.metric-trend-up {
-  color: var(--success);
-}
-.metric-trend-down {
-  color: var(--danger);
-}
-.metric-trend-flat {
-  color: var(--muted-foreground);
-}
 
 /* Soft tinted icon slot shared by metric cards, chart headers and step cards. */
 .icon-chip {
@@ -1262,21 +1152,14 @@ input[type='range'] {
   font-size: 11px;
 }
 
-.live-grid,
 .twin-grid {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
   gap: 1.5rem;
 }
 /* The WebGL canvas carries a fixed pixel width between resize observations. */
-.live-grid > *,
 .twin-grid > * {
   min-width: 0;
-}
-.live-metrics {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
 }
 .warning-list {
   background: var(--warning-soft);
@@ -1291,74 +1174,88 @@ input[type='range'] {
   text-align: center;
   color: var(--muted-foreground);
 }
-/* Data tables: a rounded, scrollable frame with a banded header, quiet zebra
-   rows and tabular numerals. The frame is `.table-wrap`; a bare table still
-   works without it. */
-.table-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-  margin: 0.9rem 0;
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-}
-.table-wrap .data-table {
-  margin: 0;
-  min-width: 34rem;
-}
+/* Data tables: the plain record view behind every chart and list. Framed like
+   a printed record, with a quiet header band, room in each cell and faint
+   striping so a row can be followed across without a ruler. Callers wrap a
+   table in an overflow-x-auto box, so wide tables scroll inside their card on a
+   phone instead of widening the page. Colour never carries meaning here: status
+   stays in the pills and text the cells already contain. */
 .data-table {
   width: 100%;
+  margin: 0.9rem 0;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.86rem;
-  margin: 0.9rem 0;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card);
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
-.data-table th,
-.data-table td {
+.data-table caption {
+  caption-side: top;
+  padding: 0 0.15rem 0.6rem;
   text-align: left;
-  vertical-align: top;
-  padding: 0.7rem 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 .data-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted-bg) 85%, var(--card));
+  color: var(--muted-foreground);
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
+  text-align: left;
   text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  background: color-mix(in srgb, var(--muted-bg) 85%, var(--card));
+  vertical-align: bottom;
 }
-.data-table tbody th {
-  font-family: var(--font-display);
-  font-weight: 700;
+.data-table tbody th,
+.data-table tbody td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   color: var(--foreground);
-}
-.data-table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--muted-bg) 38%, transparent);
-}
-.data-table tbody tr {
-  transition: background-color var(--dur-hover) var(--ease-aurora);
-}
-.data-table tbody tr:hover {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  text-align: left;
+  vertical-align: middle;
+  transition: background-color 120ms ease;
 }
 .data-table tbody tr:last-child > * {
   border-bottom: 0;
 }
-.data-table caption {
-  text-align: left;
-  color: var(--muted-foreground);
-  font-size: 0.82rem;
-  padding: 0.7rem 0.85rem;
-  caption-side: top;
+/* Row labels (a date, a measure name) read as the label they are. */
+.data-table tbody th {
+  font-family: var(--font-display);
+  font-weight: 650;
 }
+.data-table tbody tr:nth-child(even) > * {
+  background: color-mix(in srgb, var(--muted-bg) 45%, transparent);
+}
+.data-table tbody tr:hover > * {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+/* Opt-in for a column of numbers that should line up on the right. */
+.data-table .num {
+  text-align: right;
+}
+.data-table a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .data-table {
+    font-size: 0.8125rem;
+  }
+  .data-table thead th,
+  .data-table tbody th,
+  .data-table tbody td {
+    padding: 0.55rem 0.65rem;
+  }
+}
+
+/* Quality flags in the follow-up history: one pill per flag. */
 .flag-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1505,11 +1402,8 @@ input[type='range'] {
   color: var(--muted-foreground);
 }
 
-/* Recharts inherits tokens: axes, legend and tooltip stay legible. */
-.recharts-cartesian-axis-tick-value {
-  fill: var(--muted-foreground);
-  font-size: 12px;
-}
+/* Recharts default legend and tooltip stay legible. Axis and grid overrides
+   live in styles/charts.css. */
 .recharts-legend-item-text {
   color: var(--foreground) !important;
 }
@@ -1522,11 +1416,8 @@ input[type='range'] {
 .recharts-tooltip-item {
   color: var(--popover-foreground) !important;
 }
-.recharts-cartesian-grid line {
-  stroke: var(--border);
-}
 
-/* Branded tooltip for ChartTooltip - same glass popover as menus. */
+/* Branded chart tooltip - same glass popover as menus. */
 .chart-tooltip {
   min-width: 10rem;
   border-radius: 14px;
@@ -1588,89 +1479,10 @@ input[type='range'] {
   z-index: 0;
 }
 
-.app-sidebar-link {
-  position: relative;
-  border-radius: 16px;
-  transition:
-    background-color var(--dur-hover) var(--ease-aurora),
-    color var(--dur-hover) var(--ease-aurora),
-    opacity var(--dur-hover) var(--ease-aurora),
-    transform var(--dur-hover) var(--ease-aurora);
-}
-.app-sidebar-link:hover {
-  transform: translateX(2px);
-}
-.app-sidebar-link[aria-current='page'] {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--sidebar-primary) 24%, transparent),
-    color-mix(in srgb, var(--sidebar-accent) 80%, transparent)
-  );
-  color: var(--sidebar-foreground);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-primary) 28%, transparent);
-}
-.app-sidebar-link[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--sidebar-primary);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--sidebar-primary) 70%, transparent);
-}
-
 .sidebar-logo-badge {
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--sidebar-primary) 16%, transparent),
     0 6px 14px -4px color-mix(in srgb, var(--sidebar-primary) 55%, transparent);
-}
-
-.sidebar-action {
-  border-radius: 14px;
-  transition:
-    background-color var(--dur-hover) var(--ease-aurora),
-    opacity var(--dur-hover) var(--ease-aurora),
-    transform var(--dur-hover) var(--ease-aurora);
-}
-.sidebar-action:hover {
-  transform: translateX(2px);
-}
-.sidebar-action:focus-visible {
-  outline: 2px solid var(--sidebar-primary);
-  outline-offset: 2px;
-}
-
-.drawer-backdrop {
-  animation: fade-in 200ms var(--ease-aurora) both;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.drawer-panel {
-  animation: drawer-in 260ms var(--ease-aurora) both;
-}
-.drawer-panel .sidebar-shell {
-  border-radius: var(--radius-sidebar);
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes drawer-in {
-  from {
-    opacity: 0.8;
-    transform: translateX(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .chart-card {
@@ -1685,41 +1497,6 @@ input[type='range'] {
     inset 0 1px 0 var(--glass-highlight),
     var(--shadow-lifted);
   transform: translateY(-2px);
-}
-
-/* Lightweight medical illustrations used as masked backgrounds. */
-.medical-bg {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.medical-bg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-color: var(--primary);
-  opacity: 0.12;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: cover;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: cover;
-  z-index: 0;
-}
-.medical-bg > * {
-  position: relative;
-  z-index: 1;
-}
-.medical-bg-wave::before {
-  mask-image: url('/landing/medical-wave.svg');
-  -webkit-mask-image: url('/landing/medical-wave.svg');
-}
-.medical-bg-grid::before {
-  mask-image: url('/landing/medical-grid.svg');
-  -webkit-mask-image: url('/landing/medical-grid.svg');
-  opacity: 0.08;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1828,13 +1605,6 @@ input[type='range'] {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.vitals-note {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.6875rem;
-  line-height: 1.35;
   color: var(--muted-foreground);
 }
 .vitals-value {
@@ -2026,18 +1796,7 @@ input[type='range'] {
   }
 }
 
-/* App page and card entrance motion: one-shot, never looping. */
-.page-enter {
-  animation: page-in var(--dur-enter) var(--ease-aurora) backwards;
-}
-@keyframes page-in {
-  from {
-    opacity: 0.5;
-  }
-  to {
-    opacity: 1;
-  }
-}
+/* Card entrance motion: one-shot, never looping. */
 @keyframes card-in {
   from {
     opacity: 0;
@@ -2108,10 +1867,6 @@ input[type='range'] {
     opacity: 1;
   }
 }
-.landing-twin .twin-canvas {
-  height: 140px;
-}
-
 .twin-preview {
   display: grid;
   gap: 1rem;
@@ -2181,52 +1936,6 @@ input[type='range'] {
   color: var(--muted-foreground);
 }
 
-/* Theme swatches: soft lit spheres over the inline colour. */
-.theme-swatch {
-  background-image:
-    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.7), transparent 46%),
-    radial-gradient(circle at 72% 82%, rgb(0 0 0 / 0.2), transparent 62%);
-  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
-}
-.theme-menu {
-  background: var(--glass-strong);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  box-shadow: var(--shadow-lifted);
-  transform-origin: top right;
-  animation: theme-menu-in 200ms var(--ease-aurora) backwards;
-}
-@keyframes theme-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.theme-option {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  border-radius: 14px;
-  transition:
-    background-color var(--dur-hover) var(--ease-aurora),
-    transform var(--dur-hover) var(--ease-aurora);
-}
-.theme-option:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--accent);
-  transform: translateX(2px);
-}
-.theme-option[aria-checked='true'] {
-  background: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
-}
-
 /* Phone-width actions stack as full-width targets. */
 @media (max-width: 30rem) {
   .button-row {
@@ -2241,7 +1950,6 @@ input[type='range'] {
 }
 
 @media (max-width: 720px) {
-  .live-grid,
   .twin-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2282,10 +1990,7 @@ input[type='range'] {
   .metric-card:hover,
   .chart-card:hover,
   .list-card:hover,
-  .theme-option:hover,
   .icon-btn:hover,
-  .app-sidebar-link:hover,
-  .sidebar-action:hover,
   button:active,
   .button-link:active,
   .icon-btn:active,

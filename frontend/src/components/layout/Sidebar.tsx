@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { prefetchRoute } from '@/app/routes';
 import { HeartPulse, PanelLeftClose, PanelLeftOpen, X } from '@/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -35,6 +36,8 @@ function SidebarLink({
       to={to}
       end={to === '/'}
       onClick={onNavigate}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
       aria-label={collapsed ? label : undefined}
       className="nav-link"
     >

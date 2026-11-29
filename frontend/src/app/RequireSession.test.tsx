@@ -11,16 +11,15 @@ vi.mock('@/lib/supabase', () => ({
   get supabaseConfigured() {
     return mocks.configured;
   },
-  get supabase() {
-    return mocks.configured
+  getSupabase: async () =>
+    mocks.configured
       ? {
           auth: {
             getSession: async () => ({ data: { session: mocks.session } }),
             onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
           },
         }
-      : null;
-  },
+      : null,
 }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), warning: vi.fn() } }));
 
