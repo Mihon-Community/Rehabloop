@@ -8,6 +8,7 @@ import { SafetyBanner } from '@/components/SafetyBanner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useStackedTables } from '@/hooks/useStackedTables';
 import { useSessionLinks } from '@/features/sessions/sessionLinks';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
@@ -40,6 +41,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const drawerRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  useStackedTables();
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
   const { refresh: refreshSessionLinks } = useSessionLinks();

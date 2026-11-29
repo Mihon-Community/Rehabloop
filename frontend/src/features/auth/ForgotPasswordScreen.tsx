@@ -1,13 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, LockKeyhole, Mail } from '@/components/icon';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Input,
-} from '@/components/base';
+import { Alert, AlertDescription, AlertTitle, Button, Input } from '@/components/base';
 import { Label } from '@/components/ui/label';
 import { requestPasswordReset, supabaseConfigured } from '@/lib/auth';
 import { AuthCardPage } from './AuthCardPage';

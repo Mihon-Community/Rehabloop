@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import '../../styles/session.css';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
+import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { Button } from '../../components/base';
@@ -335,11 +337,24 @@ export function LiveSessionScreen() {
   const sessionPhase = paused ? 'paused' : connected ? 'streaming' : 'connecting';
 
   return (
-    <section className="card" aria-labelledby="live-heading">
+    <div className="screen-stack">
+      <PageHeader
+        eyebrow="Session capture"
+        title="Live session"
+        description="Review live movement estimates and recording quality while the session is active."
+        icon={<Video className="size-5" aria-hidden="true" />}
+        badge={<SimulatedBadge source={simulated ? 'simulated' : 'live'} />}
+      />
+      <PageSection
+        kicker="Recording"
+        title="Session measurements"
+        lead="Angles are projected 2D estimates from one camera view, not clinical measurements."
+      >
+      <section className="card" aria-labelledby="live-heading">
       <div className="screen-title-row">
-        <h1 id="live-heading" className="font-display">
+        <h3 id="live-heading" className="font-display">
           5. Live session
-        </h1>
+        </h3>
         <SimulatedBadge source={simulated ? 'simulated' : 'live'} />
       </div>
       <p className="screen-intro">
@@ -603,6 +618,8 @@ export function LiveSessionScreen() {
           ) : null}
         </div>
       </div>
-    </section>
+      </section>
+      </PageSection>
+    </div>
   );
 }

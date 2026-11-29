@@ -19,18 +19,18 @@ export interface NavItem {
   icon: IconComponent;
 }
 
-/* Grouped the way a care team talks about the work: who the patient is, the
-   capture itself, the clinical record, then recovery. */
+/* Ordered as the journey runs: start, capture a session, review the record,
+   then clinician tools and preferences. */
 export const navGroups: { name: string; items: NavItem[] }[] = [
   {
-    name: 'Patient',
+    name: 'Start',
     items: [
       { to: '/', label: 'Overview', icon: Home },
       { to: '/home', label: 'Patient home', icon: Activity },
     ],
   },
   {
-    name: 'Session capture',
+    name: 'Your session',
     items: [
       /* A live session is only ever entered from Camera setup, which creates
          it and hands over the short-lived stream token, so there is no
@@ -40,16 +40,16 @@ export const navGroups: { name: string; items: NavItem[] }[] = [
     ],
   },
   {
-    name: 'Clinical record',
+    name: 'Review',
     items: [
       { to: DEMO_PROTOCOL_PATH, label: 'Protocol', icon: ClipboardList },
       { to: '/follow-up', label: 'Follow-up record', icon: CalendarClock },
-      { to: '/clinician', label: 'Clinician', icon: Stethoscope },
+      { to: '/twin', label: 'Recovery Twin', icon: Box },
     ],
   },
   {
-    name: 'Recovery',
-    items: [{ to: '/twin', label: 'Recovery Twin', icon: Box }],
+    name: 'For clinicians',
+    items: [{ to: '/clinician', label: 'Clinician', icon: Stethoscope }],
   },
   {
     name: 'Preferences',

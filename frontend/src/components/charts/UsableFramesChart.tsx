@@ -74,7 +74,7 @@ export function UsableFramesChart({ points, reducedMotion, syncId, height = 220 
   const lastIndex = points.reduce((last, p, i) => (p.usable !== null ? i : last), -1);
   const motion = {
     isAnimationActive: !reducedMotion,
-    animationDuration: 450,
+    animationDuration: 1400,
     animationEasing: 'ease-out' as const,
   };
 
@@ -138,7 +138,7 @@ export function UsableFramesChart({ points, reducedMotion, syncId, height = 220 
             dataKey="usable"
             name="Usable sampled frames (%)"
             stroke="var(--chart-1)"
-            strokeWidth={2}
+            strokeWidth={3.5}
             connectNulls={false}
             dot={(props) => {
               const { cx, cy, index, payload } = props as {

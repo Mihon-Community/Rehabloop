@@ -4,6 +4,7 @@ import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
 import { oneDecimal, toSessionPoints } from '../../components/charts/points';
 import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StateMessage } from '../../components/StateMessage';
@@ -42,6 +43,7 @@ import {
 } from '@/components/icon';
 import { Badge, Button, Card, Input, Textarea } from '@/components/base';
 import { SharedRecordsPanel } from './SharedRecordsPanel';
+import { useSessionLinks } from '../sessions/sessionLinks';
 
 /* Schedule wording only: when sessions were recorded against the interval the
    clinician set. It never describes the measurements or the patient. */
@@ -85,6 +87,8 @@ function emptyProtocolDraft(): DemoProtocol {
 }
 
 export function ClinicianDashboardScreen() {
+  const links = useSessionLinks();
+  const demoMode = links.mode === 'demo';
   const { role, setRole } = useDemo();
   const patients = useAsync(() => loadAssignedPatients(), []);
   const followUp = useAsync(() => loadFollowUpOverview(), []);
@@ -213,6 +217,11 @@ export function ClinicianDashboardScreen() {
         </div>
       ) : null}
 
+      <PageSection
+        kicker="Overview"
+        title="Your caseload at a glance"
+        lead="Counts of stored sessions for the selected record. Review quality flags before interpretation."
+      >
       <Card role="region" aria-labelledby="overview-heading">
         <div className="card-chart-head flex-wrap">
           <span className="icon-chip" aria-hidden="true">
@@ -228,7 +237,7 @@ export function ClinicianDashboardScreen() {
             </p>
           </div>
         </div>
-        {role !== 'clinician' ? (
+        {demoMode && role !== 'clinician' ? (
           <StateMessage
             kind="empty"
             title="Viewing the clinician demo while the patient role is selected"
@@ -284,14 +293,16 @@ export function ClinicianDashboardScreen() {
             />
           </div>
         ) : null}
-        <div className="button-row">
-          <Button variant="outline" size="lg" onClick={() => setNoPatients((v) => !v)}>
-            {noPatients ? 'Restore patient list' : 'Simulate no assigned patients'}
-          </Button>
-          <Button variant="outline" size="lg" onClick={() => setRevoked((v) => !v)}>
-            {revoked ? 'Restore access' : 'Simulate revoked access'}
-          </Button>
-        </div>
+        {demoMode ? (
+          <div className="button-row">
+            <Button variant="outline" size="lg" onClick={() => setNoPatients((v) => !v)}>
+              {noPatients ? 'Restore patient list' : 'Simulate no assigned patients'}
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => setRevoked((v) => !v)}>
+              {revoked ? 'Restore access' : 'Simulate revoked access'}
+            </Button>
+          </div>
+        ) : null}
         {patients.status === 'loading' ? (
           <StateMessage kind="loading" title="Loading assigned patients…" />
         ) : null}
@@ -320,9 +331,15 @@ export function ClinicianDashboardScreen() {
           </StateMessage>
         ) : null}
       </Card>
+      </PageSection>
 
       {showRecords ? (
         <>
+          <PageSection
+            kicker="Caseload"
+            title="Choose a patient record"
+            lead="Selecting a record changes only what is displayed below."
+          >
           <Card role="region" aria-labelledby="patients-heading">
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
@@ -362,9 +379,16 @@ export function ClinicianDashboardScreen() {
               ))}
             </ul>
           </Card>
+          </PageSection>
 
           <SharedRecordsPanel />
 
+          <PageSection
+            band
+            kicker="Follow-up"
+            title="Recorded session activity"
+            lead="Schedule status is measured against the interval set in each protocol; it does not describe the patient's condition."
+          >
           <Card role="region" aria-labelledby="follow-up-heading">
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
@@ -468,7 +492,13 @@ export function ClinicianDashboardScreen() {
               </div>
             ) : null}
           </Card>
+          </PageSection>
 
+          <PageSection
+            kicker="Protocol"
+            title="Review protocol settings"
+            lead="Saving creates a new version for the selected patient and requires an explicit clinician action."
+          >
           <Card role="region" aria-labelledby="editor-heading">
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
@@ -703,10 +733,17 @@ export function ClinicianDashboardScreen() {
               </StateMessage>
             ) : null}
           </Card>
+          </PageSection>
 
           {/* The caution spine appears only when this record actually carries
               quality flags, and never alone: the pill in the header states the
               count in words beside it. */}
+          <PageSection
+            band
+            kicker="Session history"
+            title={`Recorded sessions for ${patientName}`}
+            lead="Stored values only. Review quality flags before interpretation."
+          >
           <Card
             surface="paper"
             triage={flaggedSessions > 0 ? 'caution' : undefined}
@@ -819,6 +856,7 @@ export function ClinicianDashboardScreen() {
           {progress.status === 'ready' && progress.data?.length ? (
             <TrendChart sessions={progress.data} source={progress.source ?? 'simulated'} />
           ) : null}
+          </PageSection>
         </>
       ) : null}
     </div>

@@ -206,7 +206,7 @@ export function AngleRangeChart({
             minPointSize={3}
             shape={RangeBarShape}
             isAnimationActive={!reducedMotion}
-            animationDuration={450}
+            animationDuration={1400}
             animationEasing="ease-out"
             label={(props: unknown) => {
               const {

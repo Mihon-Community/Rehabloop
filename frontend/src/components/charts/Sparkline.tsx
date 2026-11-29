@@ -80,7 +80,7 @@ export function Sparkline({
             type="monotone"
             dataKey="v"
             stroke="var(--chart-1)"
-            strokeWidth={1.75}
+            strokeWidth={2.5}
             dot={renderDot}
             activeDot={false}
             connectNulls={false}

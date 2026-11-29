@@ -308,8 +308,11 @@ function FitView({ size }: { size: Vector3 }) {
     // of the permitted azimuth, and a margin leaves air as the knee bends.
     const halfHeight = size.y / 2;
     const halfWidth = Math.hypot(size.x, size.z) / 2;
+    // Narrow stages (the two-up phone comparison) leave less air around the
+    // figure so it fills the frame; wide ones keep room as the knee bends.
+    const margin = camera.aspect < 1.25 ? 1.02 : 1.16;
     const distance =
-      Math.max(halfHeight / Math.tan(vFov / 2), halfWidth / Math.tan(hFov / 2)) * 1.16;
+      Math.max(halfHeight / Math.tan(vFov / 2), halfWidth / Math.tan(hFov / 2)) * margin;
 
     controls.target.set(0, 0, 0);
     camera.position.copy(VIEW_DIR).multiplyScalar(distance);
@@ -890,7 +893,7 @@ export default function TwinAvatar({
             className="icon-btn twin-viewer-button twin-viewer-button-wide"
           >
             <RotateCcw className="size-4" />
-            Reset view
+            <span className="twin-btn-label">Reset view</span>
           </button>
         </div>
       </div>

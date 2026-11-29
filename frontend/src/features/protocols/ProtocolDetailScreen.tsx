@@ -2,6 +2,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
@@ -66,195 +67,220 @@ export function ProtocolDetailScreen() {
             </span>
           </div>
 
-          <Card surface="paper" role="region" aria-labelledby="prescribed-heading">
-            <div className="card-chart-head">
-              <span className="icon-chip" aria-hidden="true">
-                <Gauge className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <h2 id="prescribed-heading" className="card-chart-title">
-                  Prescribed parameters
-                </h2>
-                <p className="card-chart-meta">
-                  Values your clinician configured for this version — not a measurement of you.
-                </p>
-              </div>
-            </div>
-
-            {/* The prescription read as an obs-chart strip: each parameter is a
-                labelled field with its own value, so one can be checked without
-                reading the others. */}
-            <dl className="vitals-strip">
-              <div className="min-w-0">
-                <dt className="vitals-label">Target side</dt>
-                <dd className="vitals-value capitalize">{protocol.side ?? 'Not configured'}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="vitals-label">Target reps</dt>
-                <dd className="vitals-value">{protocol.target_reps ?? 'Not configured'}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="vitals-label">Target angle range</dt>
-                <dd className="vitals-value">
-                  {targetMin !== undefined && targetMax !== undefined
-                    ? `${targetMin}–${targetMax}°`
-                    : 'Not configured'}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="vitals-label">Version</dt>
-                <dd className="vitals-value">{protocol.version}</dd>
-              </div>
-            </dl>
-            <p className="meta">
-              Projected estimate, not a medical threshold. One side per session (MVP).
-            </p>
-
-            <dl className="detail-list mt-4">
-              <dt>Hold duration</dt>
-              <dd>
-                {protocol.hold_duration_seconds != null
-                  ? `${protocol.hold_duration_seconds} s`
-                  : 'Not configured'}
-              </dd>
-              <dt>Camera view</dt>
-              <dd>
-                {protocol.camera_view
-                  ? `${protocol.camera_view} view; hip, knee and ankle visible`
-                  : 'Not configured'}
-              </dd>
-              {protocol.notes ? (
-                <>
-                  <dt>Clinician notes</dt>
-                  <dd>{protocol.notes}</dd>
-                </>
-              ) : null}
-            </dl>
-
-            {targetMax !== undefined ? (
-              <div className="twin-preview mt-4">
-                <Suspense
-                  fallback={
-                    <p className="meta" role="status">
-                      Loading schematic preview…
-                    </p>
-                  }
-                >
-                  <TwinAvatar angle={targetMax} variant="primary" kind="target" />
-                </Suspense>
-                <div>
-                  <p className="meta" style={{ marginTop: 0 }}>
-                    Preview of the far end of the target range above ({targetMax}°) — a goal your
-                    clinician configured, not a measurement of you.
+          <PageSection
+            kicker="The plan"
+            title="What your clinician prescribed"
+            lead="The exercise, the range and the instructions, exactly as they were set."
+          >
+            <Card surface="paper" role="region" aria-labelledby="prescribed-heading">
+              <div className="card-chart-head">
+                <span className="icon-chip" aria-hidden="true">
+                  <Gauge className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="prescribed-heading" className="card-chart-title">
+                    Prescribed parameters
+                  </h2>
+                  <p className="card-chart-meta">
+                    Values your clinician configured for this version — not a measurement of you.
                   </p>
                 </div>
               </div>
-            ) : null}
-          </Card>
 
-          {protocol.instructions ? (
-            <Card role="region" aria-labelledby="instructions-heading">
-              <div className="card-chart-head">
-                <span className="icon-chip" aria-hidden="true">
-                  <ClipboardList className="size-4" />
-                </span>
+              {/* The prescription read as an obs-chart strip: each parameter is a
+                labelled field with its own value, so one can be checked without
+                reading the others. */}
+              <dl className="vitals-strip">
                 <div className="min-w-0">
-                  <h2 id="instructions-heading" className="card-chart-title">
-                    Instructions
-                  </h2>
-                  <p className="card-chart-meta">How your clinician asked you to perform this.</p>
+                  <dt className="vitals-label">Target side</dt>
+                  <dd className="vitals-value capitalize">{protocol.side ?? 'Not configured'}</dd>
                 </div>
-              </div>
-              <p className="max-w-[70ch] text-[0.95rem] leading-relaxed">{protocol.instructions}</p>
-            </Card>
-          ) : null}
+                <div className="min-w-0">
+                  <dt className="vitals-label">Target reps</dt>
+                  <dd className="vitals-value">{protocol.target_reps ?? 'Not configured'}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="vitals-label">Target angle range</dt>
+                  <dd className="vitals-value">
+                    {targetMin !== undefined && targetMax !== undefined
+                      ? `${targetMin}–${targetMax}°`
+                      : 'Not configured'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="vitals-label">Version</dt>
+                  <dd className="vitals-value">{protocol.version}</dd>
+                </div>
+              </dl>
+              <p className="meta">
+                Projected estimate, not a medical threshold. One side per session (MVP).
+              </p>
 
-          {/* The stop instruction is the one line on this screen that must not be
+              <dl className="detail-list mt-4">
+                <dt>Hold duration</dt>
+                <dd>
+                  {protocol.hold_duration_seconds != null
+                    ? `${protocol.hold_duration_seconds} s`
+                    : 'Not configured'}
+                </dd>
+                <dt>Camera view</dt>
+                <dd>
+                  {protocol.camera_view
+                    ? `${protocol.camera_view} view; hip, knee and ankle visible`
+                    : 'Not configured'}
+                </dd>
+                {protocol.notes ? (
+                  <>
+                    <dt>Clinician notes</dt>
+                    <dd>{protocol.notes}</dd>
+                  </>
+                ) : null}
+              </dl>
+
+              {targetMax !== undefined ? (
+                <div className="twin-preview mt-4">
+                  <Suspense
+                    fallback={
+                      <p className="meta" role="status">
+                        Loading schematic preview…
+                      </p>
+                    }
+                  >
+                    <TwinAvatar angle={targetMax} variant="primary" kind="target" />
+                  </Suspense>
+                  <div>
+                    <p className="meta" style={{ marginTop: 0 }}>
+                      Preview of the far end of the target range above ({targetMax}°) — a goal your
+                      clinician configured, not a measurement of you.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </Card>
+
+            {protocol.instructions ? (
+              <Card role="region" aria-labelledby="instructions-heading">
+                <div className="card-chart-head">
+                  <span className="icon-chip" aria-hidden="true">
+                    <ClipboardList className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 id="instructions-heading" className="card-chart-title">
+                      Instructions
+                    </h2>
+                    <p className="card-chart-meta">How your clinician asked you to perform this.</p>
+                  </div>
+                </div>
+                <p className="max-w-[70ch] text-[0.95rem] leading-relaxed">
+                  {protocol.instructions}
+                </p>
+              </Card>
+            ) : null}
+          </PageSection>
+
+          <PageSection
+            band
+            kicker="Safety first"
+            title="Read this before you start"
+            lead="The camera measures movement. It does not decide whether an exercise is safe for you."
+          >
+            {/* The stop instruction is the one line on this screen that must not be
               skimmed past, so it gets its own panel with a caution spine — paired
               with the heading beside it, never carried by colour alone. */}
-          <Card triage="caution" role="region" aria-labelledby="stop-heading">
-            <div className="card-chart-head">
-              <span className="icon-chip" aria-hidden="true">
-                <ShieldAlert className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="section-kicker">Before you begin</p>
-                <h2 id="stop-heading" className="card-chart-title">
-                  Stop instruction
-                </h2>
-              </div>
-            </div>
-            <p className="max-w-[70ch] text-[0.95rem] font-semibold leading-relaxed">
-              {protocol.stop_instructions ??
-                'No stop instructions are recorded. Ask your physiotherapist before beginning.'}
-            </p>
-            <p className="meta max-w-[70ch]">
-              The camera only measures estimated movement — it does not decide whether an exercise
-              is safe for you.
-            </p>
-          </Card>
-
-          <Card
-            triage={protocol.approved ? 'stable' : 'critical'}
-            role="region"
-            aria-labelledby="gate-heading"
-          >
-            {/* flex-wrap so the approval pill drops below the title on a phone
-                instead of squeezing it into a two-character column. */}
-            <div className="card-chart-head flex-wrap">
-              <span className="icon-chip" aria-hidden="true">
-                {protocol.approved ? (
-                  <ClipboardCheck className="size-4" />
-                ) : (
+            <Card triage="caution" role="region" aria-labelledby="stop-heading">
+              <div className="card-chart-head">
+                <span className="icon-chip" aria-hidden="true">
                   <ShieldAlert className="size-4" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <h2 id="gate-heading" className="card-chart-title">
-                  Confirm and continue
-                </h2>
-                <p className="card-chart-meta">
-                  Nothing starts until both the approval state and your confirmation are in place.
-                </p>
+                </span>
+                <div className="min-w-0">
+                  <p className="section-kicker">Before you begin</p>
+                  <h2 id="stop-heading" className="card-chart-title">
+                    Stop instruction
+                  </h2>
+                </div>
               </div>
-              {protocol.approved ? (
-                <StatusPill tone="good">Clinician-approved protocol</StatusPill>
-              ) : (
-                <StatusPill tone="bad">Read-only demo — not clinician-approved</StatusPill>
-              )}
-            </div>
-            <label className="confirm-check">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(event) => setConfirmed(event.target.checked)}
-                disabled={!protocol.approved}
-              />
-              I have read and understood this protocol and the stop instructions.
-            </label>
-            <div className="button-row">
-              <Button
-                type="button"
-                size="lg"
-                disabled={!confirmed || !protocol.approved}
-                onClick={() => {
-                  setSelectedProtocolId(protocol.id);
-                  navigate('/setup');
-                }}
-              >
-                Continue to camera setup
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link to={resultPath}>Review latest result without camera</Link>
-              </Button>
-            </div>
-            {!protocol.approved ? (
-              <p className="meta">
-                <StatusPill tone="warn">Clinical gate</StatusPill> Because no clinician approved
-                this protocol, the app stays read-only and suggests no exercise.
+              <p className="max-w-[70ch] text-[0.95rem] font-semibold leading-relaxed">
+                {protocol.stop_instructions ??
+                  'No stop instructions are recorded. Ask your physiotherapist before beginning.'}
               </p>
-            ) : null}
-          </Card>
+              <p className="meta max-w-[70ch]">
+                The camera only measures estimated movement — it does not decide whether an exercise
+                is safe for you.
+              </p>
+            </Card>
+          </PageSection>
+
+          <PageSection
+            kicker="Your decision"
+            title="Ready to continue?"
+            lead="Nothing starts until the approval state and your confirmation are both in place."
+          >
+            <Card
+              triage={protocol.approved ? 'stable' : 'critical'}
+              role="region"
+              aria-labelledby="gate-heading"
+            >
+              {/* flex-wrap so the approval pill drops below the title on a phone
+                instead of squeezing it into a two-character column. */}
+              <div className="card-chart-head flex-wrap">
+                <span className="icon-chip" aria-hidden="true">
+                  {protocol.approved ? (
+                    <ClipboardCheck className="size-4" />
+                  ) : (
+                    <ShieldAlert className="size-4" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <h2 id="gate-heading" className="card-chart-title">
+                    Confirm and continue
+                  </h2>
+                  <p className="card-chart-meta">
+                    Nothing starts until both the approval state and your confirmation are in place.
+                  </p>
+                </div>
+                {protocol.approved ? (
+                  <StatusPill tone="good">Clinician-approved protocol</StatusPill>
+                ) : (
+                <StatusPill tone="bad">
+                  {source === 'simulated' ? 'Read-only demo — not clinician-approved' : 'Not approved — read only'}
+                </StatusPill>
+                )}
+              </div>
+              <label className="confirm-check">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                  disabled={!protocol.approved}
+                />
+                I have read and understood this protocol and the stop instructions.
+              </label>
+              <div className="button-row">
+                <Button
+                  type="button"
+                  size="lg"
+                  disabled={!confirmed || !protocol.approved}
+                  onClick={() => {
+                    setSelectedProtocolId(protocol.id);
+                    navigate('/setup');
+                  }}
+                >
+                  Continue to camera setup
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <Link to={resultPath}>
+                    Review saved results without camera
+                  </Link>
+                </Button>
+              </div>
+              {!protocol.approved ? (
+                <p className="meta">
+                  <StatusPill tone="warn">Clinical gate</StatusPill> Because no clinician approved
+                  this protocol, the app stays read-only and suggests no exercise.
+                </p>
+              ) : null}
+            </Card>
+          </PageSection>
         </>
       ) : null}
     </div>

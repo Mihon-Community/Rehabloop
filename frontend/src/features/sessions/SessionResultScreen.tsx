@@ -2,6 +2,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { MetricCard } from '../../components/MetricCard';
+import { PageSection } from '../../components/PageSection';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
@@ -196,8 +197,13 @@ export function SessionResultScreen() {
       </section>
 
       {session ? (
-        /* The canonical numbers, on the ECG-paper surface reserved for panels
-           whose subject is a measurement — and ahead of any explanation. */
+        <PageSection
+          kicker="Recorded values"
+          title="Session measurements"
+          lead="These stored values are shown before any plain-language explanation. Angles are projected estimates from one camera view."
+        >
+        {/* The canonical numbers, on the ECG-paper surface reserved for panels
+            whose subject is a measurement — and ahead of any explanation. */}
         <Card surface="paper">
           <div className="card-chart-head">
             <span className="icon-chip" aria-hidden="true">
@@ -292,33 +298,52 @@ export function SessionResultScreen() {
             <dd>no ({String(session.raw_video_stored)})</dd>
           </dl>
         </Card>
+        </PageSection>
       ) : null}
 
       {session ? (
-        <ComparisonSection
-          current={session}
-          comparison={summary?.data.comparison}
-          load={
-            summaryState.phase === 'ready'
-              ? 'ready'
-              : summaryState.phase === 'error'
-                ? 'error'
-                : 'loading'
-          }
-          source={sessionState.source ?? 'simulated'}
-          summaryPersisted={summary?.data.persisted}
-        />
+        <PageSection
+          band
+          kicker="Previous session"
+          title="Compare recorded values"
+          lead="Only sessions with matching protocol and measurement versions are compared. Differences are not interpreted as recovery."
+        >
+          <ComparisonSection
+            current={session}
+            comparison={summary?.data.comparison}
+            load={
+              summaryState.phase === 'ready'
+                ? 'ready'
+                : summaryState.phase === 'error'
+                  ? 'error'
+                  : 'loading'
+            }
+            source={sessionState.source ?? 'simulated'}
+            summaryPersisted={summary?.data.persisted}
+          />
+        </PageSection>
       ) : null}
 
       {session ? (
-        <RepetitionsSection
-          sessionId={session.session_id}
-          status={session.status}
-          qualityFlags={session.quality_flags}
-        />
+        <PageSection
+          kicker="Rep events"
+          title="Counted repetitions"
+          lead="Timing and projected angle ranges for repetitions stored by the session."
+        >
+          <RepetitionsSection
+            sessionId={session.session_id}
+            status={session.status}
+            qualityFlags={session.quality_flags}
+          />
+        </PageSection>
       ) : null}
 
       {session ? (
+        <PageSection
+          kicker="Schematic replay"
+          title="View the recorded angle"
+          lead="This drawing uses a measurement already shown above; it is not a second reading."
+        >
         <section className="card">
           <div className="card-chart-head">
             <span className="icon-chip" aria-hidden="true">
@@ -355,9 +380,16 @@ export function SessionResultScreen() {
             ) : null}
           </div>
         </section>
+        </PageSection>
       ) : null}
 
       {session ? (
+        <PageSection
+          band
+          kicker="Explanation"
+          title="Session report"
+          lead="A constrained explanation of stored values. It does not diagnose, prescribe, or assess recovery."
+        >
         <section className="card" aria-labelledby="explanation-heading">
           <div className="card-chart-head">
             <span className="icon-chip" aria-hidden="true">
@@ -426,9 +458,15 @@ export function SessionResultScreen() {
             </>
           ) : null}
         </section>
+        </PageSection>
       ) : null}
 
       {session?.events.length ? (
+        <PageSection
+          kicker="Event log"
+          title="Recorded events"
+          lead="Measurement and quality-warning events from this session, in sequence order."
+        >
         <section className="card" aria-labelledby="events-heading">
           <div className="card-chart-head">
             <span className="icon-chip" aria-hidden="true">
@@ -476,6 +514,7 @@ export function SessionResultScreen() {
             </table>
           </div>
         </section>
+        </PageSection>
       ) : null}
 
       {session ? (

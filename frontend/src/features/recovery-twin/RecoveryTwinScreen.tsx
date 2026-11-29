@@ -6,6 +6,7 @@ import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { loadSession } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
+import { PageSection } from '../../components/PageSection';
 import { demoCompareTrace } from '../../lib/mocks/fixtures';
 import type { AngleSample, DataResult, SessionDetail } from '../../types';
 import {
@@ -284,6 +285,11 @@ export function RecoveryTwinScreen() {
             )}
           </div>
 
+          <PageSection
+            kicker="Replay"
+            title="Review the recorded movement"
+            lead="The avatar follows recorded projected-angle estimates. It does not add a clinical interpretation."
+          >
           <section className="card" aria-labelledby={replayTitleId}>
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
@@ -565,7 +571,14 @@ export function RecoveryTwinScreen() {
               </p>
             </div>
           </section>
+          </PageSection>
 
+          <PageSection
+            band
+            kicker="Camera setup"
+            title="Getting a more reliable measurement"
+            lead="Framing tips only. Follow your clinician's protocol for the movement itself."
+          >
           <section className="card" aria-labelledby={`${replayTitleId}-tips`}>
             <div className="card-chart-head flex-wrap">
               <span className="icon-chip" aria-hidden="true">
@@ -598,6 +611,7 @@ export function RecoveryTwinScreen() {
               ))}
             </ul>
           </section>
+          </PageSection>
 
           <p className="meta">
             <Link to={latestResultPath(links)}>Back to session result</Link>
