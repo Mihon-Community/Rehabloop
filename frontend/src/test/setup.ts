@@ -1,11 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { configure } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { clearRequestCache } from '@/lib/api';
 
-/* The API client reuses identical GETs for a few seconds; tests must not see
-   another test's responses. */
-afterEach(() => clearRequestCache());
+/* Explicitly unmount every rendered screen between tests, then clear reused
+   API responses so neither the DOM nor request cache leaks across cases. */
+afterEach(() => {
+  cleanup();
+  clearRequestCache();
+});
 
 /* Screens are lazy-loaded and pull in charts and motion, so under a full
    parallel run the default 1s wait for findBy* queries is too tight. This only

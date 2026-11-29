@@ -294,7 +294,7 @@ export function PatientHomeScreen() {
                           ) : (
                             <Button asChild variant="outline">
                               <Link to={resultPath}>
-                                Review saved report (no camera)
+                                Review latest result (no camera)
                               </Link>
                             </Button>
                           )}

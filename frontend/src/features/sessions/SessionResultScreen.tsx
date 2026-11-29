@@ -387,7 +387,7 @@ export function SessionResultScreen() {
         <PageSection
           band
           kicker="Explanation"
-          title="Session report"
+          title="Plain-language explanation"
           lead="A constrained explanation of stored values. It does not diagnose, prescribe, or assess recovery."
         >
         <section className="card" aria-labelledby="explanation-heading">

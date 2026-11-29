@@ -17,6 +17,10 @@ vi.mock('../../lib/data', async (importOriginal) => ({
   loadReviewRecordMarkdown: vi.fn(),
 }));
 
+// The WebGL/canvas avatar is presentation-only and jsdom does not implement
+// its rendering context. Keep these record-screen tests focused on the data UI.
+vi.mock('../recovery-twin/TwinAvatar', () => ({ default: () => null }));
+
 import {
   loadRepEvents,
   loadReviewRecord,
