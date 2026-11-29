@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   Box,
   CalendarClock,
   ClipboardList,
@@ -52,7 +53,10 @@ export const navGroups: { name: string; items: NavItem[] }[] = [
   },
   {
     name: 'Preferences',
-    items: [{ to: '/settings', label: 'Settings', icon: Settings }],
+    items: [
+      { to: '/notifications', label: 'Notifications', icon: Bell },
+      { to: '/settings', label: 'Settings', icon: Settings },
+    ],
   },
 ];
 

@@ -2,6 +2,29 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
+/* One observer shared by every Reveal on the page (the landing page mounts
+   about 14) instead of one each. Callbacks are keyed by node and dropped as
+   soon as their node has been revealed or unmounted. */
+const callbacks = new WeakMap<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function getObserver(): IntersectionObserver {
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          callbacks.get(entry.target)?.();
+          callbacks.delete(entry.target);
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.12 },
+    );
+  }
+  return sharedObserver;
+}
+
 /** CSS-only entrance reveal with a timeout safety net so content never stays hidden. */
 export function Reveal({
   children,
@@ -17,34 +40,27 @@ export function Reveal({
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
+    if (reduced) {
       setVisible(true);
       return undefined;
     }
     const node = ref.current;
-    if (!node || !('IntersectionObserver' in window)) {
+    if (!node || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return undefined;
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.12 },
-    );
+    const observer = getObserver();
+    const reveal = () => setVisible(true);
+    callbacks.set(node, reveal);
     observer.observe(node);
-    const safetyNet = window.setTimeout(() => setVisible(true), 1200);
+    // Safety net: content is never left hidden if the observer never fires.
+    const safetyNet = window.setTimeout(reveal, 1200);
     return () => {
-      observer.disconnect();
+      callbacks.delete(node);
+      observer.unobserve(node);
       window.clearTimeout(safetyNet);
     };
-  }, []);
+  }, [reduced]);
 
   return (
     <div

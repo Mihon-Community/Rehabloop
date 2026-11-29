@@ -264,9 +264,17 @@ export function FollowUpScreen() {
                         : 'Not recorded'}
                     </td>
                     <td>
-                      {session.quality_flags.length
-                        ? session.quality_flags.join(', ')
-                        : 'None recorded'}
+                      {session.quality_flags.length ? (
+                        <span className="flag-chips">
+                          {session.quality_flags.map((flag) => (
+                            <span key={flag} className="flag-chip">
+                              {flag}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="meta">None recorded</span>
+                      )}
                     </td>
                     <td>
                       <Link to={`/sessions/${session.id}/result`}>Open result</Link>

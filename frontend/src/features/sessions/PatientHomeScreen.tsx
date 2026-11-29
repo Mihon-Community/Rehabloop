@@ -1,6 +1,7 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard, MetricCardSkeleton } from '../../components/MetricCard';
+import { oneDecimal, toSessionPoints } from '../../components/charts/points';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
@@ -39,6 +40,10 @@ export function PatientHomeScreen() {
   // first card is supporting detail for it.
   const next = approved[0];
   const recent = sessions.status === 'ready' ? (sessions.data ?? []) : [];
+  // Oldest first, so the sparkline reads left to right like the charts below;
+  // only the most recent sessions.
+  const recentPoints = toSessionPoints(recent).slice(-8);
+  const latestReps = [...recentPoints].reverse().find((p) => p.reps !== null)?.reps ?? null;
 
   return (
     <div className="screen-stack">
@@ -120,7 +125,9 @@ export function PatientHomeScreen() {
             </span>
             <div className="min-w-[14rem] flex-1">
               <p className="section-kicker">Protocol status</p>
-              <h2 className="mt-0 mb-0 text-lg">Read-only demo mode</h2>
+              <h2 className="mt-0 mb-0 text-lg">
+                {protocols.source === 'simulated' ? 'Read-only demo mode' : 'No approved protocol'}
+              </h2>
             </div>
             <StatusPill tone="warn">
               {assigned.length > 0 ? 'Awaiting clinician approval' : 'No protocol assigned'}
@@ -152,11 +159,22 @@ export function PatientHomeScreen() {
             hint="Clinician-configured"
             icon={<Repeat className="size-4" aria-hidden="true" />}
           />
+          {/* The sparkline sits under the latest value of the same measure. */}
           <MetricCard
-            label="Recent sessions"
-            value={sessions.status === 'ready' ? recent.length : '—'}
-            hint="Available to review"
+            label="Latest completed repetitions"
+            value={
+              sessions.status !== 'ready' ? '—' : latestReps === null ? 'Not recorded' : latestReps
+            }
+            unit={sessions.status === 'ready' && latestReps !== null ? 'reps' : undefined}
+            hint={
+              recentPoints.length > 1
+                ? `Line: last ${recentPoints.length} sessions, oldest first`
+                : 'Stored session value'
+            }
             icon={<ListChecks className="size-4" aria-hidden="true" />}
+            sparkline={recentPoints.map((p) => p.reps)}
+            sparklineFlags={recentPoints.map((p) => p.flagged)}
+            sparklineLabel="Completed repetitions (count)"
           />
           <MetricCard
             label="Assigned protocol version"
@@ -304,8 +322,12 @@ export function PatientHomeScreen() {
                 key={session.id}
                 label={formatSessionDate(session.started_at)}
                 value={session.completed_reps ?? '—'}
-                unit={session.completed_reps !== undefined ? 'reps' : undefined}
-                hint={`${session.status} · ${session.usable_frame_pct ?? '?'}% usable frames`}
+                unit={session.completed_reps != null ? 'reps' : undefined}
+                hint={`${session.status} · ${
+                  session.usable_frame_pct != null && Number.isFinite(session.usable_frame_pct)
+                    ? `${oneDecimal(session.usable_frame_pct)}% usable frames`
+                    : 'usable frames not recorded'
+                }`}
               />
             ))}
           </div>
@@ -325,7 +347,19 @@ export function PatientHomeScreen() {
       </section>
 
       {recent.length > 0 ? (
-        <TrendChart sessions={recent} source={sessions.source ?? 'simulated'} />
+        <TrendChart
+          sessions={recent}
+          source={sessions.source ?? 'simulated'}
+          target={
+            next
+              ? {
+                  reps: next.target_reps,
+                  angleMin: next.target_angle_min_deg,
+                  angleMax: next.target_angle_max_deg,
+                }
+              : undefined
+          }
+        />
       ) : null}
     </div>
   );

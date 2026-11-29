@@ -168,8 +168,11 @@ export function toSessionRecord(item: SessionSummary): SessionRecord {
     started_at: typeof item.started_at === 'string' ? item.started_at : undefined,
     status: item.status,
     completed_reps: finite(metrics.completed_reps),
+    target_reps: finite(metrics.target_reps),
     usable_frame_pct: finite(metrics.usable_frame_pct),
     projected_range_deg: finite(metrics.projected_range_deg),
+    projected_knee_angle_min_deg: finite(metrics.projected_knee_angle_min_deg),
+    projected_knee_angle_max_deg: finite(metrics.projected_knee_angle_max_deg),
     quality_flags: Array.isArray(item.quality_flags) ? item.quality_flags : [],
   };
 }

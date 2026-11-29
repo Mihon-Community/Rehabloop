@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SESSION_REJECTED_EVENT } from '@/lib/api';
+// Static on purpose: lib/api already imports lib/auth, so a dynamic import here
+// would not split anything (Vite warns). lib/auth no longer pulls in the SDK.
 import { signOut } from '@/lib/auth';
 
 /** Routes that are meant to be visited while signed out. */
-const PUBLIC_PATHS = ['/', '/sign-in', '/sign-up', '/demo'];
+const PUBLIC_PATHS = ['/', '/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/demo'];
 
 /**
  * Turns "the API rejected the credential this browser holds" into a clear next

@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
+import { useNotifications } from '@/app/notificationsStore';
 import { pageTitle } from '@/app/themes';
 import { screenTitle } from './navItems';
 import '@/styles/nav.css';
 import { signOut } from '@/lib/auth';
+import { api } from '@/lib/api';
 import { loadSharedRecords } from '@/lib/data';
 import { formatSessionDate } from '@/lib/format';
 import { useSessionLinks } from '@/features/sessions/sessionLinks';
+import { NotificationIcon } from '@/features/notifications/notificationIcon';
 import type { SharedRecord } from '@/types';
 import { HamburgerIcon } from './HamburgerIcon';
 import { ThemePicker } from './ThemePicker';
-import { Bell, ClipboardCheck, LogOut, Palette, Stethoscope, Video } from '@/components/icon';
+import { Bell, ClipboardCheck, LogOut, Stethoscope } from '@/components/icon';
 import { Search } from 'lucide-react';
 import { Badge, Button, NotificationList, type StackNotification } from '@/components/base';
 import {
@@ -26,45 +29,6 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 
-const demoNotifications: StackNotification[] = [
-  {
-    id: 'demo-1',
-    app: 'Demo',
-    title: 'Example session record',
-    body: 'Illustrative notification only — no real patient data.',
-    time: 'now',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <ClipboardCheck className="size-4" />
-      </span>
-    ),
-  },
-  {
-    id: 'demo-2',
-    app: 'Demo',
-    title: 'Theme preference saved',
-    body: 'Your theme choice is stored in this browser.',
-    time: '09:50',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <Palette className="size-4" />
-      </span>
-    ),
-  },
-  {
-    id: 'demo-3',
-    app: 'Demo',
-    title: 'Camera framing tip',
-    body: 'Check that the full leg is visible before starting a session.',
-    time: '09:12',
-    icon: (
-      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
-        <Video className="size-4" />
-      </span>
-    ),
-  },
-];
-
 interface TopbarProps {
   onMenuClick: () => void;
   menuOpen: boolean;
@@ -75,6 +39,11 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { role, setRole, setCameraMode } = useDemo();
+  const {
+    active: demoActive,
+    unreadCount: demoUnreadCount,
+    dismiss: dismissDemoNotification,
+  } = useNotifications();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -84,8 +53,8 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
   const links = useSessionLinks();
   const [shared, setShared] = useState<SharedRecord[]>([]);
   const signedInClinician = links.mode === 'live' && links.role === 'clinician';
-  // Signed-in clinicians see real "record shared" notifications; demo mode keeps
-  // the labelled examples; a signed-in patient gets no invented ones.
+  // Demo notices are browser-only. Signed-in clinicians get records from the
+  // API, and signed-in patients see no invented notifications.
   useEffect(() => {
     if (!signedInClinician) {
       setShared([]);
@@ -119,9 +88,37 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
       </span>
     ),
   }));
-  const notifications =
+  const demoNotifications: StackNotification[] = demoActive.map((item) => ({
+    id: item.id,
+    app: 'Demo',
+    title: item.title,
+    body: item.body,
+    time: item.time,
+    icon: <NotificationIcon kind={item.kind} />,
+  }));
+  const notificationCandidates =
     links.mode === 'demo' ? demoNotifications : signedInClinician ? liveNotifications : [];
-  const remainingNotifications = notifications.filter((item) => !dismissedIds.includes(item.id));
+  const remainingNotifications = notificationCandidates.filter(
+    (item) => !dismissedIds.includes(item.id),
+  );
+  const unreadCount = links.mode === 'demo' ? demoUnreadCount : remainingNotifications.length;
+
+  function dismissNotification(id: string) {
+    if (links.mode === 'demo') {
+      dismissDemoNotification(id);
+      return;
+    }
+    const record = shared.find((item) => `share-${item.session_id}-${item.shared_at}` === id);
+    if (!record) return;
+    setDismissedIds((previous) => (previous.includes(id) ? previous : [...previous, id]));
+    void api
+      .markShareViewed(record.session_id)
+      .then(() => loadSharedRecords())
+      .then((result) => setShared(result.data.filter((item) => !item.viewed_at)))
+      .catch(() => {
+        setDismissedIds((previous) => previous.filter((dismissedId) => dismissedId !== id));
+      });
+  }
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -220,20 +217,24 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
       </svg>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Badge
-          variant="outline"
-          className="hidden min-[1500px]:inline-flex"
-          title="Display-only demo role"
-        >
-          ROLE: {role.toUpperCase()}
-        </Badge>
-        <Badge
-          variant="simulated"
-          className="hidden sm:inline-flex"
-          title="Fixture mode is never real inference"
-        >
-          DEMO
-        </Badge>
+        {links.mode === 'demo' ? (
+          <>
+            <Badge
+              variant="outline"
+              className="hidden min-[1500px]:inline-flex"
+              title="Display-only demo role"
+            >
+              ROLE: {role.toUpperCase()}
+            </Badge>
+            <Badge
+              variant="simulated"
+              className="hidden sm:inline-flex"
+              title="Fixture mode is never real inference"
+            >
+              DEMO
+            </Badge>
+          </>
+        ) : null}
 
         {onSearchClick ? (
           <button
@@ -255,15 +256,15 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
               type="button"
               ref={bellRef}
               onClick={() => setNotificationsOpen((value) => !value)}
-              aria-label={`Notifications (${remainingNotifications.length} remaining)`}
+              aria-label={`Notifications (${unreadCount} unread)`}
               aria-expanded={notificationsOpen}
               aria-controls="notifications-panel"
               className="icon-btn relative flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full border border-transparent icon-btn-flush text-[var(--foreground)]"
             >
               <Bell aria-hidden="true" />
-              {remainingNotifications.length ? (
+              {unreadCount ? (
                 <span className="notif-badge absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[var(--destructive)] text-[10px] font-bold text-[var(--destructive-foreground)]">
-                  {remainingNotifications.length}
+                  {unreadCount}
                 </span>
               ) : null}
             </button>
@@ -289,17 +290,20 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
                         </h2>
                       </div>
                       <span className="flex size-7 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-[var(--primary)]">
-                        {remainingNotifications.length}
+                        {unreadCount}
                       </span>
                     </div>
                     <NotificationList
                       notifications={remainingNotifications}
-                      onDismiss={(id: string) =>
-                        setDismissedIds((previous) =>
-                          previous.includes(id) ? previous : [...previous, id],
-                        )
-                      }
+                      onDismiss={dismissNotification}
                     />
+                    <Link
+                      to="/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="mt-3 block text-center text-sm font-semibold text-[var(--primary)] underline-offset-4 hover:underline"
+                    >
+                      View all notifications
+                    </Link>
                   </div>,
                   document.body,
                 )

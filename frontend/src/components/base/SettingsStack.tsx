@@ -39,7 +39,7 @@ export interface SettingsStackProps {
 }
 
 const ROW =
-  'flex w-full items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-sm transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]';
+  'settings-row flex w-full items-center gap-3 border-0 bg-transparent px-4 py-3.5 text-left text-sm transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] pointer-coarse:min-h-14';
 
 function Row({ row, onOpen }: { row: StackRow; onOpen: (key: string) => void }) {
   const danger = row.tone === 'danger';
@@ -117,8 +117,8 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
   const canGoBack = trail.length > 1;
 
   return (
-    <div className={cn('settings-section', className)}>
-      <div className="flex items-center gap-2 border-b border-[var(--border)] px-4 py-3">
+    <div className={cn('settings-stack', className)}>
+      <div className="settings-head">
         {canGoBack ? (
           <button
             type="button"
@@ -131,18 +131,15 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
             <ChevronDown className="size-4 rotate-90" />
           </button>
         ) : null}
-        <h2 className="m-0 text-base font-bold tracking-tight">{page.title}</h2>
+        <h2 className="m-0 font-display text-lg font-bold tracking-tight">{page.title}</h2>
       </div>
 
       {page.sections.map((section, index) => {
         const isRadioGroup = section.rows.some((row) => row.selected !== undefined);
         return (
-          <section
-            key={section.title ?? `section-${index}`}
-            className="border-b border-[var(--border)] last:border-b-0"
-          >
+          <section key={section.title ?? `section-${index}`} className="settings-section">
             {section.title ? (
-              <h3 className="m-0 px-4 pb-1 pt-4 text-[11px] font-bold uppercase tracking-widest text-[var(--muted-foreground)]">
+              <h3 className="settings-section-title">
                 {section.title}
               </h3>
             ) : null}
@@ -156,7 +153,7 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
               ))}
             </div>
             {section.footer ? (
-              <p className="m-0 px-4 pb-4 pt-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
+              <p className="settings-footer">
                 {section.footer}
               </p>
             ) : null}

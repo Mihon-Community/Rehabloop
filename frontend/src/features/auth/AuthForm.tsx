@@ -1,7 +1,12 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import '@/styles/auth.css';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
@@ -10,6 +15,9 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
   HeartPulse,
   Info,
   LockKeyhole,
@@ -22,6 +30,7 @@ import {
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Input } from '@/components/base';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { PasswordStrength } from './PasswordStrength';
 import type { Role } from '@/types';
 import {
   destinationAfterSignIn,
@@ -73,7 +82,10 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const reduced = useReducedMotion();
+  const [capsLock, setCapsLock] = useState(false);
+  const [succeeded, setSucceeded] = useState(false);
+  const [shakeCount, setShakeCount] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   // Without a Supabase project the honest state on first paint is "warning",
   // not "idle": the notice is part of the page, not a reaction to a submit.
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'warning' | 'info'>(
@@ -95,12 +107,45 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     return Object.keys(errors).length === 0;
   }
 
+  // Restart the CSS shake on each failed attempt: the class is removed and
+  // re-added (with a reflow between) so repeated failures replay it. The CSS
+  // turns it off for prefers-reduced-motion.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || shakeCount === 0) return;
+    form.classList.remove('auth-shake');
+    void form.offsetWidth;
+    form.classList.add('auth-shake');
+  }, [shakeCount]);
+
+  /** Validates one field when the user leaves it, so errors appear early. */
+  function validateField(name: 'email' | 'password' | 'confirm') {
+    setFieldError((previous) => {
+      const next = { ...previous };
+      delete next[name];
+      if (name === 'email' && email && !EMAIL_PATTERN.test(email))
+        next.email = 'Enter a valid email address.';
+      if (name === 'password' && password && password.length < 8)
+        next.password = 'Use at least 8 characters.';
+      if (name === 'confirm' && confirmPassword && confirmPassword !== password)
+        next.confirm = 'Passwords do not match.';
+      return next;
+    });
+  }
+
+  function trackCapsLock(event: KeyboardEvent<HTMLInputElement>) {
+    if (typeof event.getModifierState === 'function') {
+      setCapsLock(event.getModifierState('CapsLock'));
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage('');
     if (!validate()) {
       setStatus('error');
       setMessage('Please correct the highlighted fields.');
+      setShakeCount((count) => count + 1);
       return;
     }
     if (!supabaseConfigured) {
@@ -122,12 +167,14 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       }
       setStatus('info');
       setMessage('Signed in. Opening your dashboard…');
+      setSucceeded(true);
       navigate(await destinationAfterSignIn());
     } catch (error) {
       setStatus('error');
       setMessage(
         error instanceof Error ? error.message : 'Authentication failed. Please try again.',
       );
+      setShakeCount((count) => count + 1);
     }
   }
 
@@ -168,11 +215,6 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const passwordType = showPassword ? 'text' : 'password';
   const iconClass =
     'pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]';
-  const enter = (delay = 0) => ({
-    initial: reduced ? (false as const) : { opacity: 0, y: 16 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const, delay },
-  });
 
   return (
     <div className="auth-page">
@@ -239,7 +281,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           </header>
 
           <main className="mx-auto w-full max-w-[34rem] flex-1 space-y-5 px-4 pb-10 pt-4 sm:px-6">
-            <motion.section aria-labelledby="auth-title" className="auth-card" {...enter()}>
+            <section aria-labelledby="auth-title" className="auth-card auth-enter">
               <div className="flex items-center gap-3">
                 <span className="icon-chip icon-chip-lg" aria-hidden="true">
                   {isSignUp ? <Users className="size-5" /> : <LockKeyhole className="size-5" />}
@@ -261,7 +303,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   : 'Continue to your assigned protocols and recorded session measurements.'}
               </p>
 
-              <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+              <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
                 {message ? (
                   <Alert
                     variant={
@@ -274,7 +316,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   </Alert>
                 ) : null}
 
-                <div>
+                <div className="auth-enter" style={{ animationDelay: '120ms' }}>
                   <Label htmlFor="email" className="mb-1.5 block">
                     Email address
                   </Label>
@@ -288,6 +330,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                       required
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
+                      onBlur={() => validateField('email')}
                       aria-invalid={Boolean(fieldError.email)}
                       aria-describedby={describedBy(fieldError.email && 'email-error')}
                       placeholder="you@example.com"
@@ -299,10 +342,15 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   ) : null}
                 </div>
 
-                <div>
-                  <Label htmlFor="password" className="mb-1.5 block">
-                    Password
-                  </Label>
+                <div className="auth-enter" style={{ animationDelay: '180ms' }}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <Label htmlFor="password">Password</Label>
+                    {isSignUp ? null : (
+                      <Link to="/forgot-password" className="text-sm font-semibold">
+                        Forgot password?
+                      </Link>
+                    )}
+                  </div>
                   <div className="auth-input-wrap">
                     <LockKeyhole className={iconClass} aria-hidden="true" />
                     <Input
@@ -313,10 +361,17 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                       required
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
+                      onBlur={() => {
+                        validateField('password');
+                        setCapsLock(false);
+                      }}
+                      onKeyDown={trackCapsLock}
+                      onKeyUp={trackCapsLock}
                       aria-invalid={Boolean(fieldError.password)}
                       aria-describedby={describedBy(
                         fieldError.password && 'password-error',
                         'password-hint',
+                        capsLock && 'caps-lock-hint',
                       )}
                       className={fieldClass(true)}
                     />
@@ -327,20 +382,34 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                       aria-controls={isSignUp ? 'password confirm-password' : 'password'}
                       onClick={() => setShowPassword((value) => !value)}
                     >
-                      <span aria-hidden="true">{showPassword ? 'Hide' : 'Show'}</span>
-                      <span className="sr-only">Show password</span>
+                      <span className="auth-toggle-icon" aria-hidden="true">
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </span>
+                      <span className="sr-only">
+                        {showPassword ? 'Hide password' : 'Show password'}
+                      </span>
                     </button>
                   </div>
                   {fieldError.password ? (
                     <FieldError id="password-error">{fieldError.password}</FieldError>
                   ) : null}
+                  {capsLock ? (
+                    <p
+                      id="caps-lock-hint"
+                      className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--warning)]"
+                    >
+                      <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                      Caps Lock is on.
+                    </p>
+                  ) : null}
                   <p id="password-hint" className="mt-1.5 text-xs text-[var(--muted-foreground)]">
                     At least 8 characters.
                   </p>
+                  {isSignUp ? <PasswordStrength password={password} id="password-strength" /> : null}
                 </div>
 
                 {isSignUp ? (
-                  <div>
+                  <div className="auth-enter" style={{ animationDelay: '240ms' }}>
                     <Label htmlFor="confirm-password" className="mb-1.5 block">
                       Confirm password
                     </Label>
@@ -354,6 +423,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                         required
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
+                        onBlur={() => validateField('confirm')}
                         aria-invalid={Boolean(fieldError.confirm)}
                         aria-describedby={describedBy(fieldError.confirm && 'confirm-error')}
                         className={fieldClass()}
@@ -365,9 +435,21 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   </div>
                 ) : null}
 
-                <div className="space-y-2 pt-1">
-                  <Button type="submit" size="lg" loading={pending} className="w-full">
-                    {pending ? (
+                <div
+                  className="auth-enter space-y-2 pt-1"
+                  style={{ animationDelay: isSignUp ? '300ms' : '240ms' }}
+                >
+                  <Button
+                    type="submit"
+                    size="lg"
+                    loading={pending}
+                    className={cn('w-full', succeeded && 'auth-submit-success')}
+                  >
+                    {succeeded ? (
+                      <>
+                        <Check aria-hidden="true" /> Signed in
+                      </>
+                    ) : pending ? (
                       isSignUp ? (
                         'Creating account…'
                       ) : (
@@ -413,12 +495,11 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   <Link to="/">Back to home</Link>
                 </p>
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section
+            <section
               aria-labelledby="demo-access-heading"
-              className="auth-card"
-              {...enter(0.08)}
+              className="auth-card auth-enter auth-enter-delay"
             >
               <div className="card-chart-head flex-wrap">
                 <span className="icon-chip icon-chip-lg" aria-hidden="true">
@@ -492,7 +573,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 <SimulatedBadge source="simulated" /> Example metrics shown in demo mode are
                 labelled simulated and are never presented as real inference.
               </p>
-            </motion.section>
+            </section>
 
             <Alert variant="info" icon={<ShieldCheck className="size-5" />}>
               <AlertTitle>Prototype, not a medical device</AlertTitle>

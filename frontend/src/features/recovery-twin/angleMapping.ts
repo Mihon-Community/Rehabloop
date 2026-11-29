@@ -140,3 +140,107 @@ export function compareAtFrame(
     difference: Math.round((thisSample.angle_deg - earlier.angle_deg) * 10) / 10,
   };
 }
+
+/** The pose at one instant of playback. */
+export interface PlayheadPose {
+  /** Index of the latest recorded frame at or before the playhead. */
+  index: number;
+  /**
+   * Angle to draw. Equals the recorded value exactly on a frame, a straight
+   * line between two recorded values between frames, and null when that frame
+   * has no measurement.
+   */
+  angle: number | null;
+  /** True only when `angle` was blended between two recorded frames. */
+  interpolated: boolean;
+}
+
+/**
+ * Display-only smoothing for replay: the angle at `timeMs` on the trace's own
+ * timeline, blended linearly between the two surrounding recorded frames.
+ *
+ * It never invents motion across a gap: if the earlier frame has no
+ * measurement the result is null, and if the NEXT frame has none, or the two
+ * frames are further apart than `maxGapMs` (a dropped stretch), the earlier
+ * value is held rather than drawn towards something unmeasured. The readouts
+ * beside the view keep showing recorded frames; this only changes how the limb
+ * travels between them.
+ */
+export function poseAtTime(
+  trace: Pick<AngleSample, 'timestamp_ms' | 'angle_deg'>[],
+  timeMs: number,
+  maxGapMs = Number.POSITIVE_INFINITY,
+): PlayheadPose {
+  if (trace.length === 0) return { index: 0, angle: null, interpolated: false };
+  // Binary search for the last frame with timestamp <= timeMs.
+  let low = 0;
+  let high = trace.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (trace[mid].timestamp_ms <= timeMs) low = mid;
+    else high = mid - 1;
+  }
+  const index = low;
+  const here = trace[index];
+  const next = trace[index + 1];
+  if (!next || here.angle_deg === null) {
+    return { index, angle: here.angle_deg, interpolated: false };
+  }
+  const span = next.timestamp_ms - here.timestamp_ms;
+  if (next.angle_deg === null || span <= 0 || span > maxGapMs || timeMs <= here.timestamp_ms) {
+    return { index, angle: here.angle_deg, interpolated: false };
+  }
+  const fraction = Math.min((timeMs - here.timestamp_ms) / span, 1);
+  return {
+    index,
+    angle: here.angle_deg + (next.angle_deg - here.angle_deg) * fraction,
+    interpolated: true,
+  };
+}
+
+/**
+ * The wedge the knee-angle overlay draws, from the thigh direction round to the
+ * shin's CURRENT direction, always the short way so its size is the interior
+ * hip-knee-ankle angle.
+ *
+ * `thighAngle` and `shinRestAngle` are the directions (radians, in the rig's
+ * bend plane) from the knee to the hip and to the ankle in the rig's authored
+ * straight-leg pose; `rotationZ` is the lower leg's current hinge rotation.
+ * Taking the rotation from what is actually drawn keeps the overlay glued to
+ * the limb, including while it eases between frames.
+ */
+export function kneeArcSweep(thighAngle: number, shinRestAngle: number, rotationZ: number) {
+  const shin = shinRestAngle + rotationZ;
+  const raw = shin - thighAngle;
+  // Normalise to (-PI, PI] so the wedge never takes the long way round.
+  const delta = Math.atan2(Math.sin(raw), Math.cos(raw));
+  return { start: thighAngle, delta, interiorDeg: (Math.abs(delta) * 180) / Math.PI };
+}
+
+/** Which way the recorded angle is moving at a frame. */
+export type MovementDirection = 'extending' | 'flexing' | 'steady' | 'unknown';
+
+/** Below this change between frames the limb is reported as steady, not moving. */
+const STEADY_THRESHOLD_DEG = 0.5;
+
+/**
+ * Observed direction of the recorded movement at `index`: the sign of the change
+ * from the nearest earlier frame that has a measurement. A rising interior angle
+ * is extending, a falling one is flexing. It describes what was recorded; it is
+ * not an instruction and implies no target.
+ */
+export function movementDirectionAt(
+  trace: Pick<AngleSample, 'angle_deg'>[],
+  index: number,
+): MovementDirection {
+  const current = trace[index]?.angle_deg;
+  if (current === null || current === undefined) return 'unknown';
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const previous = trace[i].angle_deg;
+    if (previous === null) continue;
+    const change = current - previous;
+    if (Math.abs(change) < STEADY_THRESHOLD_DEG) return 'steady';
+    return change > 0 ? 'extending' : 'flexing';
+  }
+  return 'unknown';
+}

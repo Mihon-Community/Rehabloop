@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isLocalDemoSession } from './auth';
-import { supabase } from './supabase';
+import { getSupabase } from './supabase';
 
 export const CAMERA_CONSENT_VERSION = 'camera-processing-v1';
 export const CAMERA_CONSENT_PURPOSE = 'camera_processing';
@@ -31,6 +31,7 @@ export async function createCameraConsent(patientId: string): Promise<string> {
     return health.storage_mode === 'supabase' ? SEEDED_DEMO_CONSENT_ID : MEMORY_DEMO_CONSENT_ID;
   }
 
+  const supabase = await getSupabase();
   if (!supabase) {
     throw new Error('Supabase sign-in is required to save camera consent in this environment.');
   }

@@ -15,7 +15,7 @@ import type {
   UpdateProtocolRequest,
 } from '../types';
 import { getLocalDemoToken } from './auth';
-import { supabase } from './supabase';
+import { getSupabase } from './supabase';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
@@ -48,6 +48,7 @@ async function requestText(path: string, init?: RequestInit): Promise<string> {
 }
 
 async function send(path: string, init?: RequestInit): Promise<Response> {
+  const supabase = await getSupabase();
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
   const accessToken = data.session?.access_token ?? getLocalDemoToken();
   const headers = new Headers(init?.headers);

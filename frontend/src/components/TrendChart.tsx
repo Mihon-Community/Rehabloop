@@ -1,285 +1,151 @@
 import { useId, useState } from 'react';
-import {
-  Area,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { ChartCard, ChartTooltip, type ChartRange } from './ChartCard';
+import { ChartCard, ChartRangeControl, type ChartRange } from './ChartCard';
 import type { DataSource, SessionRecord } from '@/types';
-import { formatSessionDate, shortDateLabel } from '@/lib/format';
-import { Activity, ChartNoAxesCombined, Gauge } from '@/components/icon';
+import { Activity, ChartNoAxesCombined, Gauge, Repeat } from '@/components/icon';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { SESSION_SYNC_ID, toSessionPoints, type ChartTarget } from './charts/points';
+import { RepsTargetChart, RepsTargetChartTable } from './charts/RepsTargetChart';
+import { AngleRangeChart, AngleRangeChartTable } from './charts/AngleRangeChart';
+import { UsableFramesChart, UsableFramesChartTable } from './charts/UsableFramesChart';
 
-// Both charts plot a SINGLE series, so both use var(--chart-1) only. Slot 2 is
-// reserved for the Recovery Twin comparison.
 interface Props {
   sessions: SessionRecord[];
   source: DataSource;
+  /** Clinician-configured protocol targets; drawn neutrally when present. */
+  target?: ChartTarget;
 }
 
 const DAY_MS = 86_400_000;
+const PLOT_HEIGHT = 220;
+
+const isDated = (s: SessionRecord): boolean =>
+  Boolean(s.started_at) && !Number.isNaN(Date.parse(s.started_at ?? ''));
 
 /** Filters already-loaded sessions, relative to the latest loaded session. */
 function filterByRange(sessions: SessionRecord[], range: ChartRange): SessionRecord[] {
-  if (range === 'all' || !sessions.length) return sessions;
+  if (range === 'all' || !sessions.length || !sessions.every(isDated)) return sessions;
   const days = range === '7d' ? 7 : 30;
-  // Without dates there is nothing to filter on, and nothing to invent: show all.
-  const times = sessions.map((s) => Date.parse(s.started_at ?? '')).filter((t) => !Number.isNaN(t));
-  if (times.length < sessions.length) return sessions;
+  const times = sessions.map((s) => Date.parse(s.started_at ?? ''));
   const cutoff = Math.max(...times) - days * DAY_MS;
   return sessions.filter((s) => Date.parse(s.started_at ?? '') > cutoff);
 }
 
-function toPoints(list: SessionRecord[]) {
-  return list.map((session, index) => ({
-    // An undated record is labelled by its position, never given a made-up date.
-    date: session.started_at ? formatSessionDate(session.started_at) : `Session ${index + 1}`,
-    reps: session.completed_reps ?? null,
-    quality: session.usable_frame_pct ?? null,
-    status: session.status,
-  }));
-}
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function makeTable(rows: SessionRecord[]) {
+function EmptyPlot() {
   return (
-    <table className="data-table">
-      <caption>Recorded session values (repetitions are counts; quality is a percentage)</caption>
-      <thead>
-        <tr>
-          <th scope="col">Date</th>
-          <th scope="col">Completed reps (count)</th>
-          <th scope="col">Usable frames (%)</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((session) => (
-          <tr key={session.id}>
-            <td>{formatSessionDate(session.started_at)}</td>
-            <td>{session.completed_reps ?? 'not reported'}</td>
-            <td>
-              {session.usable_frame_pct !== undefined
-                ? `${session.usable_frame_pct}%`
-                : 'not reported'}
-            </td>
-            <td>{session.status}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="chart-empty" role="status">
+      No recorded sessions are available for this chart yet.
+    </div>
   );
 }
 
-const axisTick = { fill: 'var(--muted-foreground)', fontSize: 12 };
-const axisLabel = { fill: 'var(--muted-foreground)', fontSize: 12 };
-const gridStroke = 'var(--chart-paper)';
-
-/** Stored session values only. Two complementary views with table alternatives. */
-export function TrendChart({ sessions: allSessions, source }: Props) {
-  const [repRange, setRepRange] = useState<ChartRange>('all');
-  const [qualityRange, setQualityRange] = useState<ChartRange>('all');
+/**
+ * Stored session values only, as three stacked small multiples that share one
+ * range control and one crosshair (Recharts syncId). Each chart stays mounted
+ * across range changes so its marks glide to the new values instead of
+ * redrawing; nothing is keyed on the range or the theme.
+ */
+export function TrendChart({ sessions: allSessions, source, target }: Props) {
+  const [range, setRange] = useState<ChartRange>('all');
+  const reducedMotion = useReducedMotion();
   const rawId = useId().replace(/:/g, '');
-  const lineTitleId = `reps-title-${rawId}`;
-  const barTitleId = `quality-title-${rawId}`;
-  const gradientId = `reps-fill-${rawId}`;
 
-  const repSessions = filterByRange(allSessions, repRange);
-  const qualitySessions = filterByRange(allSessions, qualityRange);
-  const repData = toPoints(repSessions);
-  const qualityData = toPoints(qualitySessions);
-  const repCount = repData.filter((point) => point.reps !== null).length;
-  const qualityCount = qualityData.filter((point) => point.quality !== null).length;
-  // Most recent reported value: the only point that gets a direct label.
-  const lastRepIndex = repData.reduce((last, point, i) => (point.reps !== null ? i : last), -1);
+  const allDated = allSessions.length > 0 && allSessions.every(isDated);
+  // Without recorded dates there is nothing to filter on, and nothing to invent.
+  const effectiveRange: ChartRange = allDated ? range : 'all';
+  const points = toSessionPoints(filterByRange(allSessions, effectiveRange));
+
+  const repsCount = points.filter((p) => p.reps !== null).length;
+  const angleCount = points.filter((p) => p.angleBand !== null).length;
+  const usableCount = points.filter((p) => p.usable !== null).length;
+  const xAxis = allDated
+    ? 'X axis: session date.'
+    : 'X axis: session order (session dates were not recorded).';
+  const shared =
+    'Values are stored session values; missing values appear as gaps and as “Not recorded” in the table. Hollow marks show sessions with quality flags, a recording limitation.';
+
+  // Caption sentences follow the same conditions the plots use to draw targets.
+  const hasRepsTarget =
+    (typeof target?.reps === 'number' && Number.isFinite(target.reps)) ||
+    points.some((p) => p.target !== null);
+  const hasAngleBand =
+    typeof target?.angleMin === 'number' &&
+    Number.isFinite(target.angleMin) &&
+    typeof target?.angleMax === 'number' &&
+    Number.isFinite(target.angleMax);
+  const repsTargetText = hasRepsTarget
+    ? 'A dashed neutral line or dash marks the configured target.'
+    : 'No configured target is shown.';
+  const angleTargetText = hasAngleBand
+    ? 'A translucent neutral band marks the configured target range.'
+    : 'No configured target is shown.';
+
+  const plotProps = {
+    points,
+    target,
+    reducedMotion,
+    syncId: SESSION_SYNC_ID,
+    height: PLOT_HEIGHT,
+  };
 
   return (
     <div className="screen-stack">
-      <ChartCard
-        titleId={lineTitleId}
-        title="Completed repetitions over time"
-        icon={<ChartNoAxesCombined className="size-5" />}
-        caption={`Line chart of completed repetitions from ${repCount} recorded session${repCount === 1 ? '' : 's'}. X axis: session date. Y axis: repetitions (count). Missing values appear as gaps and as “not reported” in the table.`}
-        ariaLabel="Line chart of completed repetitions by session date"
-        source={source}
-        range={repRange}
-        onRangeChange={setRepRange}
-        table={makeTable(repSessions)}
-      >
-        {repCount ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={repData} margin={{ top: 16, right: 16, bottom: 8, left: 0 }}>
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={gridStroke} strokeDasharray="3 5" vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={axisTick}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={shortDateLabel}
-                interval="preserveStartEnd"
-                minTickGap={16}
-                label={{
-                  value: 'Session date',
-                  position: 'insideBottom',
-                  offset: -4,
-                  ...axisLabel,
-                }}
-              />
-              <YAxis
-                width={54}
-                tick={axisTick}
-                axisLine={false}
-                tickLine={false}
-                label={{ value: 'Reps (count)', angle: -90, position: 'insideLeft', ...axisLabel }}
-                allowDecimals={false}
-              />
-              {/* Hairline dashed crosshair; no legend because one series is
-                  already named by the card title. */}
-              <Tooltip
-                cursor={{
-                  stroke: 'var(--muted-foreground)',
-                  strokeWidth: 1,
-                  strokeDasharray: '3 3',
-                }}
-                content={
-                  <ChartTooltip formatValue={(value) => `Completed reps: ${value} repetitions`} />
-                }
-              />
-              <Area
-                type="monotone"
-                dataKey="reps"
-                stroke="none"
-                fill={`url(#${gradientId})`}
-                connectNulls={false}
-                isAnimationActive={false}
-                animationDuration={450}
-                legendType="none"
-              />
-              <Line
-                type="monotone"
-                dataKey="reps"
-                name="Completed repetitions (count)"
-                stroke="var(--chart-1)"
-                strokeWidth={2.5}
-                dot={{ r: 4, fill: 'var(--chart-1)', stroke: 'var(--card)', strokeWidth: 2 }}
-                activeDot={{ r: 6, stroke: 'var(--card)', strokeWidth: 2 }}
-                connectNulls={false}
-                isAnimationActive={false}
-                animationDuration={450}
-                label={(props: unknown) => {
-                  const { x, y, value, index } = props as {
-                    x?: number;
-                    y?: number;
-                    value?: number | null;
-                    index?: number;
-                  };
-                  if (index !== lastRepIndex || value == null || x == null || y == null) {
-                    return <g />;
-                  }
-                  return (
-                    <text
-                      x={x}
-                      y={y - 12}
-                      textAnchor="middle"
-                      fontSize={13}
-                      fontWeight={700}
-                      fill="var(--foreground)"
-                      style={{ fontVariantNumeric: 'tabular-nums' }}
-                    >
-                      {value}
-                    </text>
-                  );
-                }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+      <div className="flex flex-wrap items-center gap-3">
+        {allDated ? (
+          <ChartRangeControl
+            range={range}
+            onRangeChange={setRange}
+            label="Date range for all charts below (filters loaded sessions only)"
+          />
         ) : (
-          <div className="chart-empty" role="status">
-            No chart data is available yet.
-          </div>
+          <p className="meta" role="note">
+            Date filters need recorded session dates. All loaded sessions are shown.
+          </p>
         )}
+        <p className="meta">
+          {plural(points.length, 'session')} shown. Hover or focus a chart to compare one session
+          across all three.
+        </p>
+      </div>
+
+      <ChartCard
+        titleId={`reps-title-${rawId}`}
+        title="Completed repetitions against target"
+        icon={<Repeat className="size-5" />}
+        caption={`Bar chart of completed repetitions from ${plural(repsCount, 'recorded session')}. ${xAxis} Y axis: completed repetitions (count). ${repsTargetText} ${shared}`}
+        source={source}
+        table={<RepsTargetChartTable points={points} target={target} />}
+      >
+        {points.length ? <RepsTargetChart {...plotProps} /> : <EmptyPlot />}
       </ChartCard>
 
       <ChartCard
-        titleId={barTitleId}
-        title="Measurement quality by session"
-        icon={<Gauge className="size-5" />}
-        caption={`Bar chart of usable frames from ${qualityCount} recorded session${qualityCount === 1 ? '' : 's'}. X axis: session date. Y axis: usable frames (%). Missing values appear as “not reported” in the table.`}
-        ariaLabel="Bar chart of usable frame percentage by session date"
+        titleId={`angle-title-${rawId}`}
+        title="Projected knee angle range per session"
+        icon={<ChartNoAxesCombined className="size-5" />}
+        caption={`Floating bar chart from ${plural(angleCount, 'recorded session')}; each bar spans the lowest to the highest projected knee angle in that session. ${xAxis} Y axis: projected knee angle (estimate, degrees, one decimal). Angles are estimates from one camera view. ${angleTargetText} ${shared}`}
         source={source}
-        range={qualityRange}
-        onRangeChange={setQualityRange}
-        table={makeTable(qualitySessions)}
+        table={<AngleRangeChartTable points={points} target={target} />}
       >
-        {qualityCount ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={qualityData} margin={{ top: 16, right: 16, bottom: 8, left: 0 }}>
-              <CartesianGrid stroke={gridStroke} strokeDasharray="3 5" vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={axisTick}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={shortDateLabel}
-                interval="preserveStartEnd"
-                minTickGap={16}
-                label={{
-                  value: 'Session date',
-                  position: 'insideBottom',
-                  offset: -4,
-                  ...axisLabel,
-                }}
-              />
-              <YAxis
-                width={54}
-                tick={axisTick}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(value: number) => `${value}%`}
-                label={{
-                  value: 'Usable frames (%)',
-                  angle: -90,
-                  position: 'insideLeft',
-                  ...axisLabel,
-                }}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--muted-bg)', fillOpacity: 0.5 }}
-                content={<ChartTooltip formatValue={(value) => `Usable frames: ${value}%`} />}
-              />
-              <Bar
-                dataKey="quality"
-                name="Usable frames (%)"
-                fill="var(--chart-1)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={36}
-                isAnimationActive={false}
-                animationDuration={450}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="chart-empty" role="status">
-            No quality data is available yet.
-          </div>
-        )}
+        {points.length ? <AngleRangeChart {...plotProps} /> : <EmptyPlot />}
+      </ChartCard>
+
+      <ChartCard
+        titleId={`usable-title-${rawId}`}
+        title="Usable sampled frames per session"
+        icon={<Gauge className="size-5" />}
+        caption={`Line chart of usable sampled frames from ${plural(usableCount, 'recorded session')}. ${xAxis} Y axis: usable sampled frames (percent of sampled frames that passed the configured quality checks). This describes recording quality, not the exercise. ${shared}`}
+        source={source}
+        table={<UsableFramesChartTable points={points} />}
+      >
+        {points.length ? <UsableFramesChart {...plotProps} /> : <EmptyPlot />}
       </ChartCard>
 
       <p className="meta flex items-center gap-2">
         <Activity className="size-4" aria-hidden="true" />
-        Both charts use stored session values only. Angles and quality are estimates from one camera
-        view; no clinical conclusion is drawn from them.
+        These charts use stored session values only. Angles and quality are estimates from one
+        camera view; no clinical conclusion is drawn from them.
       </p>
     </div>
   );

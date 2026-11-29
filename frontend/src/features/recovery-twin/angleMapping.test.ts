@@ -3,10 +3,13 @@ import { Vector3 } from 'three';
 import {
   compareAtFrame,
   frameAtElapsed,
+  kneeArcSweep,
+  movementDirectionAt,
   kneeRotationDeg,
   kneeRotationRadians,
   nearestByTimestamp,
   nominalStepMs,
+  poseAtTime,
   REST_POSE_ANGLE_DEG,
 } from './angleMapping';
 import { demoAngleTrace, demoCompareTrace } from '@/lib/mocks/fixtures';
@@ -280,5 +283,101 @@ describe('angle-to-pose consistency against the rig geometry', () => {
     const rendered = (Math.acos(toHip.dot(toAnkle)) * 180) / Math.PI;
     expect(rendered).toBeCloseTo(154.3, 1);
     expect(Math.abs(rendered - 115.7)).toBeGreaterThan(35);
+  });
+});
+
+describe('poseAtTime (display-only smoothing)', () => {
+  const trace = [
+    frame({ timestamp_ms: 0, angle_deg: 100 }),
+    frame({ timestamp_ms: 500, angle_deg: 140 }),
+    frame({ timestamp_ms: 1000, angle_deg: null, usable: false }),
+    frame({ timestamp_ms: 1500, angle_deg: 120 }),
+  ];
+
+  it('returns recorded values exactly on a frame', () => {
+    expect(poseAtTime(trace, 0)).toEqual({ index: 0, angle: 100, interpolated: false });
+    expect(poseAtTime(trace, 500)).toMatchObject({ index: 1, angle: 140, interpolated: false });
+  });
+
+  it('blends linearly between two recorded frames', () => {
+    const pose = poseAtTime(trace, 250);
+    expect(pose.index).toBe(0);
+    expect(pose.angle).toBeCloseTo(120);
+    expect(pose.interpolated).toBe(true);
+  });
+
+  it('never draws towards a missing frame: it holds the earlier value', () => {
+    const pose = poseAtTime(trace, 750);
+    expect(pose).toEqual({ index: 1, angle: 140, interpolated: false });
+  });
+
+  it('reports a missing frame as null and does not blend out of it', () => {
+    expect(poseAtTime(trace, 1000).angle).toBeNull();
+    expect(poseAtTime(trace, 1250).angle).toBeNull();
+  });
+
+  it('holds across a gap longer than maxGapMs', () => {
+    const sparse = [
+      frame({ timestamp_ms: 0, angle_deg: 100 }),
+      frame({ timestamp_ms: 5000, angle_deg: 160 }),
+    ];
+    expect(poseAtTime(sparse, 2500, 1000)).toEqual({ index: 0, angle: 100, interpolated: false });
+  });
+
+  it('holds the final recorded frame past the end of the trace', () => {
+    expect(poseAtTime(trace, 99999)).toMatchObject({ index: 3, angle: 120, interpolated: false });
+  });
+
+  it('handles an empty trace', () => {
+    expect(poseAtTime([], 100)).toEqual({ index: 0, angle: null, interpolated: false });
+  });
+});
+
+describe('kneeArcSweep (angle overlay geometry)', () => {
+  // Thigh pointing up, shin pointing down at rest: a straight leg.
+  const thigh = Math.PI / 2;
+  const shinRest = -Math.PI / 2;
+
+  it('spans the measured interior angle for any flexion', () => {
+    for (const angle of [180, 150, 120, 90, 45, 10]) {
+      const sweep = kneeArcSweep(thigh, shinRest, kneeRotationRadians(angle));
+      expect(sweep.interiorDeg).toBeCloseTo(angle, 6);
+    }
+  });
+
+  it('never takes the long way round', () => {
+    for (const angle of [170, 100, 20]) {
+      const { delta } = kneeArcSweep(thigh, shinRest, kneeRotationRadians(angle));
+      expect(Math.abs(delta)).toBeLessThanOrEqual(Math.PI + 1e-9);
+    }
+  });
+
+  it('starts at the thigh direction', () => {
+    expect(kneeArcSweep(thigh, shinRest, 0).start).toBe(thigh);
+  });
+});
+
+describe('movementDirectionAt (observed direction only)', () => {
+  const t = [
+    frame({ angle_deg: 100 }),
+    frame({ angle_deg: 120 }),
+    frame({ angle_deg: 119.8 }),
+    frame({ angle_deg: null, usable: false }),
+    frame({ angle_deg: 90 }),
+  ];
+  it('reports a rising angle as extending and a falling one as flexing', () => {
+    expect(movementDirectionAt(t, 1)).toBe('extending');
+    expect(movementDirectionAt(t, 4)).toBe('flexing');
+  });
+  it('reports tiny changes as steady', () => {
+    expect(movementDirectionAt(t, 2)).toBe('steady');
+  });
+  it('is unknown with no measurement or no earlier frame', () => {
+    expect(movementDirectionAt(t, 0)).toBe('unknown');
+    expect(movementDirectionAt(t, 3)).toBe('unknown');
+    expect(movementDirectionAt(t, 99)).toBe('unknown');
+  });
+  it('compares against the nearest earlier measured frame across a gap', () => {
+    expect(movementDirectionAt(t, 4)).toBe('flexing'); // 90 vs 119.8 across the gap
   });
 });

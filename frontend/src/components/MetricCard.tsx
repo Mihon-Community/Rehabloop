@@ -1,42 +1,37 @@
 import type { ReactNode } from 'react';
-import { Line, LineChart, ResponsiveContainer } from 'recharts';
-import { Minus, TrendingDown, TrendingUp } from '@/components/icon';
 import { Card } from '@/components/base';
+import { Sparkline } from '@/components/charts/Sparkline';
 import { Skeleton } from '@/components/ui/skeleton';
 import '@/styles/dashboard.css';
 
-interface Trend {
-  direction: 'up' | 'down' | 'flat';
-  label: string;
-}
-
+/**
+ * A headline number with an optional sparkline. There is deliberately no trend
+ * or direction chip: for patient measurements a change is not good or bad in
+ * itself, so no arrow or colour suggests one. A sparkline must plot the same
+ * measure as the headline number above it.
+ */
 export function MetricCard({
   label,
   value,
   unit,
   hint,
   icon,
-  trend,
   sparkline,
+  sparklineFlags,
+  sparklineLabel,
 }: {
   label: string;
   value: string | number;
   unit?: string;
   hint?: string;
   icon?: ReactNode;
-  trend?: Trend;
-  /** Optional recorded values, drawn as a static line (no animation). */
-  sparkline?: number[];
+  /** Optional recorded values, oldest first, drawn as a static line (no animation). Null is a gap. */
+  sparkline?: (number | null)[];
+  /** Parallel to `sparkline`: true where that session carries quality flags (hollow dot). */
+  sparklineFlags?: boolean[];
+  /** What the sparkline measures, spoken in its accessible name. Defaults to the card label. */
+  sparklineLabel?: string;
 }) {
-  const trendIcon =
-    trend?.direction === 'up' ? (
-      <TrendingUp className="size-3.5" aria-hidden="true" />
-    ) : trend?.direction === 'down' ? (
-      <TrendingDown className="size-3.5" aria-hidden="true" />
-    ) : (
-      <Minus className="size-3.5" aria-hidden="true" />
-    );
-
   return (
     <Card className="metric-card metric-card-aurora gap-1 p-4">
       <div className="metric-card-head">
@@ -47,27 +42,8 @@ export function MetricCard({
         {value}
         {unit ? <small>{unit}</small> : null}
       </span>
-      {trend ? (
-        <span className={`trend-chip trend-chip-${trend.direction}`}>
-          {trendIcon}
-          {trend.label}
-        </span>
-      ) : null}
-      {sparkline && sparkline.length > 1 ? (
-        <div className="h-8 w-full" aria-hidden="true">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={sparkline.map((v, i) => ({ i, v }))}>
-              <Line
-                type="monotone"
-                dataKey="v"
-                stroke="var(--chart-1)"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+      {sparkline ? (
+        <Sparkline values={sparkline} flagged={sparklineFlags} label={sparklineLabel ?? label} />
       ) : null}
       {hint ? <span className="meta">{hint}</span> : null}
     </Card>

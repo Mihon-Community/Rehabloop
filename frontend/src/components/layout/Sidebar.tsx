@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { prefetchRoute } from '@/app/routes';
 import { HeartPulse, PanelLeftClose, PanelLeftOpen, X } from '@/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -37,6 +38,8 @@ function SidebarLink({
       to={to}
       end={to === '/'}
       onClick={onNavigate}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
       aria-label={collapsed ? label : undefined}
       className="nav-link"
     >
@@ -133,14 +136,6 @@ export function Sidebar({
       </nav>
 
       <div className="relative shrink-0">
-        <svg
-          className="ecg-rule block h-2.5 w-full px-3 text-[var(--sidebar-primary)]"
-          viewBox="0 0 240 10"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 5h88l5-4 4 8 5-8 4 4h130" />
-        </svg>
         <div className="sidebar-status">
           <span className="sidebar-status-dot" aria-hidden="true" />
           <p className="sidebar-status-text nav-status-text">

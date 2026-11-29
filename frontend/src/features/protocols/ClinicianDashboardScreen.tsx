@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
+import { oneDecimal, toSessionPoints } from '../../components/charts/points';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,6 +34,8 @@ import {
   CalendarClock,
   ClipboardCheck,
   GitBranch,
+  Gauge,
+  Repeat,
   SlidersHorizontal,
   Stethoscope,
   Users,
@@ -51,6 +54,7 @@ const FOLLOW_UP_STATUS_TEXT: Record<FollowUpStatus, string> = {
 
 const FOLLOW_UP_INTERVAL_MIN_DAYS = 1;
 const FOLLOW_UP_INTERVAL_MAX_DAYS = 365;
+const SPARKLINE_SESSIONS = 8;
 
 /** An empty interval is valid (not set); a set one must be a whole number of days in range. */
 function intervalProblem(value: number | undefined): string | null {
@@ -131,6 +135,10 @@ export function ClinicianDashboardScreen() {
     selectedFollowUp?.active_protocol?.protocol_name ??
     demoPatients.find((p) => p.id === patientId)?.protocol_name;
   const flaggedSessions = progress.data?.filter((s) => s.quality_flags.length > 0).length ?? 0;
+  const recentPoints = toSessionPoints(progress.data ?? []).slice(-SPARKLINE_SESSIONS);
+  const latestReps = [...recentPoints].reverse().find((point) => point.reps !== null)?.reps ?? null;
+  const latestUsable =
+    [...recentPoints].reverse().find((point) => point.usable !== null)?.usable ?? null;
   const noAssignedPatients =
     noPatients || (patients.status === 'ready' && patientList.length === 0);
   const showRecords = !noAssignedPatients && !revoked && patientId !== undefined;
@@ -250,6 +258,26 @@ export function ClinicianDashboardScreen() {
               value={flaggedSessions}
               hint="Review before interpretation"
               icon={<AlertTriangle className="size-4" aria-hidden="true" />}
+            />
+            <MetricCard
+              label="Latest completed repetitions"
+              value={latestReps ?? 'Not recorded'}
+              unit={latestReps === null ? undefined : 'reps'}
+              hint={`Line: last ${recentPoints.length} sessions, oldest first`}
+              icon={<Repeat className="size-4" aria-hidden="true" />}
+              sparkline={recentPoints.map((point) => point.reps)}
+              sparklineFlags={recentPoints.map((point) => point.flagged)}
+              sparklineLabel="Completed repetitions (count)"
+            />
+            <MetricCard
+              label="Latest usable frames"
+              value={latestUsable === null ? 'Not recorded' : oneDecimal(latestUsable)}
+              unit={latestUsable === null ? undefined : '%'}
+              hint={`Line: last ${recentPoints.length} sessions, oldest first`}
+              icon={<Gauge className="size-4" aria-hidden="true" />}
+              sparkline={recentPoints.map((point) => point.usable)}
+              sparklineFlags={recentPoints.map((point) => point.flagged)}
+              sparklineLabel="Usable frames (percent)"
             />
           </div>
         ) : null}
