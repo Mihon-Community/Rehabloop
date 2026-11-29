@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
@@ -41,6 +50,14 @@ const TwinAvatar = lazy(() => import('./TwinAvatar'));
 const COMPARE_TOLERANCE_MS = 250;
 
 const SPEEDS = [0.5, 1, 2] as const;
+
+/* Compact wording for the narrow two-column phone layout. */
+const DIRECTION_SHORT: Record<MovementDirection, string> = {
+  extending: 'Extending',
+  flexing: 'Flexing',
+  steady: 'Steady',
+  unknown: 'No direction',
+};
 
 const DIRECTION_TEXT: Record<MovementDirection, string> = {
   extending: 'Extending: the recorded angle is rising (leg straightening).',
@@ -109,6 +126,12 @@ export function RecoveryTwinScreen() {
   const comparison = compareAtFrame(sample, demoCompareTrace, COMPARE_TOLERANCE_MS);
   const compareSample = comparison.earlier;
   const compareAngle = compareSample?.angle_deg ?? null;
+  const differenceText =
+    comparison.kind === 'comparable'
+      ? `${comparison.difference > 0 ? '+' : comparison.difference < 0 ? '−' : ''}${oneDecimal(
+          Math.abs(comparison.difference),
+        )}°`
+      : 'Not comparable';
 
   /* A reload can return a shorter trace. Clamping keeps the cursor on a frame
      that exists, so the readout never labels a frame "unavailable" when what
@@ -278,10 +301,15 @@ export function RecoveryTwinScreen() {
                 grid would sit in half the card with an empty column beside it.
                 The grid keeps minmax(0, 1fr) tracks, so neither canvas's wide
                 intrinsic size can widen the page. */}
-            <div className={compare ? 'twin-grid motion-stagger' : undefined}>
-              <div className="min-w-0">
-                <h3 className="m-0">This session</h3>
-                <p className="meta">Measured frames from the recording you are reviewing.</p>
+            <div className={compare ? 'twin-grid twin-compare motion-stagger' : undefined}>
+              <div className="min-w-0 twin-panel">
+                <div className="twin-panel-head">
+                  <span className="twin-key twin-key-this" aria-hidden="true" />
+                  <h3 className="m-0">This session</h3>
+                </div>
+                <p className="meta twin-panel-meta">
+                  Measured frames from the recording you are reviewing.
+                </p>
                 <Suspense fallback={<ViewerLoading />}>
                   <TwinAvatar
                     angle={angle}
@@ -316,8 +344,11 @@ export function RecoveryTwinScreen() {
                     }
                     aria-hidden="true"
                   />
-                  <span>
+                  <span className="twin-direction-full">
                     <strong>Recorded direction.</strong> {DIRECTION_TEXT[direction]}
+                  </span>
+                  <span className="twin-direction-short" aria-hidden="true">
+                    {DIRECTION_SHORT[direction]}
                   </span>
                 </p>
                 <p>
@@ -332,12 +363,18 @@ export function RecoveryTwinScreen() {
               </div>
 
               {compare ? (
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="m-0">Earlier session — comparison</h3>
+                <div className="min-w-0 twin-panel">
+                  <div className="twin-panel-head">
+                    <span className="twin-key twin-key-earlier" aria-hidden="true" />
+                    <h3 className="m-0">
+                      <span className="twin-title-full">Earlier session — comparison</span>
+                      <span className="twin-title-short" aria-hidden="true">
+                        Earlier
+                      </span>
+                    </h3>
                     <SimulatedBadge source="simulated" />
                   </div>
-                  <p className="meta">
+                  <p className="meta twin-panel-meta">
                     An earlier labelled demo trace, paired with this one by recorded timestamp so
                     the two frames shown are the same moment of the movement.
                   </p>
@@ -346,6 +383,7 @@ export function RecoveryTwinScreen() {
                       angle={compareAngle}
                       variant="compare"
                       context="earlier session"
+                      interactive
                       showAngleArc={showArc}
                       liveAngleRef={compareLiveRef}
                     />
@@ -355,15 +393,14 @@ export function RecoveryTwinScreen() {
                       <dt className="vitals-label">Projected angle</dt>
                       <dd className="vitals-value">{formatAngle(compareAngle)}</dd>
                     </div>
-                    <div className="min-w-0">
-                      <dt className="vitals-label">Difference (this − earlier)</dt>
-                      <dd className="vitals-value">
-                        {comparison.kind === 'comparable'
-                          ? `${comparison.difference > 0 ? '+' : comparison.difference < 0 ? '−' : ''}${oneDecimal(
-                              Math.abs(comparison.difference),
-                            )}°`
-                          : 'Not comparable'}
-                      </dd>
+                    <div className="min-w-0 twin-delta twin-delta-tile">
+                      <dt className="vitals-label">
+                        <span className="twin-label-full">Difference (this − earlier)</span>
+                        <span className="twin-label-short" aria-hidden="true">
+                          Difference
+                        </span>
+                      </dt>
+                      <dd className="vitals-value">{differenceText}</dd>
                     </div>
                   </dl>
                   {/* States WHY there is no number, rather than leaving the
@@ -402,69 +439,32 @@ export function RecoveryTwinScreen() {
                   </p>
                 </div>
               ) : null}
+              {compare ? (
+                <p className="twin-delta-bar" role="group" aria-label="Difference between sessions">
+                  <span className="twin-delta-bar-label">This − earlier</span>
+                  <strong className="twin-delta-bar-value">{differenceText}</strong>
+                </p>
+              ) : null}
             </div>
 
-            {/* Playback transport: play/pause, single-frame stepping, return to
-                the first recorded frame, and the comparison toggle. */}
-            <div className="button-row twin-transport" role="group" aria-label="Replay controls">
-              <Button
-                className="min-h-11"
-                onClick={() => {
-                  // Parked on the last frame, Play means "play it again" —
-                  // otherwise it would stop instantly with nothing to advance.
-                  if (!playing && index >= lastFrame) setIndex(0);
-                  setPlaying((v) => !v);
-                }}
-              >
-                {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                {playing ? 'Pause replay' : 'Play replay'}
-              </Button>
-              <div className="flex min-w-0 gap-2">
-                <Button
-                  variant="outline"
-                  className="min-h-11 flex-1"
-                  onClick={() => goToFrame(index - 1)}
-                  disabled={index === 0}
-                >
-                  <ArrowRight className="rotate-180" aria-hidden="true" />
-                  Previous frame
-                </Button>
-                <Button
-                  variant="outline"
-                  className="min-h-11 flex-1"
-                  onClick={() => goToFrame(index + 1)}
-                  disabled={index >= lastFrame}
-                >
-                  Next frame
-                  <ArrowRight aria-hidden="true" />
-                </Button>
-              </div>
-              {/* Returns to the first RECORDED frame rather than straightening
-                  the limb to a neutral pose: a "default pose" the session never
-                  measured would be invented movement. */}
+            {/* One shared options row under the pair: comparison, speed, smoothing
+                and arc. Speed and smoothing change only how fast and how fluidly
+                the recorded frames are played; they add no data. */}
+            <div
+              className="twin-options flex flex-wrap items-center gap-3"
+              role="group"
+              aria-label="Replay options"
+            >
               <Button
                 variant="outline"
-                className="min-h-11"
-                onClick={() => goToFrame(0)}
-                disabled={index === 0 && !playing}
-              >
-                <RotateCcw aria-hidden="true" />
-                Back to first recorded frame
-              </Button>
-              <Button
-                variant="outline"
-                className="min-h-11 twin-compare-toggle"
+                size="sm"
+                className="twin-compare-toggle"
                 onClick={() => setCompare((v) => !v)}
                 aria-pressed={compare}
               >
                 <GitCompareArrows aria-hidden="true" />
                 {compare ? 'Hide comparison' : 'Compare with earlier session'}
               </Button>
-            </div>
-
-            {/* Speed and smoothing change only how fast and how fluidly the
-                recorded frames are played; they add no data. */}
-            <div className="twin-transport flex flex-wrap items-center gap-3" role="group" aria-label="Replay speed and smoothing">
               <div className="chart-range" role="group" aria-label="Replay speed">
                 {SPEEDS.map((value) => (
                   <button
@@ -500,6 +500,55 @@ export function RecoveryTwinScreen() {
               </p>
             </div>
 
+            {/* Playback transport: play/pause, single-frame stepping and return
+                to the first recorded frame. */}
+            <div className="button-row twin-transport" role="group" aria-label="Replay controls">
+              <Button
+                className="min-h-11 twin-play"
+                onClick={() => {
+                  // Parked on the last frame, Play means "play it again" —
+                  // otherwise it would stop instantly with nothing to advance.
+                  if (!playing && index >= lastFrame) setIndex(0);
+                  setPlaying((v) => !v);
+                }}
+              >
+                {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+                <span className="twin-btn-label">{playing ? 'Pause replay' : 'Play replay'}</span>
+              </Button>
+              <div className="flex min-w-0 gap-2 twin-steps">
+                <Button
+                  variant="outline"
+                  className="min-h-11 flex-1"
+                  onClick={() => goToFrame(index - 1)}
+                  disabled={index === 0}
+                >
+                  <ArrowRight className="rotate-180" aria-hidden="true" />
+                  <span className="twin-btn-label">Previous frame</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-11 flex-1"
+                  onClick={() => goToFrame(index + 1)}
+                  disabled={index >= lastFrame}
+                >
+                  <span className="twin-btn-label">Next frame</span>
+                  <ArrowRight aria-hidden="true" />
+                </Button>
+              </div>
+              {/* Returns to the first RECORDED frame rather than straightening
+                  the limb to a neutral pose: a "default pose" the session never
+                  measured would be invented movement. */}
+              <Button
+                variant="outline"
+                className="min-h-11 twin-first"
+                onClick={() => goToFrame(0)}
+                disabled={index === 0 && !playing}
+              >
+                <RotateCcw aria-hidden="true" />
+                <span className="twin-btn-label">Back to first recorded frame</span>
+              </Button>
+            </div>
+
             {/* Explicit label/value pairing: the <label> names the slider, the
                 <output> restates the position for sighted users, and
                 aria-valuetext gives a keyboard user the same reading. */}
@@ -508,13 +557,19 @@ export function RecoveryTwinScreen() {
                 <label htmlFor={timelineId} className="text-sm font-semibold">
                   Timeline — recorded frames
                 </label>
-                <output htmlFor={timelineId} className="meta tabular-nums">
+                <output htmlFor={timelineId} className="twin-readout tabular-nums">
                   {frameLabel} · {formatSeconds(sample?.timestamp_ms ?? 0)} · {formatAngle(angle)}
                 </output>
               </div>
               <input
                 id={timelineId}
                 type="range"
+                className="twin-scrubber"
+                style={
+                  {
+                    '--twin-progress': `${lastFrame ? (index / lastFrame) * 100 : 0}%`,
+                  } as CSSProperties
+                }
                 min={0}
                 max={lastFrame}
                 step={1}

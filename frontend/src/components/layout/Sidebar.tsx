@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { prefetchRoute } from '@/app/routes';
+import { Button } from '@/components/base';
 import { HeartPulse, PanelLeftClose, PanelLeftOpen, X } from '@/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -94,14 +95,16 @@ export function Sidebar({
           </p>
         </div>
         {onClose ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="nav-collapse shrink-0"
+            className="nav-collapse"
           >
             <X className="size-4" aria-hidden="true" />
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -139,8 +142,10 @@ export function Sidebar({
           <div className="flex justify-center px-3 pb-3">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={onToggleCollapse}
                   aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                   aria-expanded={!collapsed}
@@ -148,7 +153,7 @@ export function Sidebar({
                   className="nav-collapse"
                 >
                   <ToggleIcon className="size-[18px]" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="right">
                 {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

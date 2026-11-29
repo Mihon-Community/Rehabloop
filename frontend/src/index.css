@@ -82,6 +82,11 @@
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display:
     'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Inter Variable', system-ui, sans-serif;
+  /* Key figures only (metric values, vitals, the comparison difference): a
+     monospaced instrument-readout face so the numbers that matter read as data,
+     distinct from headings and body text. System fonts, so nothing to download. */
+  --font-figure:
+    'Cascadia Mono', 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --camera-surface: #122634;
   --camera-point: #5eead4;
@@ -990,10 +995,10 @@ button.primary:focus-visible,
   color: var(--muted-foreground);
 }
 .metric-value {
-  font-family: var(--font-display);
-  font-size: 1.85rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-figure);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   color: var(--foreground);
 }
 .metric-value small {
@@ -1610,10 +1615,10 @@ input[type='range'] {
 .vitals-value {
   display: block;
   margin-top: 0.15rem;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  font-family: var(--font-figure);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   color: var(--foreground);
 }
 
@@ -2054,9 +2059,10 @@ input[type='range'] {
 
 /* Quieter chrome ------------------------------------------------------------
    Fewer hairlines: cards separate by gap and a soft shadow rather than an
-   outline plus an inner highlight. Only the top/right/bottom edges are cleared,
-   so the coloured left borders that carry meaning (triage tones, accent cards)
-   stay. The sidebar loses its heartbeat rule and inner dividers, and neither
+   outline plus an inner highlight, and the coloured left-edge stripes (triage,
+   accent, alert, banner) are flattened too, so cards read as one calm family
+   instead of a patchwork of coloured lines. Status is still carried by the
+   pills, icons and labels inside each card, and by the tinted backgrounds. The sidebar loses its heartbeat rule and inner dividers, and neither
    the page nor the sidebar draws a scrollbar (scrolling still works by wheel,
    touch, keyboard and drag). */
 .card,
@@ -2089,4 +2095,101 @@ html,
 html::-webkit-scrollbar,
 .sidebar-shell nav::-webkit-scrollbar {
   display: none;
+}
+.card-triage,
+.card-accent-left,
+.patient-banner,
+.error-message,
+.landing-glass,
+[class*='border-l-4'] {
+  border-left-width: 1px;
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+
+/* ---- Mobile tables: one card per row --------------------------------------
+   Below 640px a wide table cannot be read by scrolling sideways, so each row
+   becomes a small card: the first cell (the date or measure name) is the card
+   title, and every other cell shows "column heading: value". useStackedTables()
+   supplies the data-label text and keeps table roles for assistive tech. The
+   header row is hidden visually but stays in the page. */
+@media (max-width: 640px) {
+  table.data-table,
+  table.data-table tbody,
+  table.data-table tr,
+  table.data-table th,
+  table.data-table td {
+    display: block;
+  }
+  table.data-table {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  table.data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  table.data-table caption {
+    display: block;
+    padding-bottom: 0.5rem;
+  }
+  table.data-table tbody tr {
+    margin-bottom: 0.7rem;
+    padding: 0.15rem 0 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+  }
+  table.data-table tbody tr:nth-child(even) > *,
+  table.data-table tbody tr:hover > * {
+    background: transparent;
+  }
+  table.data-table tbody th,
+  table.data-table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0.9rem;
+    border-bottom: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  /* "Column heading" before each value. */
+  table.data-table tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 42%;
+    max-width: 42%;
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  /* The row label becomes the card title. */
+  table.data-table tbody th {
+    display: block;
+    margin-bottom: 0.2rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    background: color-mix(in srgb, var(--muted-bg) 60%, transparent) !important;
+    text-align: left;
+    white-space: normal;
+  }
+  table.data-table a {
+    white-space: normal;
+  }
+  .overflow-x-auto:has(> table.data-table) {
+    overflow-x: visible;
+  }
 }

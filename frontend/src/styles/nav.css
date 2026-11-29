@@ -43,8 +43,18 @@
     background-color var(--dur-hover) var(--ease-aurora);
 }
 .nav-link:hover {
+  /* A clear shift on hover: the link takes the theme's bright sidebar accent
+     on a tinted wash, and its icon follows. The active page keeps its own
+     filled pill, so hover and current stay distinguishable. */
+  color: var(--sidebar-primary);
+  background: color-mix(in srgb, var(--sidebar-primary) 16%, transparent);
+}
+.nav-link:hover svg {
+  color: var(--sidebar-primary);
+}
+.nav-link[aria-current='page']:hover {
   color: var(--sidebar-foreground);
-  background: color-mix(in srgb, var(--sidebar-accent) 55%, transparent);
+  background: transparent;
 }
 .nav-link[aria-current='page'] {
   color: var(--sidebar-foreground);
@@ -104,7 +114,17 @@
   transition: background-color var(--dur-hover) var(--ease-aurora);
 }
 .nav-collapse:hover {
-  background: var(--sidebar-accent);
+  background: color-mix(in srgb, var(--sidebar-primary) 18%, transparent);
+  color: var(--sidebar-primary);
+}
+/* The shared Button supplies shape, focus ring and touch size; these keep it in
+   the sidebar's palette instead of the page's ghost-button colours. */
+.nav-collapse.nav-collapse {
+  color: var(--sidebar-foreground);
+}
+.nav-collapse.nav-collapse:hover {
+  color: var(--sidebar-primary);
+  background: color-mix(in srgb, var(--sidebar-primary) 18%, transparent);
 }
 
 /* Topbar: floating glass strip with rounded corners. */
