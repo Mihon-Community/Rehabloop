@@ -18,35 +18,35 @@ export interface NavItem {
   icon: IconComponent;
 }
 
-/* Grouped the way a care team talks about the work: who the patient is, the
-   capture itself, the clinical record, then recovery. */
+/* Ordered as the journey runs: start, read the protocol and capture a session,
+   look back at what was recorded, then the clinician's view, then preferences. */
 export const navGroups: { name: string; items: NavItem[] }[] = [
   {
-    name: 'Patient',
+    name: 'Start',
     items: [
       { to: '/', label: 'Overview', icon: Home },
       { to: '/home', label: 'Patient home', icon: Activity },
     ],
   },
   {
-    name: 'Session capture',
+    name: 'Your session',
     items: [
+      { to: '/protocols/protocol-demo-1', label: 'Protocol', icon: ClipboardList },
       { to: '/setup', label: 'Camera setup', icon: Video },
       { to: '/sessions/session-demo-1/live', label: 'Live session', icon: Activity },
       { to: '/sessions/session-demo-1/result', label: 'Result', icon: FileText },
     ],
   },
   {
-    name: 'Clinical record',
+    name: 'Review',
     items: [
-      { to: '/protocols/protocol-demo-1', label: 'Protocol', icon: ClipboardList },
+      { to: '/twin', label: 'Recovery Twin', icon: Box },
       { to: '/follow-up', label: 'Follow-up record', icon: CalendarClock },
-      { to: '/clinician', label: 'Clinician', icon: Stethoscope },
     ],
   },
   {
-    name: 'Recovery',
-    items: [{ to: '/twin', label: 'Recovery Twin', icon: Box }],
+    name: 'For clinicians',
+    items: [{ to: '/clinician', label: 'Clinician', icon: Stethoscope }],
   },
   {
     name: 'Preferences',
