@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
@@ -110,7 +111,7 @@ export function RecoveryTwinScreen() {
   const timelineId = `twin-timeline-${rawId}`;
   const timelineNoteId = `twin-timeline-note-${rawId}`;
 
-  const trace: AngleSample[] = data?.angle_trace ?? [];
+  const trace: AngleSample[] = useMemo(() => data?.angle_trace ?? [], [data]);
   const lastFrame = Math.max(trace.length - 1, 0);
   const sample = trace[index];
   const angle = sample?.angle_deg ?? null;
@@ -279,344 +280,372 @@ export function RecoveryTwinScreen() {
             )}
           </div>
 
-          <section className="card" aria-labelledby={replayTitleId}>
-            <div className="card-chart-head flex-wrap">
-              <span className="icon-chip" aria-hidden="true">
-                <Activity className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <h2 id={replayTitleId} className="card-chart-title">
-                  Measured-angle replay
-                </h2>
-                <p className="card-chart-meta">
-                  {trace.length} recorded frames. Step one frame at a time, or scrub the timeline.
-                </p>
-              </div>
-              {/* Neutral in both states on purpose: a green pill beside a
+          <PageSection
+            kicker="Replay"
+            title="Watch the recorded movement"
+            lead="Step through the recorded frames, change the speed, or set an earlier session beside this one."
+          >
+            <section className="card" aria-labelledby={replayTitleId}>
+              <div className="card-chart-head flex-wrap">
+                <span className="icon-chip" aria-hidden="true">
+                  <Activity className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id={replayTitleId} className="card-chart-title">
+                    Measured-angle replay
+                  </h2>
+                  <p className="card-chart-meta">
+                    {trace.length} recorded frames. Step one frame at a time, or scrub the timeline.
+                  </p>
+                </div>
+                {/* Neutral in both states on purpose: a green pill beside a
                   measurement would read as a verdict on the measurement. */}
-              <StatusPill tone="neutral">{playing ? 'Replay running' : 'Replay paused'}</StatusPill>
-            </div>
+                <StatusPill tone="neutral">
+                  {playing ? 'Replay running' : 'Replay paused'}
+                </StatusPill>
+              </div>
 
-            {/* Two viewers only while comparing: a lone canvas in a two-track
+              {/* Two viewers only while comparing: a lone canvas in a two-track
                 grid would sit in half the card with an empty column beside it.
                 The grid keeps minmax(0, 1fr) tracks, so neither canvas's wide
                 intrinsic size can widen the page. */}
-            <div className={compare ? 'twin-grid twin-compare motion-stagger' : undefined}>
-              <div className="min-w-0 twin-panel">
-                <div className="twin-panel-head">
-                  <span className="twin-key twin-key-this" aria-hidden="true" />
-                  <h3 className="m-0">This session</h3>
-                </div>
-                <p className="meta twin-panel-meta">
-                  Measured frames from the recording you are reviewing.
-                </p>
-                <Suspense fallback={<ViewerLoading />}>
-                  <TwinAvatar
-                    angle={angle}
-                    variant="primary"
-                    context="this session"
-                    interactive
-                    showAngleArc={showArc}
-                    direction={direction}
-                    liveAngleRef={liveAngleRef}
-                  />
-                </Suspense>
-                {/* The readings sit here, as text, outside the canvas: the view
-                    is never the only place a number appears. */}
-                <dl className="vitals-strip twin-vitals mt-3">
-                  <div className="min-w-0">
-                    <dt className="vitals-label">Projected angle</dt>
-                    <dd className="vitals-value">{formatAngle(angle)}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="vitals-label">Repetitions counted</dt>
-                    <dd className="vitals-value">{sample?.rep_count ?? 0}</dd>
-                  </div>
-                </dl>
-                <p className="twin-direction" aria-live="off">
-                  <ArrowRight
-                    className={
-                      direction === 'extending'
-                        ? '-rotate-90'
-                        : direction === 'flexing'
-                          ? 'rotate-90'
-                          : 'opacity-40'
-                    }
-                    aria-hidden="true"
-                  />
-                  <span className="twin-direction-full">
-                    <strong>Recorded direction.</strong> {DIRECTION_TEXT[direction]}
-                  </span>
-                  <span className="twin-direction-short" aria-hidden="true">
-                    {DIRECTION_SHORT[direction]}
-                  </span>
-                </p>
-                <p>
-                  {angle === null ? (
-                    <StatusPill tone="bad">
-                      Measurement unavailable — visible gap, no interpolated motion
-                    </StatusPill>
-                  ) : (
-                    <StatusPill tone="good">Recorded frame — {sample.state}</StatusPill>
-                  )}
-                </p>
-              </div>
-
-              {compare ? (
+              <div className={compare ? 'twin-grid twin-compare motion-stagger' : undefined}>
                 <div className="min-w-0 twin-panel">
                   <div className="twin-panel-head">
-                    <span className="twin-key twin-key-earlier" aria-hidden="true" />
-                    <h3 className="m-0">
-                      <span className="twin-title-full">Earlier session — comparison</span>
-                      <span className="twin-title-short" aria-hidden="true">
-                        Earlier
-                      </span>
-                    </h3>
-                    <SimulatedBadge source="simulated" />
+                    <span className="twin-key twin-key-this" aria-hidden="true" />
+                    <h3 className="m-0">This session</h3>
                   </div>
                   <p className="meta twin-panel-meta">
-                    An earlier labelled demo trace, paired with this one by recorded timestamp so
-                    the two frames shown are the same moment of the movement.
+                    Measured frames from the recording you are reviewing.
                   </p>
                   <Suspense fallback={<ViewerLoading />}>
                     <TwinAvatar
-                      angle={compareAngle}
-                      variant="compare"
-                      context="earlier session"
+                      angle={angle}
+                      variant="primary"
+                      context="this session"
                       interactive
                       showAngleArc={showArc}
-                      liveAngleRef={compareLiveRef}
+                      direction={direction}
+                      liveAngleRef={liveAngleRef}
                     />
                   </Suspense>
+                  {/* The readings sit here, as text, outside the canvas: the view
+                    is never the only place a number appears. */}
                   <dl className="vitals-strip twin-vitals mt-3">
                     <div className="min-w-0">
                       <dt className="vitals-label">Projected angle</dt>
-                      <dd className="vitals-value">{formatAngle(compareAngle)}</dd>
+                      <dd className="vitals-value">{formatAngle(angle)}</dd>
                     </div>
-                    <div className="min-w-0 twin-delta twin-delta-tile">
-                      <dt className="vitals-label">
-                        <span className="twin-label-full">Difference (this − earlier)</span>
-                        <span className="twin-label-short" aria-hidden="true">
-                          Difference
-                        </span>
-                      </dt>
-                      <dd className="vitals-value">{differenceText}</dd>
+                    <div className="min-w-0">
+                      <dt className="vitals-label">Repetitions counted</dt>
+                      <dd className="vitals-value">{sample?.rep_count ?? 0}</dd>
                     </div>
                   </dl>
-                  {/* States WHY there is no number, rather than leaving the
-                      reader to guess what "not comparable" meant. */}
+                  <p className="twin-direction" aria-live="off">
+                    <ArrowRight
+                      className={
+                        direction === 'extending'
+                          ? '-rotate-90'
+                          : direction === 'flexing'
+                            ? 'rotate-90'
+                            : 'opacity-40'
+                      }
+                      aria-hidden="true"
+                    />
+                    <span className="twin-direction-full">
+                      <strong>Recorded direction.</strong> {DIRECTION_TEXT[direction]}
+                    </span>
+                    <span className="twin-direction-short" aria-hidden="true">
+                      {DIRECTION_SHORT[direction]}
+                    </span>
+                  </p>
                   <p>
-                    {comparison.kind === 'comparable' ? (
-                      <StatusPill tone="neutral">
-                        Earlier recorded frame — {comparison.earlier.state}
-                      </StatusPill>
-                    ) : comparison.kind === 'earlier-frame-missing' ? (
-                      <StatusPill tone="neutral">
-                        Earlier session has no measurement at this moment — labelled gap, no
-                        interpolated motion
-                      </StatusPill>
-                    ) : comparison.kind === 'this-frame-missing' ? (
-                      <StatusPill tone="neutral">
-                        This session has no measurement at this moment, so there is nothing to
-                        compare against
+                    {angle === null ? (
+                      <StatusPill tone="bad">
+                        Measurement unavailable — visible gap, no interpolated motion
                       </StatusPill>
                     ) : (
-                      <StatusPill tone="neutral">
-                        The earlier session recorded no frame at this moment
-                      </StatusPill>
+                      <StatusPill tone="good">Recorded frame — {sample.state}</StatusPill>
                     )}
                   </p>
-                  {comparison.kind === 'no-earlier-frame' ? (
-                    <p className="meta">
-                      The earlier session has {demoCompareTrace.length} recorded frames and none
-                      within {COMPARE_TOLERANCE_MS} ms of this one. No frame is invented to fill the
-                      position.
-                    </p>
-                  ) : null}
-                  <p className="meta">
-                    The difference is arithmetic between two projected 2D estimates recorded at the
-                    same moment — not a measure of recovery.
-                  </p>
                 </div>
-              ) : null}
-              {compare ? (
-                <p className="twin-delta-bar" role="group" aria-label="Difference between sessions">
-                  <span className="twin-delta-bar-label">This − earlier</span>
-                  <strong className="twin-delta-bar-value">{differenceText}</strong>
-                </p>
-              ) : null}
-            </div>
 
-            {/* One shared options row under the pair: comparison, speed, smoothing
+                {compare ? (
+                  <div className="min-w-0 twin-panel">
+                    <div className="twin-panel-head">
+                      <span className="twin-key twin-key-earlier" aria-hidden="true" />
+                      <h3 className="m-0">
+                        <span className="twin-title-full">Earlier session — comparison</span>
+                        <span className="twin-title-short" aria-hidden="true">
+                          Earlier
+                        </span>
+                      </h3>
+                      <SimulatedBadge source="simulated" />
+                    </div>
+                    <p className="meta twin-panel-meta">
+                      An earlier labelled demo trace, paired with this one by recorded timestamp so
+                      the two frames shown are the same moment of the movement.
+                    </p>
+                    <Suspense fallback={<ViewerLoading />}>
+                      <TwinAvatar
+                        angle={compareAngle}
+                        variant="compare"
+                        context="earlier session"
+                        interactive
+                        showAngleArc={showArc}
+                        liveAngleRef={compareLiveRef}
+                      />
+                    </Suspense>
+                    <dl className="vitals-strip twin-vitals mt-3">
+                      <div className="min-w-0">
+                        <dt className="vitals-label">Projected angle</dt>
+                        <dd className="vitals-value">{formatAngle(compareAngle)}</dd>
+                      </div>
+                      <div className="min-w-0 twin-delta twin-delta-tile">
+                        <dt className="vitals-label">
+                          <span className="twin-label-full">Difference (this − earlier)</span>
+                          <span className="twin-label-short" aria-hidden="true">
+                            Difference
+                          </span>
+                        </dt>
+                        <dd className="vitals-value">{differenceText}</dd>
+                      </div>
+                    </dl>
+                    {/* States WHY there is no number, rather than leaving the
+                      reader to guess what "not comparable" meant. */}
+                    <p>
+                      {comparison.kind === 'comparable' ? (
+                        <StatusPill tone="neutral">
+                          Earlier recorded frame — {comparison.earlier.state}
+                        </StatusPill>
+                      ) : comparison.kind === 'earlier-frame-missing' ? (
+                        <StatusPill tone="neutral">
+                          Earlier session has no measurement at this moment — labelled gap, no
+                          interpolated motion
+                        </StatusPill>
+                      ) : comparison.kind === 'this-frame-missing' ? (
+                        <StatusPill tone="neutral">
+                          This session has no measurement at this moment, so there is nothing to
+                          compare against
+                        </StatusPill>
+                      ) : (
+                        <StatusPill tone="neutral">
+                          The earlier session recorded no frame at this moment
+                        </StatusPill>
+                      )}
+                    </p>
+                    {comparison.kind === 'no-earlier-frame' ? (
+                      <p className="meta">
+                        The earlier session has {demoCompareTrace.length} recorded frames and none
+                        within {COMPARE_TOLERANCE_MS} ms of this one. No frame is invented to fill
+                        the position.
+                      </p>
+                    ) : null}
+                    <p className="meta">
+                      The difference is arithmetic between two projected 2D estimates recorded at
+                      the same moment — not a measure of recovery.
+                    </p>
+                  </div>
+                ) : null}
+                {compare ? (
+                  /* The value is printed by CSS from data-value, so the figure exists as
+                   text exactly once in the page (in the readout tile) and this phone
+                   chip is a presentation of it; its group label carries the value. */
+                  <p
+                    className="twin-delta-bar"
+                    role="group"
+                    aria-label={`Difference between sessions, this minus earlier: ${differenceText}`}
+                  >
+                    <span className="twin-delta-bar-label" aria-hidden="true">
+                      This − earlier
+                    </span>
+                    <strong
+                      className="twin-delta-bar-value"
+                      data-value={differenceText}
+                      aria-hidden="true"
+                    />
+                  </p>
+                ) : null}
+              </div>
+
+              {/* One shared options row under the pair: comparison, speed, smoothing
                 and arc. Speed and smoothing change only how fast and how fluidly
                 the recorded frames are played; they add no data. */}
-            <div
-              className="twin-options flex flex-wrap items-center gap-3"
-              role="group"
-              aria-label="Replay options"
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                className="twin-compare-toggle"
-                onClick={() => setCompare((v) => !v)}
-                aria-pressed={compare}
+              <div
+                className="twin-options flex flex-wrap items-center gap-3"
+                role="group"
+                aria-label="Replay options"
               >
-                <GitCompareArrows aria-hidden="true" />
-                {compare ? 'Hide comparison' : 'Compare with earlier session'}
-              </Button>
-              <div className="chart-range" role="group" aria-label="Replay speed">
-                {SPEEDS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className="chart-range-chip"
-                    aria-pressed={rate === value}
-                    onClick={() => setRate(value)}
-                  >
-                    {value}×
-                  </button>
-                ))}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-pressed={smooth}
-                onClick={() => setSmooth((v) => !v)}
-              >
-                {smooth ? 'Smooth motion: on' : 'Smooth motion: off'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-pressed={showArc}
-                onClick={() => setShowArc((v) => !v)}
-              >
-                {showArc ? 'Angle arc: on' : 'Angle arc: off'}
-              </Button>
-              <p className="meta m-0">
-                Smoothing blends between two recorded frames for display only. Readouts always show
-                recorded values, and gaps are never filled.
-              </p>
-            </div>
-
-            {/* Playback transport: play/pause, single-frame stepping and return
-                to the first recorded frame. */}
-            <div className="button-row twin-transport" role="group" aria-label="Replay controls">
-              <Button
-                className="min-h-11 twin-play"
-                onClick={() => {
-                  // Parked on the last frame, Play means "play it again" —
-                  // otherwise it would stop instantly with nothing to advance.
-                  if (!playing && index >= lastFrame) setIndex(0);
-                  setPlaying((v) => !v);
-                }}
-              >
-                {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                <span className="twin-btn-label">{playing ? 'Pause replay' : 'Play replay'}</span>
-              </Button>
-              <div className="flex min-w-0 gap-2 twin-steps">
                 <Button
                   variant="outline"
-                  className="min-h-11 flex-1"
-                  onClick={() => goToFrame(index - 1)}
-                  disabled={index === 0}
+                  size="sm"
+                  className="twin-compare-toggle"
+                  onClick={() => setCompare((v) => !v)}
+                  aria-pressed={compare}
                 >
-                  <ArrowRight className="rotate-180" aria-hidden="true" />
-                  <span className="twin-btn-label">Previous frame</span>
+                  <GitCompareArrows aria-hidden="true" />
+                  {compare ? 'Hide comparison' : 'Compare with earlier session'}
+                </Button>
+                <div className="chart-range" role="group" aria-label="Replay speed">
+                  {SPEEDS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className="chart-range-chip"
+                      aria-pressed={rate === value}
+                      onClick={() => setRate(value)}
+                    >
+                      {value}×
+                    </button>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={smooth}
+                  onClick={() => setSmooth((v) => !v)}
+                >
+                  {smooth ? 'Smooth motion: on' : 'Smooth motion: off'}
                 </Button>
                 <Button
                   variant="outline"
-                  className="min-h-11 flex-1"
-                  onClick={() => goToFrame(index + 1)}
-                  disabled={index >= lastFrame}
+                  size="sm"
+                  aria-pressed={showArc}
+                  onClick={() => setShowArc((v) => !v)}
                 >
-                  <span className="twin-btn-label">Next frame</span>
-                  <ArrowRight aria-hidden="true" />
+                  {showArc ? 'Angle arc: on' : 'Angle arc: off'}
                 </Button>
-              </div>
-              {/* Returns to the first RECORDED frame rather than straightening
-                  the limb to a neutral pose: a "default pose" the session never
-                  measured would be invented movement. */}
-              <Button
-                variant="outline"
-                className="min-h-11 twin-first"
-                onClick={() => goToFrame(0)}
-                disabled={index === 0 && !playing}
-              >
-                <RotateCcw aria-hidden="true" />
-                <span className="twin-btn-label">Back to first recorded frame</span>
-              </Button>
-            </div>
-
-            {/* Explicit label/value pairing: the <label> names the slider, the
-                <output> restates the position for sighted users, and
-                aria-valuetext gives a keyboard user the same reading. */}
-            <div className="twin-timeline grid gap-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <label htmlFor={timelineId} className="text-sm font-semibold">
-                  Timeline — recorded frames
-                </label>
-                <output htmlFor={timelineId} className="twin-readout tabular-nums">
-                  {frameLabel} · {formatSeconds(sample?.timestamp_ms ?? 0)} · {formatAngle(angle)}
-                </output>
-              </div>
-              <input
-                id={timelineId}
-                type="range"
-                className="twin-scrubber"
-                style={
-                  {
-                    '--twin-progress': `${lastFrame ? (index / lastFrame) * 100 : 0}%`,
-                  } as CSSProperties
-                }
-                min={0}
-                max={lastFrame}
-                step={1}
-                value={index}
-                aria-valuetext={timelineValueText}
-                aria-describedby={timelineNoteId}
-                onChange={(event) => goToFrame(Number(event.target.value))}
-              />
-              <p id={timelineNoteId} className="meta">
-                Low-confidence frames are shown as a labelled gap. Missing frames are never filled
-                with invented motion.
-              </p>
-            </div>
-          </section>
-
-          <section className="card" aria-labelledby={`${replayTitleId}-tips`}>
-            <div className="card-chart-head flex-wrap">
-              <span className="icon-chip" aria-hidden="true">
-                <Info className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <h2 id={`${replayTitleId}-tips`} className="card-chart-title">
-                  Getting a more reliable measurement
-                </h2>
-                <p className="card-chart-meta">
-                  Camera and framing tips only. Follow your clinician's protocol for the movement
-                  itself.
+                <p className="meta m-0">
+                  Smoothing blends between two recorded frames for display only. Readouts always
+                  show recorded values, and gaps are never filled.
                 </p>
               </div>
-            </div>
-            {flagTips.length > 0 ? (
-              <>
-                <h3 className="m-0 mt-2">For this session</h3>
-                <ul className="twin-tips">
-                  {flagTips.map((tip) => (
-                    <li key={tip.id}>{tip.text}</li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-            <h3 className="m-0 mt-2">Every time</h3>
-            <ul className="twin-tips">
-              {GENERAL_CAPTURE_TIPS.map((tip) => (
-                <li key={tip.id}>{tip.text}</li>
-              ))}
-            </ul>
-          </section>
+
+              {/* Playback transport: play/pause, single-frame stepping and return
+                to the first recorded frame. */}
+              <div className="button-row twin-transport" role="group" aria-label="Replay controls">
+                <Button
+                  className="min-h-11 twin-play"
+                  onClick={() => {
+                    // Parked on the last frame, Play means "play it again" —
+                    // otherwise it would stop instantly with nothing to advance.
+                    if (!playing && index >= lastFrame) setIndex(0);
+                    setPlaying((v) => !v);
+                  }}
+                >
+                  {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+                  <span className="twin-btn-label">{playing ? 'Pause replay' : 'Play replay'}</span>
+                </Button>
+                <div className="flex min-w-0 gap-2 twin-steps">
+                  <Button
+                    variant="outline"
+                    className="min-h-11 flex-1"
+                    onClick={() => goToFrame(index - 1)}
+                    disabled={index === 0}
+                  >
+                    <ArrowRight className="rotate-180" aria-hidden="true" />
+                    <span className="twin-btn-label">Previous frame</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11 flex-1"
+                    onClick={() => goToFrame(index + 1)}
+                    disabled={index >= lastFrame}
+                  >
+                    <span className="twin-btn-label">Next frame</span>
+                    <ArrowRight aria-hidden="true" />
+                  </Button>
+                </div>
+                {/* Returns to the first RECORDED frame rather than straightening
+                  the limb to a neutral pose: a "default pose" the session never
+                  measured would be invented movement. */}
+                <Button
+                  variant="outline"
+                  className="min-h-11 twin-first"
+                  onClick={() => goToFrame(0)}
+                  disabled={index === 0 && !playing}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  <span className="twin-btn-label">Back to first recorded frame</span>
+                </Button>
+              </div>
+
+              {/* Explicit label/value pairing: the <label> names the slider, the
+                <output> restates the position for sighted users, and
+                aria-valuetext gives a keyboard user the same reading. */}
+              <div className="twin-timeline grid gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <label htmlFor={timelineId} className="text-sm font-semibold">
+                    Timeline — recorded frames
+                  </label>
+                  <output htmlFor={timelineId} className="twin-readout tabular-nums">
+                    {frameLabel} · {formatSeconds(sample?.timestamp_ms ?? 0)} · {formatAngle(angle)}
+                  </output>
+                </div>
+                <input
+                  id={timelineId}
+                  type="range"
+                  className="twin-scrubber"
+                  style={
+                    {
+                      '--twin-progress': `${lastFrame ? (index / lastFrame) * 100 : 0}%`,
+                    } as CSSProperties
+                  }
+                  min={0}
+                  max={lastFrame}
+                  step={1}
+                  value={index}
+                  aria-valuetext={timelineValueText}
+                  aria-describedby={timelineNoteId}
+                  onChange={(event) => goToFrame(Number(event.target.value))}
+                />
+                <p id={timelineNoteId} className="meta">
+                  Low-confidence frames are shown as a labelled gap. Missing frames are never filled
+                  with invented motion.
+                </p>
+              </div>
+            </section>
+          </PageSection>
+
+          <PageSection
+            band
+            kicker="Tips"
+            title="Getting a more reliable measurement"
+            lead="Camera and framing only. Follow your clinician's protocol for the movement itself."
+          >
+            <section className="card" aria-labelledby={`${replayTitleId}-tips`}>
+              <div className="card-chart-head flex-wrap">
+                <span className="icon-chip" aria-hidden="true">
+                  <Info className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id={`${replayTitleId}-tips`} className="card-chart-title">
+                    Getting a more reliable measurement
+                  </h2>
+                  <p className="card-chart-meta">
+                    Camera and framing tips only. Follow your clinician's protocol for the movement
+                    itself.
+                  </p>
+                </div>
+              </div>
+              {flagTips.length > 0 ? (
+                <>
+                  <h3 className="m-0 mt-2">For this session</h3>
+                  <ul className="twin-tips">
+                    {flagTips.map((tip) => (
+                      <li key={tip.id}>{tip.text}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              <h3 className="m-0 mt-2">Every time</h3>
+              <ul className="twin-tips">
+                {GENERAL_CAPTURE_TIPS.map((tip) => (
+                  <li key={tip.id}>{tip.text}</li>
+                ))}
+              </ul>
+            </section>
+          </PageSection>
 
           <p className="meta">
             <Link to="/sessions/session-demo-1/result">Back to session result</Link>

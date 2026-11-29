@@ -405,7 +405,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   <p id="password-hint" className="mt-1.5 text-xs text-[var(--muted-foreground)]">
                     At least 8 characters.
                   </p>
-                  {isSignUp ? <PasswordStrength password={password} id="password-strength" /> : null}
+                  {isSignUp ? (
+                    <PasswordStrength password={password} id="password-strength" />
+                  ) : null}
                 </div>
 
                 {isSignUp ? (

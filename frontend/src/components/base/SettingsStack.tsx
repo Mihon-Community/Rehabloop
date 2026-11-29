@@ -138,11 +138,7 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
         const isRadioGroup = section.rows.some((row) => row.selected !== undefined);
         return (
           <section key={section.title ?? `section-${index}`} className="settings-section">
-            {section.title ? (
-              <h3 className="settings-section-title">
-                {section.title}
-              </h3>
-            ) : null}
+            {section.title ? <h3 className="settings-section-title">{section.title}</h3> : null}
             <div
               role={isRadioGroup ? 'radiogroup' : undefined}
               aria-label={isRadioGroup ? section.title : undefined}
@@ -152,11 +148,7 @@ export function SettingsStack({ pages, root, className }: SettingsStackProps) {
                 <Row key={row.id} row={row} onOpen={(next) => setTrail((t) => [...t, next])} />
               ))}
             </div>
-            {section.footer ? (
-              <p className="settings-footer">
-                {section.footer}
-              </p>
-            ) : null}
+            {section.footer ? <p className="settings-footer">{section.footer}</p> : null}
           </section>
         );
       })}

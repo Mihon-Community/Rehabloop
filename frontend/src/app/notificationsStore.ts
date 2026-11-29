@@ -90,7 +90,14 @@ export function useNotifications() {
     [],
   );
   const markAllRead = useCallback(
-    () => commit({ ...state, read: addUnique(state.read, demoNotifications.map((n) => n.id)) }),
+    () =>
+      commit({
+        ...state,
+        read: addUnique(
+          state.read,
+          demoNotifications.map((n) => n.id),
+        ),
+      }),
     [],
   );
   const dismiss = useCallback(

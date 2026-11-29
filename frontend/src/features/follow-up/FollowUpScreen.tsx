@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
+import { PageSection } from '@/components/PageSection';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { StateMessage } from '@/components/StateMessage';
 import { StatusPill } from '@/components/StatusPill';
@@ -165,25 +166,31 @@ export function FollowUpScreen() {
       ) : null}
 
       {history.status === 'ready' && target && latest.phase !== 'idle' ? (
-        <ComparisonSection
-          current={
-            latest.phase === 'ready'
-              ? latest.session
-              : {
-                  session_id: target.id,
-                  protocol_id: target.protocol_id,
-                  protocol_version: target.protocol_version,
-                  started_at: target.started_at,
-                  metrics: {} as SessionDetail['metrics'],
-                  quality_flags: target.quality_flags,
-                }
-          }
-          comparison={latest.phase === 'ready' ? latest.comparison : null}
-          load={load}
-          source={latest.phase === 'ready' ? latest.source : source}
-          summaryPersisted={latest.phase === 'ready' ? latest.summaryPersisted : undefined}
-          headingId="follow-up-comparison-heading"
-        />
+        <PageSection
+          kicker="Latest comparison"
+          title="Newest session beside the previous one"
+          lead="Recorded values from two videos on the same protocol version."
+        >
+          <ComparisonSection
+            current={
+              latest.phase === 'ready'
+                ? latest.session
+                : {
+                    session_id: target.id,
+                    protocol_id: target.protocol_id,
+                    protocol_version: target.protocol_version,
+                    started_at: target.started_at,
+                    metrics: {} as SessionDetail['metrics'],
+                    quality_flags: target.quality_flags,
+                  }
+            }
+            comparison={latest.phase === 'ready' ? latest.comparison : null}
+            load={load}
+            source={latest.phase === 'ready' ? latest.source : source}
+            summaryPersisted={latest.phase === 'ready' ? latest.summaryPersisted : undefined}
+            headingId="follow-up-comparison-heading"
+          />
+        </PageSection>
       ) : null}
 
       {history.status === 'ready' && target && latest.phase === 'idle' ? (
@@ -193,78 +200,87 @@ export function FollowUpScreen() {
       ) : null}
 
       {history.status === 'ready' && sessions.length > 0 ? (
-        <Card surface="paper" role="region" aria-labelledby="follow-up-history-heading">
-          <div className="card-chart-head flex-wrap">
-            <span className="icon-chip" aria-hidden="true">
-              <ClipboardCheck className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 id="follow-up-history-heading" className="card-chart-title">
-                Session history
-              </h2>
-              <p className="card-chart-meta">
-                {sessions.length} recorded session{sessions.length === 1 ? '' : 's'}, newest first
-                when dated. Stored values only.
-              </p>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <caption>
-                Recorded sessions. Repetitions are counts; usable frames is the percentage of
-                sampled frames that passed the quality checks.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Video date</th>
-                  <th scope="col">Protocol version</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Completed repetitions</th>
-                  <th scope="col">Usable frames</th>
-                  <th scope="col">Quality flags</th>
-                  <th scope="col">Record</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.map((session) => (
-                  <tr key={session.id}>
-                    <th scope="row" className="whitespace-nowrap">
-                      {formatSessionDate(session.started_at)}
-                    </th>
-                    <td>{session.protocol_version}</td>
-                    <td>
-                      <StatusPill tone={session.status === 'completed' ? 'good' : 'neutral'}>
-                        {session.status}
-                      </StatusPill>
-                    </td>
-                    <td>{session.completed_reps ?? 'Not recorded'}</td>
-                    <td>
-                      {session.usable_frame_pct != null
-                        ? `${session.usable_frame_pct}%`
-                        : 'Not recorded'}
-                    </td>
-                    <td>
-                      {session.quality_flags.length ? (
-                        <span className="flag-chips">
-                          {session.quality_flags.map((flag) => (
-                            <span key={flag} className="flag-chip">
-                              {flag}
+        <PageSection
+          band
+          kicker="History"
+          title="Every recorded session"
+          lead="Dated sessions in order, with their quality flags."
+        >
+          {history.status === 'ready' && sessions.length > 0 ? (
+            <Card surface="paper" role="region" aria-labelledby="follow-up-history-heading">
+              <div className="card-chart-head flex-wrap">
+                <span className="icon-chip" aria-hidden="true">
+                  <ClipboardCheck className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="follow-up-history-heading" className="card-chart-title">
+                    Session history
+                  </h2>
+                  <p className="card-chart-meta">
+                    {sessions.length} recorded session{sessions.length === 1 ? '' : 's'}, newest
+                    first when dated. Stored values only.
+                  </p>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="data-table">
+                  <caption>
+                    Recorded sessions. Repetitions are counts; usable frames is the percentage of
+                    sampled frames that passed the quality checks.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Video date</th>
+                      <th scope="col">Protocol version</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Completed repetitions</th>
+                      <th scope="col">Usable frames</th>
+                      <th scope="col">Quality flags</th>
+                      <th scope="col">Record</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessions.map((session) => (
+                      <tr key={session.id}>
+                        <th scope="row" className="whitespace-nowrap">
+                          {formatSessionDate(session.started_at)}
+                        </th>
+                        <td>{session.protocol_version}</td>
+                        <td>
+                          <StatusPill tone={session.status === 'completed' ? 'good' : 'neutral'}>
+                            {session.status}
+                          </StatusPill>
+                        </td>
+                        <td>{session.completed_reps ?? 'Not recorded'}</td>
+                        <td>
+                          {session.usable_frame_pct != null
+                            ? `${session.usable_frame_pct}%`
+                            : 'Not recorded'}
+                        </td>
+                        <td>
+                          {session.quality_flags.length ? (
+                            <span className="flag-chips">
+                              {session.quality_flags.map((flag) => (
+                                <span key={flag} className="flag-chip">
+                                  {flag}
+                                </span>
+                              ))}
                             </span>
-                          ))}
-                        </span>
-                      ) : (
-                        <span className="meta">None recorded</span>
-                      )}
-                    </td>
-                    <td>
-                      <Link to={`/sessions/${session.id}/result`}>Open result</Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                          ) : (
+                            <span className="meta">None recorded</span>
+                          )}
+                        </td>
+                        <td>
+                          <Link to={`/sessions/${session.id}/result`}>Open result</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          ) : null}
+        </PageSection>
       ) : null}
     </div>
   );

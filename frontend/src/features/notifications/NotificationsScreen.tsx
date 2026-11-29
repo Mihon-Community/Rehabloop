@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
+import { PageSection } from '@/components/PageSection';
 import { Badge, Button } from '@/components/base';
 import { Bell, Check, X } from '@/components/icon';
 import { useNotifications } from '@/app/notificationsStore';
@@ -30,87 +31,93 @@ export function NotificationsScreen() {
         }
       />
 
-      <section className="card" aria-labelledby="notif-list-title">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="notif-list-title" className="m-0 font-display text-lg font-bold">
-            {filter === 'unread' ? 'Unread' : 'All notifications'}
-          </h2>
-          <div className="chart-range" role="group" aria-label="Filter notifications">
-            {(['all', 'unread'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className="chart-range-chip"
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {value === 'all' ? 'All' : 'Unread'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {shown.length === 0 ? (
-          <p className="m-0 py-8 text-center text-sm text-[var(--muted-foreground)]">
-            {filter === 'unread' ? 'You are all caught up.' : 'No notifications.'}
-          </p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {shown.map((item) => {
-              const isRead = read.includes(item.id);
-              return (
-                <li
-                  key={item.id}
-                  className="glass-row flex items-start gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-4 shadow-[var(--shadow-soft)]"
+      <PageSection
+        kicker="Inbox"
+        title="Your updates"
+        lead="Demo notices only. Read and dismissed state is remembered in this browser."
+      >
+        <section className="card" aria-labelledby="notif-list-title">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="notif-list-title" className="m-0 font-display text-lg font-bold">
+              {filter === 'unread' ? 'Unread' : 'All notifications'}
+            </h2>
+            <div className="chart-range" role="group" aria-label="Filter notifications">
+              {(['all', 'unread'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="chart-range-chip"
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
                 >
-                  <NotificationIcon kind={item.kind} />
-                  <div className="min-w-0 flex-1">
-                    <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-                      <span className={isRead ? 'text-sm font-medium' : 'text-sm font-bold'}>
-                        {item.title}
-                      </span>
-                      {isRead ? null : (
-                        <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">
-                          New
-                        </span>
-                      )}
-                      <span className="ml-auto text-[11px] tabular-nums text-[var(--muted-foreground)]">
-                        {item.time}
-                      </span>
-                    </p>
-                    <p className="m-0 mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                      {item.body}
-                    </p>
-                    <div className="mt-2 flex gap-2">
-                      {isRead ? null : (
-                        <Button variant="ghost" size="sm" onClick={() => markRead(item.id)}>
-                          <Check aria-hidden="true" /> Mark as read
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => dismiss(item.id)}>
-                        <X aria-hidden="true" /> Dismiss
-                      </Button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  {value === 'all' ? 'All' : 'Unread'}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        {dismissedCount > 0 ? (
-          <p className="mb-0 mt-4 text-sm text-[var(--muted-foreground)]">
-            {dismissedCount} dismissed.{' '}
-            <button
-              type="button"
-              onClick={restoreAll}
-              className="border-0 bg-transparent p-0 font-semibold text-[var(--primary)] underline"
-            >
-              Restore all
-            </button>
-          </p>
-        ) : null}
-      </section>
+          {shown.length === 0 ? (
+            <p className="m-0 py-8 text-center text-sm text-[var(--muted-foreground)]">
+              {filter === 'unread' ? 'You are all caught up.' : 'No notifications.'}
+            </p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {shown.map((item) => {
+                const isRead = read.includes(item.id);
+                return (
+                  <li
+                    key={item.id}
+                    className="glass-row flex items-start gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-4 shadow-[var(--shadow-soft)]"
+                  >
+                    <NotificationIcon kind={item.kind} />
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+                        <span className={isRead ? 'text-sm font-medium' : 'text-sm font-bold'}>
+                          {item.title}
+                        </span>
+                        {isRead ? null : (
+                          <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">
+                            New
+                          </span>
+                        )}
+                        <span className="ml-auto text-[11px] tabular-nums text-[var(--muted-foreground)]">
+                          {item.time}
+                        </span>
+                      </p>
+                      <p className="m-0 mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
+                        {item.body}
+                      </p>
+                      <div className="mt-2 flex gap-2">
+                        {isRead ? null : (
+                          <Button variant="ghost" size="sm" onClick={() => markRead(item.id)}>
+                            <Check aria-hidden="true" /> Mark as read
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="sm" onClick={() => dismiss(item.id)}>
+                          <X aria-hidden="true" /> Dismiss
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {dismissedCount > 0 ? (
+            <p className="mb-0 mt-4 text-sm text-[var(--muted-foreground)]">
+              {dismissedCount} dismissed.{' '}
+              <button
+                type="button"
+                onClick={restoreAll}
+                className="border-0 bg-transparent p-0 font-semibold text-[var(--primary)] underline"
+              >
+                Restore all
+              </button>
+            </p>
+          ) : null}
+        </section>
+      </PageSection>
     </div>
   );
 }

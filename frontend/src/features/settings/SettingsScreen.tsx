@@ -3,6 +3,7 @@ import { useDemo } from '../../app/demoStore';
 import { useTheme } from '../../app/themeStore';
 import { themes, type ThemeId } from '../../app/themes';
 import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { signOut } from '../../lib/auth';
 import { Camera, LogOut, Palette, SlidersHorizontal, Stethoscope, Users } from '@/components/icon';
 import type { ReactNode } from 'react';
@@ -152,7 +153,13 @@ export function SettingsScreen() {
         description="Appearance, demo role and camera mode for this prototype, plus sign out."
         icon={<SlidersHorizontal className="size-5" aria-hidden="true" />}
       />
-      <SettingsStack pages={pages} root="settings" />
+      <PageSection
+        kicker="Preferences"
+        title="Make it yours"
+        lead="Appearance, demo role and camera mode. Nothing here changes protocols or stored measurements."
+      >
+        <SettingsStack pages={pages} root="settings" />
+      </PageSection>
     </div>
   );
 }

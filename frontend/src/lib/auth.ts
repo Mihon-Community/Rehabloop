@@ -60,6 +60,7 @@ export async function signUpWithPassword(email: string, password: string) {
  * emails are registered: only transport-level failures are thrown.
  */
 export async function requestPasswordReset(email: string) {
+  const supabase = await getSupabase();
   if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
   const redirectTo = `${window.location.origin}/reset-password`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
@@ -68,6 +69,7 @@ export async function requestPasswordReset(email: string) {
 
 /** Sets a new password for the recovery session opened from the emailed link. */
 export async function updatePassword(newPassword: string) {
+  const supabase = await getSupabase();
   if (!supabase) throw new Error('Supabase Auth is not configured in this demo build.');
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw new Error(error.message);
@@ -75,6 +77,7 @@ export async function updatePassword(newPassword: string) {
 
 /** True when a recovery (or any) session is present, e.g. after the emailed link. */
 export async function hasRecoverySession(): Promise<boolean> {
+  const supabase = await getSupabase();
   if (!supabase) return false;
   const { data } = await supabase.auth.getSession();
   return Boolean(data.session);

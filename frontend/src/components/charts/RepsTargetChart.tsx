@@ -111,7 +111,7 @@ export function RepsTargetChart({
 
   const animation = {
     isAnimationActive: !reducedMotion,
-    animationDuration: 450,
+    animationDuration: 1400,
     animationEasing: 'ease-out' as const,
   };
 

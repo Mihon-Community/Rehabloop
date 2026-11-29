@@ -234,3 +234,342 @@
     transition: none;
   }
 }
+
+/* ============================================================================
+   Landing refresh: motion, workflow, charts, differences.
+   Every animation is opt-in under prefers-reduced-motion: no-preference; without
+   it the page renders in its final state. All colours are theme tokens.
+   ============================================================================ */
+
+/* Header: transparent glass that firms up once the page scrolls. */
+.landing-header {
+  transition:
+    background-color 220ms var(--ease-aurora),
+    box-shadow 220ms var(--ease-aurora);
+}
+.landing-header[data-scrolled='false'] {
+  background: color-mix(in srgb, var(--glass) 55%, transparent);
+  box-shadow: none;
+  border-bottom-color: transparent;
+}
+.landing-nav-link[aria-current='location'] {
+  color: var(--primary);
+  background: var(--gradient-brand-soft);
+  font-weight: 700;
+}
+
+/* Smooth anchor scrolling and a slowly drifting glow behind the page. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-root) {
+    scroll-behavior: smooth;
+  }
+  .landing-root::after {
+    content: '';
+    position: fixed;
+    inset: -10%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      36rem 28rem at 30% 40%,
+      color-mix(in srgb, var(--primary) 8%, transparent),
+      transparent 70%
+    );
+    animation: landing-drift 26s ease-in-out infinite alternate;
+  }
+  @keyframes landing-drift {
+    to {
+      transform: translate3d(22%, 12%, 0) scale(1.2);
+    }
+  }
+}
+
+/* ---- Hero trace ---------------------------------------------------------- */
+.hero-trace {
+  margin-top: 0.5rem;
+}
+.hero-trace-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+}
+.hero-trace-number {
+  font-family: var(--font-figure);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--chart-1);
+  min-width: 4ch;
+}
+.hero-trace-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* ---- Workflow timeline ---------------------------------------------------- */
+.wf {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+/* The rail and its filled portion. */
+.wf::before,
+.wf::after {
+  content: '';
+  position: absolute;
+  left: 1.2rem;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.wf::after {
+  bottom: auto;
+  height: calc((100% - 2.4rem) * var(--wf-fill, 0));
+  background: var(--gradient-brand);
+}
+.wf {
+  --wf-fill: 0;
+}
+.wf-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  padding: 1rem 1rem 1rem 0;
+  border-radius: var(--radius-card);
+  outline: none;
+  opacity: 0.72;
+  transition:
+    opacity 260ms var(--ease-aurora),
+    background-color 260ms var(--ease-aurora),
+    transform 260ms var(--ease-aurora);
+}
+.wf-step[data-active='true'],
+.wf-step[data-done='true'] {
+  opacity: 1;
+}
+.wf-step[data-active='true'] {
+  background: var(--glass);
+  box-shadow: var(--shadow-soft);
+}
+.wf-step:focus-visible {
+  box-shadow: var(--glow-ring);
+}
+.wf-node {
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  border: 3px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  transition:
+    border-color 260ms var(--ease-aurora),
+    background-color 260ms var(--ease-aurora),
+    color 260ms var(--ease-aurora),
+    transform 260ms var(--ease-aurora);
+}
+.wf-step[data-done='true'] .wf-node,
+.wf-step[data-active='true'] .wf-node {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.wf-step[data-active='true'] .wf-node {
+  background: var(--accent);
+  transform: scale(1.12);
+}
+.wf-body {
+  grid-column: 2;
+  min-width: 0;
+}
+.wf-art {
+  grid-column: 2;
+  max-width: 12rem;
+  margin-top: 0.5rem;
+}
+.wf-visual {
+  width: 100%;
+  height: auto;
+}
+.wf-no {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.wf-title {
+  margin: 0.1rem 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.wf-text {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+@media (min-width: 768px) {
+  .wf-step {
+    grid-template-columns: 2.4rem minmax(0, 1fr) 11rem;
+    align-items: center;
+  }
+  .wf-art {
+    grid-column: 3;
+    margin-top: 0;
+    grid-row: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wf-rec {
+    animation: wf-blink 1.4s ease-in-out infinite;
+  }
+  @keyframes wf-blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+}
+
+/* ---- What you get ---------------------------------------------------------- */
+.wyg-card {
+  display: flex;
+  flex-direction: column;
+}
+.wyg-ring {
+  position: relative;
+  width: 8.5rem;
+  margin: 0.25rem auto 0;
+}
+.wyg-ring svg {
+  display: block;
+  width: 100%;
+}
+.wyg-ring-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-figure);
+  font-size: 2rem;
+  font-weight: 700;
+}
+.wyg-ring-value small,
+.wyg-big small {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.wyg-big {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-figure);
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.wyg-meter {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.wyg-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-brand);
+}
+.wyg-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.wyg-dot {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-in-view='false'] .wyg-line {
+    stroke-dashoffset: 1;
+  }
+  [data-in-view='true'] .wyg-line {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.6s var(--ease-aurora);
+  }
+  [data-in-view='false'] .wyg-dot {
+    opacity: 0;
+  }
+  [data-in-view='true'] .wyg-dot {
+    opacity: 1;
+    transition: opacity 400ms ease;
+  }
+}
+.wyg-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+.wyg-compare-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.wyg-compare-item i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+}
+.wyg-compare-item b {
+  font-family: var(--font-figure);
+  color: var(--foreground);
+}
+.wyg-compare-delta {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary);
+  font-family: var(--font-figure);
+  font-weight: 700;
+}
+
+/* ---- Why it is different --------------------------------------------------- */
+.diff-card {
+  display: flex;
+  flex-direction: column;
+}
+.diff-art {
+  width: 7.5rem;
+  height: auto;
+  padding: 0.35rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted-bg) 60%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diff-card:hover .diff-art {
+    transform: translateY(-2px);
+  }
+  .diff-art {
+    transition: transform 220ms var(--ease-aurora);
+  }
+}

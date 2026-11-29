@@ -30,10 +30,7 @@ export function useStackedTables(): void {
         Array.from(row.children).forEach((cell, column) => {
           const isHead = cell.tagName === 'TH';
           const inHeader = cell.closest('thead') !== null;
-          cell.setAttribute(
-            'role',
-            inHeader ? 'columnheader' : isHead ? 'rowheader' : 'cell',
-          );
+          cell.setAttribute('role', inHeader ? 'columnheader' : isHead ? 'rowheader' : 'cell');
           const label = headings[column];
           if (!inHeader && label && cell.getAttribute('data-label') !== label) {
             cell.setAttribute('data-label', label);

@@ -20,15 +20,13 @@ export function PageHeader({
   // actions dropped to the bottom of the block and read as detached from the
   // title they belong to.
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+    <header className="page-hero mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 items-start gap-3">
         {icon ? <span className="icon-chip icon-chip-lg mt-0.5">{icon}</span> : null}
         <div className="min-w-0">
           <p className="section-kicker">{eyebrow}</p>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-[1.9rem]">
-            {title}
-          </h1>
-          <p className="screen-intro mb-0">{description}</p>
+          <h1 className="page-h1">{title}</h1>
+          <p className="page-lead mb-0">{description}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

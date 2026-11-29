@@ -8,7 +8,6 @@ import {
   Activity,
   ArrowRight,
   Box,
-  Camera,
   ChartNoAxesCombined,
   ClipboardList,
   HeartPulse,
@@ -18,10 +17,13 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Stethoscope,
-  Video,
   type IconComponent,
 } from '@/components/icon';
 import { Button } from '@/components/base';
+import { DifferenceGraphic } from './DifferenceGraphic';
+import { HeroTrace } from './HeroTrace';
+import { ComparisonStrip, RangeCard, RepsCard, UsableCard, WygCard } from './WhatYouGet';
+import { Workflow } from './Workflow';
 import '@/styles/landing.css';
 
 const TwinAvatar = lazy(() => import('@/features/recovery-twin/TwinAvatar'));
@@ -49,54 +51,51 @@ const audiences: Panel[] = [
   },
 ];
 
-const steps: Panel[] = [
-  {
-    title: 'Clinician sets a protocol',
-    meta: 'Step 01',
-    description:
-      'A physiotherapist configures the exercise, target range and stop instructions for the individual patient.',
-    icon: ClipboardList,
-  },
-  {
-    title: 'Patient completes a guided session',
-    meta: 'Step 02',
-    description:
-      'With consent, a single camera samples frames while setup checks and plain-language guidance keep the session focused.',
-    icon: Video,
-  },
-  {
-    title: 'Clinician reviews recorded metrics',
-    meta: 'Step 03',
-    description:
-      'Repetitions, projected angles and measurement-quality flags are saved together for review at the next visit.',
-    icon: ChartNoAxesCombined,
-  },
-];
+interface Difference extends Panel {
+  id: string;
+}
 
-const differences: Panel[] = [
+const differences: Difference[] = [
   {
-    title: 'Measurement, not a chat',
+    id: 'numbers',
+    title: 'Numbers, not verdicts',
     description:
-      'The app records repetitions, projected angle estimates and quality flags. It is not an open-ended health assistant.',
+      'It shows measurements and their limits. It never diagnoses, predicts, claims recovery or advises treatment.',
     icon: ChartNoAxesCombined,
   },
   {
+    id: 'gaps',
+    title: 'Honest about gaps',
+    description:
+      'Missing or low-confidence frames appear as labelled gaps, never filled in. Simulated data is always badged.',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'clinician',
     title: 'The clinician stays in control',
     description:
-      'A physiotherapist configures the protocol and interprets the record. RehabLoop never prescribes, decides safety or changes a care plan.',
-    icon: ClipboardList,
-  },
-  {
-    title: 'Configured counting, not guesses',
-    description:
-      'Repetitions come from a state machine with clinician-set ranges and confidence gates, not from a generative model.',
+      'Thresholds are clinician-supplied and versioned. Saving creates a new version, and nothing changes a care plan automatically.',
     icon: SlidersHorizontal,
   },
   {
-    title: 'Honest about uncertainty',
+    id: 'privacy',
+    title: 'Privacy first',
+    description: 'Raw video is not stored by default. The record keeps measurements, not footage.',
+    icon: LockKeyhole,
+  },
+  {
+    id: 'pipeline',
+    title: 'A transparent pipeline',
     description:
-      'Angles are labelled projected 2D estimates, fixture data is labelled SIMULATED, and raw video is not stored by default.',
-    icon: ShieldCheck,
+      'Every value is shown with its source, model version and quality flags, so you can see where a number came from.',
+    icon: ClipboardList,
+  },
+  {
+    id: 'same-version',
+    title: 'Like-for-like comparison',
+    description:
+      'Sessions are compared only on the same protocol version, matched by recorded timestamp, never by position.',
+    icon: Activity,
   },
 ];
 
@@ -139,6 +138,18 @@ function PanelCard({ panel }: { panel: Panel }) {
     <div className="landing-glass">
       <PanelHead icon={panel.icon} title={panel.title} meta={panel.meta} />
       <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{panel.description}</p>
+    </div>
+  );
+}
+
+function DiffCard({ item }: { item: Difference }) {
+  return (
+    <div className="landing-glass diff-card">
+      <DifferenceGraphic id={item.id} />
+      <h3 className="landing-glass-title mt-3">{item.title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">
+        {item.description}
+      </p>
     </div>
   );
 }
@@ -239,10 +250,50 @@ function LazyTwin() {
   );
 }
 
+const NAV_SECTIONS = [
+  { id: 'how-it-works', label: 'How it works' },
+  { id: 'what-you-get', label: 'What you get' },
+  { id: 'different', label: 'Why it is different' },
+  { id: 'safety', label: 'Safety' },
+] as const;
+
+/** Glass header state on scroll, and which section is currently in view. */
+function useLandingNav() {
+  const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveId(entry.target.id);
+        }
+      },
+      { rootMargin: '-40% 0px -55% 0px', threshold: 0 },
+    );
+    NAV_SECTIONS.forEach(({ id }) => {
+      const node = document.getElementById(id);
+      if (node) observer.observe(node);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return { scrolled, activeId };
+}
+
 export function LandingPage() {
+  const { scrolled, activeId } = useLandingNav();
   return (
     <div className="landing-root">
-      <header className="landing-header">
+      <header className="landing-header" data-scrolled={scrolled}>
         <nav
           aria-label="Public navigation"
           className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6"
@@ -258,13 +309,17 @@ export function LandingPage() {
               RehabLoop
             </span>
           </Link>
-          <div className="ml-2 hidden items-center gap-1 text-sm font-medium sm:flex">
-            <a href="#how-it-works" className="landing-nav-link">
-              How it works
-            </a>
-            <a href="#safety" className="landing-nav-link">
-              Safety
-            </a>
+          <div className="ml-2 hidden items-center gap-1 text-sm font-medium md:flex">
+            {NAV_SECTIONS.map(({ id, label }) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="landing-nav-link"
+                aria-current={activeId === id ? 'location' : undefined}
+              >
+                {label}
+              </a>
+            ))}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <ThemePicker />
@@ -332,22 +387,7 @@ export function LandingPage() {
                 <p className="font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl">
                   72° – 118°
                 </p>
-                <svg
-                  viewBox="0 0 420 150"
-                  className="mt-3 w-full"
-                  role="img"
-                  aria-label="Illustrative projected angle trace over time"
-                >
-                  <path d="M0 120 H420" stroke="var(--border)" strokeWidth="1" />
-                  <path
-                    d="M0 110 C35 110 40 40 75 40 S115 110 150 110 S190 35 225 40 S270 110 305 110 S350 45 385 45 S410 105 420 105"
-                    fill="none"
-                    stroke="var(--chart-1)"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                  <circle className="hero-pulse" cx="225" cy="40" r="6" fill="var(--chart-1)" />
-                </svg>
+                <HeroTrace />
                 <dl className="vitals-strip mt-4">
                   <div>
                     <dt className="vitals-label">Repetitions</dt>
@@ -363,7 +403,8 @@ export function LandingPage() {
                   </div>
                 </dl>
                 <p className="meta">
-                  Illustrative values, not clinical thresholds or real inference.
+                  Illustrative demo data, generated for this page. Not a recording, not a clinical
+                  threshold and not real inference.
                 </p>
               </div>
             </Reveal>
@@ -395,126 +436,51 @@ export function LandingPage() {
         <section id="how-it-works" className="landing-section">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <Reveal>
-              <SectionHeading kicker="How it works" title="Three clear steps">
+              <SectionHeading
+                kicker="How it works"
+                title="From prescribed exercise to reviewed record"
+              >
                 <p className={standfirst}>
-                  One prescribed exercise, one recorded session, one review. Nothing in the loop
-                  decides anything on the clinician&rsquo;s behalf.
+                  The prototype&rsquo;s actual flow, in order. Nothing in the loop decides anything
+                  on the clinician&rsquo;s behalf.
                 </p>
               </SectionHeading>
             </Reveal>
-            <Reveal className="mt-8 sm:mt-10">
-              <ol className="motion-stagger grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3">
-                {steps.map((step, index) => (
-                  <li key={step.title} className="landing-glass">
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="landing-chip" aria-hidden="true">
-                        <step.icon className="size-5" />
-                      </span>
-                      <span className="landing-step-no" aria-hidden="true">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3 className="landing-glass-title">{step.title}</h3>
-                    <p className="landing-glass-meta mb-3">{step.meta}</p>
-                    <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">
-                      {step.description}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </Reveal>
+            <div className="mt-8 sm:mt-10">
+              <Workflow />
+            </div>
           </div>
         </section>
 
-        <section className="landing-section landing-band">
+        <section id="what-you-get" className="landing-section landing-band">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <Reveal>
               <SectionHeading
-                kicker="Interface previews"
-                title="Purpose-built views"
+                kicker="What you get"
+                title="Measurements you can read at a glance"
                 badge={<SimulatedBadge source="simulated" />}
               >
                 <p className={standfirst}>
-                  Each view explains one part of the journey. All figures below are simulated
-                  illustrations.
+                  Every figure on this page is a simulated illustration, not a recording. They show
+                  the kinds of views the prototype produces.
                 </p>
               </SectionHeading>
             </Reveal>
             {/* minmax(0,1fr): SVG and WebGL children must not widen the track. */}
             <Reveal className="mt-8 sm:mt-10">
-              <div className="motion-stagger grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
-                <div className="landing-glass">
-                  <PanelHead icon={Camera} title="Guided camera setup" meta="Patient session" />
-                  <svg
-                    viewBox="0 0 240 140"
-                    className="h-[160px] w-full rounded-2xl bg-[var(--camera-surface)]"
-                    role="img"
-                    aria-label="Illustrative camera framing preview with hip, knee and ankle points"
-                  >
-                    <circle cx="95" cy="45" r="8" fill="var(--camera-point)" />
-                    <line
-                      x1="95"
-                      y1="53"
-                      x2="105"
-                      y2="90"
-                      stroke="var(--camera-point)"
-                      strokeWidth="4"
-                    />
-                    <circle cx="105" cy="90" r="7" fill="var(--camera-point)" />
-                    <line
-                      x1="105"
-                      y1="90"
-                      x2="160"
-                      y2="95"
-                      stroke="var(--camera-point)"
-                      strokeWidth="4"
-                    />
-                    <circle cx="160" cy="95" r="7" fill="var(--camera-point)" />
-                    <text x="12" y="130" fill="var(--camera-text)" fontSize="10">
-                      side view · full leg visible
-                    </text>
-                  </svg>
-                  <p className="mt-4 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                    Framing checklist and live quality status before measurement begins.
-                  </p>
-                </div>
-
-                <div className="landing-glass">
-                  <PanelHead
-                    icon={ChartNoAxesCombined}
-                    title="Session history"
-                    meta="Clinician review"
-                  />
-                  <div
-                    className="flex h-[160px] items-end gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--muted-bg)] p-4"
-                    role="img"
-                    aria-label="Illustrative bar preview of repetitions across three sessions"
-                  >
-                    {[6, 8, 5].map((value, index) => (
-                      <div key={index} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                        <div
-                          className="w-full rounded-t-lg bg-[var(--chart-1)]"
-                          style={{ height: `${value * 10}px` }}
-                        />
-                        <span className="text-[11px] tabular-nums text-[var(--muted-foreground)]">
-                          {value} reps
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-4 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                    Comparable sessions with quality flags and protocol versions.
-                  </p>
-                </div>
-
-                <div className="landing-glass">
-                  <PanelHead icon={Box} title="Measured movement replay" meta="Recovery Twin" />
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-4">
+                <RepsCard />
+                <UsableCard />
+                <RangeCard />
+                <WygCard
+                  icon={Box}
+                  title="Recovery Twin"
+                  meta="Measured movement replay"
+                  note="A schematic replay of the recorded angle, set beside an earlier session. Interactive when WebGL is available, with a labelled 2D fallback."
+                >
                   <LazyTwin />
-                  <p className="mt-4 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                    A schematic replay of the projected angle trace. Interactive when WebGL is
-                    available, with a labelled 2D fallback otherwise.
-                  </p>
-                </div>
+                  <ComparisonStrip />
+                </WygCard>
               </div>
             </Reveal>
           </div>
@@ -531,9 +497,9 @@ export function LandingPage() {
               </SectionHeading>
             </Reveal>
             <Reveal className="mt-8 sm:mt-10">
-              <div className="motion-stagger grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-                {differences.map((panel) => (
-                  <PanelCard key={panel.title} panel={panel} />
+              <div className="motion-stagger grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {differences.map((item) => (
+                  <DiffCard key={item.id} item={item} />
                 ))}
               </div>
             </Reveal>
@@ -626,6 +592,9 @@ export function LandingPage() {
             >
               <a href="#how-it-works" className="inline-flex min-h-11 items-center">
                 How it works
+              </a>
+              <a href="#what-you-get" className="inline-flex min-h-11 items-center">
+                What you get
               </a>
               <a href="#safety" className="inline-flex min-h-11 items-center">
                 Safety

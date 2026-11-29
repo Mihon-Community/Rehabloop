@@ -635,3 +635,6 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--muted-bg) 55%, transparent);
 }
+.twin-delta-bar-value::after {
+  content: attr(data-value);
+}

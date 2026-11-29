@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import '../../styles/session.css';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
+import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
 import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { Button } from '../../components/base';
@@ -305,231 +307,245 @@ export function LiveSessionScreen() {
   const sessionPhase = paused ? 'paused' : connected ? 'streaming' : 'connecting';
 
   return (
-    <section className="card" aria-labelledby="live-heading">
-      <div className="screen-title-row">
-        <h1 id="live-heading" className="font-display">
-          5. Live session
-        </h1>
-        <SimulatedBadge source={simulated ? 'simulated' : 'live'} />
-      </div>
-      <p className="screen-intro">
-        Watch the live measurement state, repetitions and data quality. Angles are projected 2D
-        estimates — never a clinical measurement.
-      </p>
-      <div className="sess-card flex flex-wrap items-center gap-2 !py-3">
-        <Radio className="size-5 text-primary" aria-hidden="true" />
-        <span className="text-sm font-semibold">Session state:</span>
-        <StatusPill
-          tone={
-            sessionPhase === 'paused' ? 'warn' : sessionPhase === 'streaming' ? 'good' : 'neutral'
-          }
-        >
-          {sessionPhase === 'streaming'
-            ? 'Streaming'
-            : sessionPhase === 'paused'
-              ? 'Paused'
-              : 'Connecting'}
-        </StatusPill>
-        <span className="text-sm font-semibold">Quality:</span>
-        {latest?.quality.usable ? (
-          <StatusPill tone="good">usable frame</StatusPill>
-        ) : (
-          <StatusPill tone="neutral">not measured yet</StatusPill>
-        )}
-        {simulated ? (
-          <span className="sess-sim">
-            <FlaskConical className="size-4" aria-hidden="true" />
-            Simulated
-          </span>
-        ) : null}
-      </div>
-      <p className="meta">
-        Session {sessionId} · {protocolName}
-      </p>
-
-      {error ? (
-        <StateMessage kind="error" title="Vision service issue">
-          {error}
-        </StateMessage>
-      ) : null}
-
-      <div className="sess-live-layout motion-stagger">
-        <div>
-          <div className="sess-frame">
-            <div className="sess-chip-row">
-              <span className="sess-chip" data-tone={cameraStream ? 'good' : 'idle'}>
-                {cameraStream ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
-                {cameraStream ? 'Camera on' : 'Camera off'}
-              </span>
-              {simulated ? <span className="sess-chip">SIMULATED</span> : null}
-            </div>
-            <div className="camera-preview">
-              {cameraStream ? (
-                <video ref={videoRef} autoPlay muted playsInline aria-label="Live camera preview" />
-              ) : (
-                <div className="camera-placeholder">
-                  Camera is off while this session is paused.
-                </div>
-              )}
-              {showOverlay && latest ? (
-                <svg className="pose-overlay" viewBox="0 0 200 200" aria-hidden="true">
-                  <circle cx="60" cy="45" r="9" />
-                  <line x1="60" y1="54" x2="65" y2="110" />
-                  <circle cx="65" cy="110" r="8" />
-                  <line x1="65" y1="110" x2={70 + (angle ?? 72) / 3} y2={165 - (angle ?? 72) / 8} />
-                  <circle cx={70 + (angle ?? 72) / 3} cy={165 - (angle ?? 72) / 8} r="7" />
-                  <text x="6" y="194">
-                    schematic overlay
-                  </text>
-                </svg>
-              ) : null}
-            </div>
-            <div className="sess-legend" aria-label="Pose overlay legend">
-              <span>
-                <i aria-hidden="true" /> Joint marker
-              </span>
-              <span>
-                <i className="line" aria-hidden="true" /> Limb segment (schematic)
-              </span>
-            </div>
-          </div>
-          <p className="meta">
-            Live preview only. The current API does not return pose landmarks, so this overlay is a
-            schematic approximation driven by the projected angle, not a real skeleton trace.
-          </p>
-          <div className="button-row">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowOverlay((value) => !value)}
-              aria-pressed={!showOverlay}
-            >
-              {showOverlay ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-              {showOverlay ? 'Hide pose overlay' : 'Show pose overlay'}
-            </Button>
-          </div>
-        </div>
-
-        <div className="sess-hud" aria-live="polite">
-          <div className="metric-card sess-hud-hero">
-            <span className="metric-label">Projected knee angle estimate</span>
-            <span className="metric-value">
-              {latest?.quality.usable && angle !== null ? angle : '—'}
-              <small>°</small>
+    <div className="screen-stack">
+      <PageHeader
+        eyebrow="Measurement in progress"
+        title="Live session"
+        description="Watch the live measurement state, repetitions and data quality. Angles are projected 2D estimates — never a clinical measurement."
+        icon={<Radio className="size-5" aria-hidden="true" />}
+        badge={<SimulatedBadge source={simulated ? 'simulated' : 'live'} />}
+      />
+      <PageSection
+        kicker="Now measuring"
+        title="Session status and live readings"
+        lead="State, repetitions and data quality update as frames arrive."
+      >
+        <div className="sess-card flex flex-wrap items-center gap-2 !py-3">
+          <Radio className="size-5 text-primary" aria-hidden="true" />
+          <span className="text-sm font-semibold">Session state:</span>
+          <StatusPill
+            tone={
+              sessionPhase === 'paused' ? 'warn' : sessionPhase === 'streaming' ? 'good' : 'neutral'
+            }
+          >
+            {sessionPhase === 'streaming'
+              ? 'Streaming'
+              : sessionPhase === 'paused'
+                ? 'Paused'
+                : 'Connecting'}
+          </StatusPill>
+          <span className="text-sm font-semibold">Quality:</span>
+          {latest?.quality.usable ? (
+            <StatusPill tone="good">usable frame</StatusPill>
+          ) : (
+            <StatusPill tone="neutral">not measured yet</StatusPill>
+          )}
+          {simulated ? (
+            <span className="sess-sim">
+              <FlaskConical className="size-4" aria-hidden="true" />
+              Simulated
             </span>
-            <span className="meta">2D estimate from one camera view — not a clinical angle</span>
-          </div>
-          <div className="sess-hud-pair">
-            <div className="metric-card">
-              <span className="metric-label">Repetitions counted</span>
-              <span className="metric-value">{latest?.rep_count ?? 0}</span>
-            </div>
-            <div className="metric-card">
-              <span className="metric-label">Movement state</span>
-              <span className="metric-value">
-                {latest?.quality.usable ? latest.state.replace(/_/g, ' ') : '—'}
-              </span>
-            </div>
-          </div>
-          <div className="notice quality-status" role="status">
-            <strong>Movement quality</strong>
-            <span>{qualityMessage}</span>
-            {latest?.quality.usable && latest.quality.confidence !== null && (
-              <span className="meta">
-                Landmark confidence: {Math.round(latest.quality.confidence * 100)}%
-              </span>
-            )}
-          </div>
-          {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
-          {stream.warnings.length ? (
-            <div className="warning-list" role="status">
-              {stream.warnings.slice(-3).map((warning) => (
-                <p key={warning.sequence}>
-                  <StatusPill tone="warn">Quality warning</StatusPill> {warning.message} (seq{' '}
-                  {warning.sequence})
-                </p>
-              ))}
-            </div>
-          ) : null}
-          <p className="meta">
-            Frames are sampled at up to {FRAME_RATE} per second and sent for live processing. Raw
-            video is not stored. Events received: {received} · last accepted sequence:{' '}
-            {stream.lastSequence}
-          </p>
-
-          <div className="sess-actions session-controls">
-            {paused ? (
-              <Button
-                variant="confirm"
-                size="lg"
-                disabled={busy}
-                onClick={resumeSession}
-                type="button"
-              >
-                <Play aria-hidden="true" />
-                {busy ? 'Reconnecting…' : 'Resume session'}
-              </Button>
-            ) : (
-              <Button
-                variant="caution"
-                size="lg"
-                disabled={busy}
-                onClick={pauseSession}
-                type="button"
-              >
-                <Pause aria-hidden="true" />
-                Pause session
-              </Button>
-            )}
-            <Button
-              variant="critical"
-              size="lg"
-              disabled={busy}
-              onClick={() => setEndConfirmOpen(true)}
-              aria-haspopup="dialog"
-              type="button"
-            >
-              <Square aria-hidden="true" />
-              {busy ? 'Saving…' : 'End session'}
-            </Button>
-            <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>End capture?</DialogTitle>
-                  <DialogDescription>
-                    The camera stops and the session is completed. You can review the result
-                    afterwards.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                      Cancel
-                    </Button>
-                  </DialogClose>
-                  <Button
-                    type="button"
-                    variant="critical"
-                    onClick={() => {
-                      setEndConfirmOpen(false);
-                      void endSession();
-                    }}
-                  >
-                    End capture
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-          {paused ? (
-            <p className="meta">
-              <StatusPill tone="warn">Paused</StatusPill> Resume is a deliberate user action; no
-              frames are processed while paused.
-            </p>
           ) : null}
         </div>
-      </div>
-    </section>
+        <p className="meta">
+          Session {sessionId} · {protocolName}
+        </p>
+
+        {error ? (
+          <StateMessage kind="error" title="Vision service issue">
+            {error}
+          </StateMessage>
+        ) : null}
+
+        <div className="sess-live-layout motion-stagger">
+          <div>
+            <div className="sess-frame">
+              <div className="sess-chip-row">
+                <span className="sess-chip" data-tone={cameraStream ? 'good' : 'idle'}>
+                  {cameraStream ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
+                  {cameraStream ? 'Camera on' : 'Camera off'}
+                </span>
+                {simulated ? <span className="sess-chip">SIMULATED</span> : null}
+              </div>
+              <div className="camera-preview">
+                {cameraStream ? (
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    aria-label="Live camera preview"
+                  />
+                ) : (
+                  <div className="camera-placeholder">
+                    Camera is off while this session is paused.
+                  </div>
+                )}
+                {showOverlay && latest ? (
+                  <svg className="pose-overlay" viewBox="0 0 200 200" aria-hidden="true">
+                    <circle cx="60" cy="45" r="9" />
+                    <line x1="60" y1="54" x2="65" y2="110" />
+                    <circle cx="65" cy="110" r="8" />
+                    <line
+                      x1="65"
+                      y1="110"
+                      x2={70 + (angle ?? 72) / 3}
+                      y2={165 - (angle ?? 72) / 8}
+                    />
+                    <circle cx={70 + (angle ?? 72) / 3} cy={165 - (angle ?? 72) / 8} r="7" />
+                    <text x="6" y="194">
+                      schematic overlay
+                    </text>
+                  </svg>
+                ) : null}
+              </div>
+              <div className="sess-legend" aria-label="Pose overlay legend">
+                <span>
+                  <i aria-hidden="true" /> Joint marker
+                </span>
+                <span>
+                  <i className="line" aria-hidden="true" /> Limb segment (schematic)
+                </span>
+              </div>
+            </div>
+            <p className="meta">
+              Live preview only. The current API does not return pose landmarks, so this overlay is
+              a schematic approximation driven by the projected angle, not a real skeleton trace.
+            </p>
+            <div className="button-row">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowOverlay((value) => !value)}
+                aria-pressed={!showOverlay}
+              >
+                {showOverlay ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                {showOverlay ? 'Hide pose overlay' : 'Show pose overlay'}
+              </Button>
+            </div>
+          </div>
+
+          <div className="sess-hud" aria-live="polite">
+            <div className="metric-card sess-hud-hero">
+              <span className="metric-label">Projected knee angle estimate</span>
+              <span className="metric-value">
+                {latest?.quality.usable && angle !== null ? angle : '—'}
+                <small>°</small>
+              </span>
+              <span className="meta">2D estimate from one camera view — not a clinical angle</span>
+            </div>
+            <div className="sess-hud-pair">
+              <div className="metric-card">
+                <span className="metric-label">Repetitions counted</span>
+                <span className="metric-value">{latest?.rep_count ?? 0}</span>
+              </div>
+              <div className="metric-card">
+                <span className="metric-label">Movement state</span>
+                <span className="metric-value">
+                  {latest?.quality.usable ? latest.state.replace(/_/g, ' ') : '—'}
+                </span>
+              </div>
+            </div>
+            <div className="notice quality-status" role="status">
+              <strong>Movement quality</strong>
+              <span>{qualityMessage}</span>
+              {latest?.quality.usable && latest.quality.confidence !== null && (
+                <span className="meta">
+                  Landmark confidence: {Math.round(latest.quality.confidence * 100)}%
+                </span>
+              )}
+            </div>
+            {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
+            {stream.warnings.length ? (
+              <div className="warning-list" role="status">
+                {stream.warnings.slice(-3).map((warning) => (
+                  <p key={warning.sequence}>
+                    <StatusPill tone="warn">Quality warning</StatusPill> {warning.message} (seq{' '}
+                    {warning.sequence})
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            <p className="meta">
+              Frames are sampled at up to {FRAME_RATE} per second and sent for live processing. Raw
+              video is not stored. Events received: {received} · last accepted sequence:{' '}
+              {stream.lastSequence}
+            </p>
+
+            <div className="sess-actions session-controls">
+              {paused ? (
+                <Button
+                  variant="confirm"
+                  size="lg"
+                  disabled={busy}
+                  onClick={resumeSession}
+                  type="button"
+                >
+                  <Play aria-hidden="true" />
+                  {busy ? 'Reconnecting…' : 'Resume session'}
+                </Button>
+              ) : (
+                <Button
+                  variant="caution"
+                  size="lg"
+                  disabled={busy}
+                  onClick={pauseSession}
+                  type="button"
+                >
+                  <Pause aria-hidden="true" />
+                  Pause session
+                </Button>
+              )}
+              <Button
+                variant="critical"
+                size="lg"
+                disabled={busy}
+                onClick={() => setEndConfirmOpen(true)}
+                aria-haspopup="dialog"
+                type="button"
+              >
+                <Square aria-hidden="true" />
+                {busy ? 'Saving…' : 'End session'}
+              </Button>
+              <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>End capture?</DialogTitle>
+                    <DialogDescription>
+                      The camera stops and the session is completed. You can review the result
+                      afterwards.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button type="button" variant="outline">
+                        Cancel
+                      </Button>
+                    </DialogClose>
+                    <Button
+                      type="button"
+                      variant="critical"
+                      onClick={() => {
+                        setEndConfirmOpen(false);
+                        void endSession();
+                      }}
+                    >
+                      End capture
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+            {paused ? (
+              <p className="meta">
+                <StatusPill tone="warn">Paused</StatusPill> Resume is a deliberate user action; no
+                frames are processed while paused.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </PageSection>
+    </div>
   );
 }

@@ -2193,3 +2193,171 @@ html::-webkit-scrollbar,
     overflow-x: visible;
   }
 }
+
+/* ---- Landing look, site-wide ------------------------------------------------
+   The same voice as the public landing page applied to every app page: pill
+   kickers, tight display headings, glass cards that lift on hover, figure-face
+   numerals on charts, glass tooltips and a slow drifting glow behind the page.
+   Motion is opt-in under prefers-reduced-motion: no-preference. */
+
+/* Kicker: the landing's pill. */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--accent-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Page and card headings: display face, tight tracking, balanced wrap. */
+.screen-stack h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.card-chart-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Glass cards that lift on hover, like the landing cards. */
+.card,
+.metric-card,
+.chart-card {
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card:hover,
+  .metric-card:hover,
+  .chart-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lifted);
+  }
+}
+
+/* Charts: figure-face numerals, glass tooltips. */
+.recharts-cartesian-axis-tick-value {
+  font-family: var(--font-figure);
+  font-size: 11px;
+}
+.recharts-default-tooltip {
+  border-radius: 14px !important;
+  background: var(--glass-strong) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-lifted);
+  font-family: var(--font-figure);
+}
+
+/* A slow drifting glow behind the app pages (the landing page has its own). */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(.landing-root))::after {
+    content: '';
+    position: fixed;
+    inset: -10%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      36rem 28rem at 30% 40%,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 70%
+    );
+    animation: app-drift 26s ease-in-out infinite alternate;
+  }
+  @keyframes app-drift {
+    to {
+      transform: translate3d(22%, 12%, 0) scale(1.2);
+    }
+  }
+}
+
+/* <main> is focused programmatically on route changes (and by the skip link) so
+   screen-reader and keyboard users start at the new content. It is not an
+   interactive control, so it never draws a focus ring around the whole page. */
+main#main-content:focus,
+main#main-content:focus-visible {
+  outline: none;
+}
+
+/* ---- Page flow: the landing page's rhythm on every app page ------------------
+   Hero header, then titled sections (kicker, display heading, standfirst) that
+   reveal on scroll, with alternating tinted bands. */
+.page-hero {
+  position: relative;
+  padding: 0.5rem 0 0.25rem;
+}
+.page-hero::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem -1rem auto -1rem;
+  height: 14rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(28rem 14rem at 8% 0%, var(--mesh-1), transparent 70%),
+    radial-gradient(24rem 12rem at 92% 10%, var(--mesh-2), transparent 70%);
+}
+.page-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.35rem + 2vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.page-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 1.1rem + 1.1vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.page-lead {
+  max-width: 64ch;
+  margin: 0.6rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.screen-stack:has(> .page-section) {
+  gap: 2.25rem;
+}
+.page-section {
+  min-width: 0;
+}
+.page-section-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.page-section-body > .card:last-child {
+  margin-bottom: 0;
+}
+.page-band {
+  padding: 1.5rem;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--card) 38%, transparent);
+}
+@media (max-width: 640px) {
+  .page-band {
+    padding: 1rem;
+    border-radius: 22px;
+  }
+}
