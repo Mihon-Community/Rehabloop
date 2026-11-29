@@ -2051,3 +2051,42 @@ input[type='range'] {
     padding-inline: 0.85rem;
   }
 }
+
+/* Quieter chrome ------------------------------------------------------------
+   Fewer hairlines: cards separate by gap and a soft shadow rather than an
+   outline plus an inner highlight. Only the top/right/bottom edges are cleared,
+   so the coloured left borders that carry meaning (triage tones, accent cards)
+   stay. The sidebar loses its heartbeat rule and inner dividers, and neither
+   the page nor the sidebar draws a scrollbar (scrolling still works by wheel,
+   touch, keyboard and drag). */
+.card,
+.metric-card,
+.list-card,
+.patient-banner,
+.safety-banner,
+.settings-section,
+.nav-topbar,
+.chart-card {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  box-shadow: var(--shadow-soft);
+}
+.card-chart-head {
+  border-bottom: 0;
+}
+.sidebar-group-label::after {
+  display: none;
+}
+.sidebar-status {
+  border: 0;
+}
+html,
+.sidebar-shell nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+.sidebar-shell nav::-webkit-scrollbar {
+  display: none;
+}

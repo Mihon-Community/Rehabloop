@@ -127,14 +127,6 @@ export function Sidebar({
       </nav>
 
       <div className="relative shrink-0">
-        <svg
-          className="ecg-rule block h-2.5 w-full px-3 text-[var(--sidebar-primary)]"
-          viewBox="0 0 240 10"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 5h88l5-4 4 8 5-8 4 4h130" />
-        </svg>
         <div className="sidebar-status">
           <span className="sidebar-status-dot" aria-hidden="true" />
           <p className="sidebar-status-text nav-status-text">
