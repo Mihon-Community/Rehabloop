@@ -11,6 +11,7 @@
 node_modules/
 dist/
 .vite/
+.vite-cache/
 *.tsbuildinfo
 npm-debug.log*
 yarn-error.log*
@@ -59,9 +60,16 @@ skills-lock.json
 *.bin
 *.h5
 *.gguf
+*.tflite
+*.litertlm
 checkpoints/
 weights/
 models/
+!frontend/public/models/
+# ...except ml/'s own provenance/tracking docs (markdown only, never weights)
+!ml/models/
+ml/models/*
+!ml/models/*.md
 
 # Raw video / patient media — never commit
 *.mp4
@@ -83,3 +91,12 @@ fixtures/approved_test_frames/*
 *.sqlite3
 *.db
 SETUP_NOTES.md
+
+# ML: downloaded third-party datasets and derived features/sequences —
+# never committed, regardless of license. Manifests/reports/docs directly
+# under ml/data/ (not raw/ or processed/) stay tracked.
+ml/data/raw/
+ml/data/processed/
+ml/data/annotations/
+ml/experiments/*/checkpoints/
+.playwright-mcp/

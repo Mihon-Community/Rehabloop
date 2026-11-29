@@ -1,0 +1,261 @@
+/* Capture flow (camera setup + live session). Tokens come from index.css. */
+.sess-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.sess-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.sess-step[data-done='true'] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.sess-step-index {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--gradient-brand-soft);
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+.sess-step[data-done='true'] .sess-step-index {
+  background: var(--success);
+  color: var(--background);
+}
+
+.sess-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1rem;
+}
+.sess-card > h2 {
+  margin-top: 0;
+  font-family: var(--font-display);
+}
+.sess-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.sess-card-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.sess-card-num {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--gradient-brand);
+  color: var(--primary-foreground);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.sess-select {
+  min-height: 44px;
+  border-radius: 0.75rem;
+  width: 100%;
+}
+.sess-protocol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--gradient-brand-soft);
+  font-size: 0.9rem;
+}
+.sess-protocol strong {
+  flex-basis: 100%;
+  font-family: var(--font-display);
+}
+
+/* Camera frame */
+.sess-frame {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--camera-surface);
+  border: 1px solid color-mix(in srgb, var(--camera-text) 18%, transparent);
+  box-shadow: var(--shadow-lifted);
+}
+.sess-frame .camera-preview {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sess-chip-row {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  z-index: 2;
+  pointer-events: none;
+}
+.sess-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--camera-surface) 78%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--camera-text) 22%, transparent);
+  color: var(--camera-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sess-chip svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.sess-chip[data-tone='good'] svg {
+  color: var(--camera-point);
+}
+.sess-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0.9rem;
+  background: color-mix(in srgb, var(--camera-surface) 92%, black);
+  color: var(--camera-text);
+  font-size: 0.75rem;
+}
+.sess-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sess-legend i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--camera-point);
+}
+.sess-legend i.line {
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--camera-text);
+}
+
+/* Checklist */
+.sess-checklist {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0.5rem 0;
+  list-style: none;
+}
+.sess-checklist li label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  cursor: pointer;
+}
+.sess-checklist li label:has(input:checked) {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+/* Live HUD */
+.sess-hud {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.sess-hud-hero {
+  display: grid;
+  gap: 0.2rem;
+}
+.sess-hud-hero .metric-value {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3.5rem, 9vw, 5.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sess-hud-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+.sess-hud .metric-card {
+  margin: 0;
+}
+.sess-live-layout {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .sess-live-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sess-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+.sess-sim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: var(--simulated-bg);
+  color: var(--simulated-fg);
+  font-weight: 700;
+  font-size: 0.8rem;
+}

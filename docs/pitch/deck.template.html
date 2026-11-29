@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RehabLoop — Pitch</title>
+<style>
+  :root {
+    --bg: #0d1716;
+    --bg2: #12221f;
+    --ink: #f4efe6;
+    --muted: #a8b5b0;
+    --teal: #1fb5a6;
+    --teal-deep: #129086;
+    --sand: #e0a43a;
+    --sand-soft: #f3d9a4;
+    --card: rgba(255, 255, 255, 0.06);
+    --line: rgba(255, 255, 255, 0.12);
+    --radius: 28px;
+    --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #050a09; color: var(--ink); font-family: var(--font); overflow: hidden; }
+
+  /* 16:9 stage, scaled to the window */
+  #viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+  #stage { width: 1600px; height: 900px; position: relative; transform-origin: center; }
+  .slide {
+    position: absolute; inset: 0; padding: 84px 110px; border-radius: 0;
+    background:
+      radial-gradient(1200px 700px at 85% -10%, rgba(31, 181, 166, 0.18), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(224, 164, 58, 0.14), transparent 60%),
+      linear-gradient(160deg, var(--bg2), var(--bg));
+    opacity: 0; visibility: hidden; transform: scale(1.02);
+    transition: opacity 0.7s ease, transform 0.9s cubic-bezier(.2,.7,.2,1), visibility 0s linear 0.7s;
+    overflow: hidden;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.7s ease, transform 0.9s cubic-bezier(.2,.7,.2,1); }
+
+  /* faint moving motion-trace in the background */
+  .trace { position: absolute; left: -5%; right: -5%; bottom: 60px; height: 220px; opacity: 0.16; pointer-events: none; }
+  .trace path { fill: none; stroke: var(--teal); stroke-width: 3; stroke-dasharray: 14 10; animation: flow 18s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -480; } }
+
+  .kicker { font-size: 20px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--teal); font-weight: 700; }
+  h1 { font-size: 112px; line-height: 0.98; letter-spacing: -0.035em; font-weight: 800; }
+  h2 { font-size: 72px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 800; max-width: 1250px; }
+  .lead { font-size: 30px; line-height: 1.45; color: var(--muted); max-width: 980px; }
+  .accent { color: var(--sand); }
+  .teal { color: var(--teal); }
+  .pill { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 20px; color: var(--sand-soft); }
+  .pill i { width: 10px; height: 10px; border-radius: 50%; background: var(--sand); box-shadow: 0 0 18px var(--sand); }
+  .footnote { position: absolute; left: 110px; bottom: 46px; font-size: 17px; color: rgba(244, 239, 230, 0.45); }
+  .brandmark { position: absolute; right: 110px; bottom: 42px; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: rgba(244, 239, 230, 0.45); }
+
+  /* entry animations, staggered with --d */
+  .rise { opacity: 0; transform: translateY(28px); }
+  .slide.active .rise { animation: rise 0.9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .pop { opacity: 0; transform: scale(0.86); }
+  .slide.active .pop { animation: pop 0.8s cubic-bezier(.2,.9,.25,1.2) forwards; animation-delay: var(--d, 0s); }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+
+  /* --- 1. Title --- */
+  .title-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; height: 100%; gap: 30px; }
+  .title-grid h1 { font-size: 86px; }
+  .title-grid .lead { margin-top: 30px; font-size: 27px; }
+  .title-grid .pill { margin-bottom: 40px; }
+  .knee-card { position: relative; height: 640px; border-radius: 36px; background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); border: 1px solid var(--line); overflow: hidden; }
+  .knee-card svg { width: 100%; height: calc(100% - 56px); margin-top: 8px; }
+  .readout { position: absolute; left: 36px; top: 30px; }
+  .readout .big { font-size: 96px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .readout .label { font-size: 18px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .reps { position: absolute; right: 36px; top: 34px; text-align: right; }
+  .reps .big { font-size: 64px; font-weight: 800; color: var(--sand); font-variant-numeric: tabular-nums; }
+  .reps .label { font-size: 18px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .knee-caption { position: absolute; left: 36px; bottom: 26px; font-size: 16px; color: rgba(244,239,230,0.5); }
+
+  /* --- 2. Problem timeline --- */
+  .timeline { margin-top: 90px; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 0; align-items: start; position: relative; }
+  .tl-line { position: absolute; top: 46px; left: 9%; right: 9%; height: 4px; background: linear-gradient(90deg, var(--teal), rgba(255,255,255,0.12) 30%, rgba(255,255,255,0.12) 70%, var(--sand)); }
+  .tl-gap { position: absolute; top: 30px; left: 36%; right: 36%; height: 36px; border-top: 4px dashed rgba(255,255,255,0.35); }
+  .stop { text-align: center; position: relative; padding: 0 18px; }
+  .dot { width: 96px; height: 96px; margin: 0 auto 28px; border-radius: 50%; display: grid; place-items: center; font-size: 42px; background: var(--bg2); border: 3px solid var(--teal); box-shadow: 0 0 40px rgba(31,181,166,0.35); }
+  .stop.home .dot { border-color: rgba(255,255,255,0.35); box-shadow: none; color: var(--muted); }
+  .stop.visit .dot { border-color: var(--sand); box-shadow: 0 0 40px rgba(224,164,58,0.35); }
+  .stop h3 { font-size: 34px; margin-bottom: 12px; }
+  .stop p { font-size: 23px; line-height: 1.45; color: var(--muted); }
+  .stop.home h3 { color: var(--muted); }
+  .question { font-size: 56px; font-weight: 800; color: rgba(255,255,255,0.18); margin-top: -8px; letter-spacing: 0.1em; }
+
+  /* --- 3. Big idea --- */
+  .center { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .huge { font-size: 118px; line-height: 1.0; font-weight: 800; letter-spacing: -0.04em; max-width: 1300px; }
+  .huge .u { background: linear-gradient(90deg, var(--teal), var(--sand)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .center .lead { margin-top: 44px; font-size: 34px; max-width: 1150px; }
+
+  /* --- 4. How it works --- */
+  .steps { margin-top: 70px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+  .step { padding: 44px 40px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); min-height: 420px; position: relative; overflow: hidden; }
+  .step .num { font-size: 120px; font-weight: 800; line-height: 1; color: rgba(31,181,166,0.18); position: absolute; right: 26px; top: 14px; }
+  .step .ico { width: 78px; height: 78px; border-radius: 22px; display: grid; place-items: center; background: rgba(31,181,166,0.16); color: var(--teal); margin-bottom: 30px; }
+  .step .ico svg { width: 40px; height: 40px; }
+  .step h3 { font-size: 38px; margin-bottom: 16px; }
+  .step p { font-size: 24px; line-height: 1.5; color: var(--muted); }
+  .step.mid { border-color: rgba(31,181,166,0.5); box-shadow: 0 30px 80px rgba(31,181,166,0.14); }
+
+  /* --- 5. Patient phone --- */
+  .split { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 50px; align-items: center; height: 100%; }
+  .phone { justify-self: center; width: 360px; height: 730px; border-radius: 58px; padding: 16px; background: linear-gradient(145deg, #2b3a37, #0b1211); box-shadow: 0 50px 120px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.08); position: relative; }
+  .phone .screen { width: 100%; height: 100%; border-radius: 44px; overflow: hidden; background: #f4f1ea; }
+  .phone .screen img { width: 100%; display: block; }
+  .phone .notch { position: absolute; top: 26px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%); background: #0b1211; border-radius: 20px; z-index: 2; }
+  .callouts { display: grid; gap: 24px; }
+  .callout { display: grid; grid-template-columns: 64px 1fr; gap: 22px; align-items: start; padding: 26px 30px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); }
+  .callout b { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: rgba(224,164,58,0.16); color: var(--sand); font-size: 28px; }
+  .callout h4 { font-size: 29px; margin-bottom: 6px; }
+  .callout p { font-size: 22px; color: var(--muted); line-height: 1.45; }
+
+  /* --- 6. Physio dashboard --- */
+  .shots { position: relative; height: 600px; margin-top: 56px; }
+  .shot { position: absolute; border-radius: 22px; overflow: hidden; background: #f6f3ec; box-shadow: 0 40px 100px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); }
+  .shot img { display: block; width: 100%; }
+  .shot.followup { left: 0; top: 0; width: 760px; height: 486px; }
+  .shot.followup img { margin-top: -78px; }
+  .shot.shared { right: 0; top: 150px; width: 760px; transform: rotate(-1.2deg); }
+  .tag { position: absolute; padding: 14px 22px; border-radius: 16px; background: var(--sand); color: #1b140a; font-weight: 800; font-size: 21px; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+  .tag.t1 { left: 470px; top: -26px; }
+  .tag.t2 { right: 40px; top: 108px; }
+  .tag.t3 { left: 520px; bottom: 8px; background: var(--teal); color: #031412; }
+
+  /* --- 7. Record table --- */
+  .record { margin-top: 40px; border-radius: 26px; background: #f7f3ea; color: #1c2321; padding: 34px 40px; box-shadow: 0 40px 110px rgba(0,0,0,0.5); max-width: 1380px; }
+  .record-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+  .record-head h3 { font-size: 28px; }
+  .record-head span { font-size: 18px; color: #5b6763; }
+  table { width: 100%; border-collapse: collapse; font-size: 23px; }
+  th { text-align: left; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6763; padding: 12px 14px; border-bottom: 2px solid #ddd5c6; }
+  td { padding: 13px 14px; border-bottom: 1px solid #e7e0d2; }
+  td:first-child { font-weight: 700; }
+  td.cur { color: #0d7a70; font-weight: 700; }
+  tr.row { opacity: 0; transform: translateX(-18px); }
+  .slide.active tr.row { animation: rise 0.6s ease forwards; animation-delay: var(--d); }
+  .record-foot { margin-top: 18px; display: flex; gap: 14px; }
+  .btn { padding: 12px 20px; border-radius: 999px; border: 1px solid #d5ccbb; font-size: 18px; font-weight: 700; color: #2b3532; background: #fff; }
+
+  /* --- 8. Trust --- */
+  .pillars { margin-top: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+  .pillar { padding: 38px 32px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); min-height: 380px; }
+  .pillar .ico { width: 70px; height: 70px; border-radius: 20px; display: grid; place-items: center; background: rgba(31,181,166,0.16); color: var(--teal); margin-bottom: 26px; }
+  .pillar .ico svg { width: 36px; height: 36px; }
+  .pillar h3 { font-size: 32px; line-height: 1.15; margin-bottom: 14px; }
+  .pillar p { font-size: 21px; line-height: 1.5; color: var(--muted); }
+
+  /* --- 9. Just a phone --- */
+  .stats { margin-top: 70px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+  .stat { padding: 40px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+  .stat .v { font-size: 92px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; background: linear-gradient(90deg, var(--teal), var(--sand)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat h3 { font-size: 30px; margin: 18px 0 10px; }
+  .stat p { font-size: 22px; line-height: 1.5; color: var(--muted); }
+
+  /* --- 10. Working today --- */
+  .checks { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 40px; max-width: 1380px; }
+  .check { display: grid; grid-template-columns: 54px 1fr; gap: 20px; align-items: center; padding: 22px 26px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); font-size: 27px; }
+  .tick { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: rgba(31,181,166,0.18); color: var(--teal); }
+  .tick svg { width: 28px; height: 28px; stroke-dasharray: 30; stroke-dashoffset: 30; }
+  .slide.active .tick svg { animation: draw 0.6s ease forwards; animation-delay: calc(var(--d) + 0.35s); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  /* --- 11. Roadmap --- */
+  .road { margin-top: 70px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+  .road::before { content: ""; position: absolute; top: 31px; left: 30px; right: 30px; height: 4px; background: linear-gradient(90deg, var(--teal), var(--sand)); border-radius: 4px; }
+  .milestone { position: relative; padding-right: 30px; }
+  .milestone .m-dot { width: 66px; height: 66px; border-radius: 50%; background: var(--bg); border: 4px solid var(--teal); display: grid; place-items: center; font-weight: 800; font-size: 22px; margin-bottom: 30px; position: relative; z-index: 1; }
+  .milestone.now .m-dot { background: var(--teal); color: #031412; box-shadow: 0 0 0 10px rgba(31,181,166,0.18); }
+  .milestone:last-child .m-dot { border-color: var(--sand); }
+  .milestone .when { font-size: 18px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); font-weight: 800; }
+  .milestone h3 { font-size: 32px; margin: 10px 0 12px; }
+  .milestone p { font-size: 21px; line-height: 1.5; color: var(--muted); }
+  .ask { margin-top: 64px; display: inline-flex; align-items: center; gap: 22px; padding: 26px 36px; border-radius: 24px; background: linear-gradient(90deg, rgba(31,181,166,0.2), rgba(224,164,58,0.2)); border: 1px solid var(--line); font-size: 30px; font-weight: 700; }
+
+  /* --- 12. Close --- */
+  .close h1 { font-size: 100px; }
+  .close .lead { margin-top: 40px; }
+  .logo { display: inline-flex; align-items: center; gap: 22px; margin-bottom: 56px; }
+  .logo .mark { width: 84px; height: 84px; border-radius: 26px; background: linear-gradient(135deg, var(--teal), var(--sand)); display: grid; place-items: center; box-shadow: 0 20px 60px rgba(31,181,166,0.35); }
+  .logo .mark svg { width: 46px; height: 46px; color: #06110f; }
+  .logo span { font-size: 46px; font-weight: 800; letter-spacing: -0.02em; }
+
+  /* chrome: progress + counter */
+  #progress { position: fixed; left: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--teal), var(--sand)); transition: width 0.5s ease; z-index: 10; }
+  #counter { position: fixed; right: 18px; bottom: 14px; font-size: 13px; color: rgba(244,239,230,0.4); z-index: 10; font-variant-numeric: tabular-nums; }
+  #hint { position: fixed; left: 18px; bottom: 14px; font-size: 13px; color: rgba(244,239,230,0.35); z-index: 10; transition: opacity 1s ease; }
+  #hint.gone { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+  }
+
+  /* print / PDF: one slide per page, everything visible */
+  @page { size: 1600px 900px; margin: 0; }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #0d1716; }
+    #viewport { position: static; display: block; }
+    #stage { transform: none !important; width: 1600px; height: auto; }
+    .slide { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; width: 1600px; height: 900px; page-break-after: always; break-after: page; }
+    .rise, .pop, tr.row { opacity: 1 !important; transform: none !important; animation: none !important; }
+    .tick svg { stroke-dashoffset: 0 !important; animation: none !important; }
+    #progress, #counter, #hint { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="counter"></div>
+<div id="hint">← → to navigate · F for full screen</div>
+<div id="viewport"><div id="stage">
+
+  <!-- 1. TITLE -->
+  <section class="slide" data-title="Title">
+    <svg class="trace" viewBox="0 0 1700 220" preserveAspectRatio="none"><path d="M0 150 C 120 150, 160 40, 260 40 S 400 150, 520 150 S 660 40, 760 40 S 900 150, 1020 150 S 1160 40, 1260 40 S 1400 150, 1520 150 S 1660 40, 1760 40"/></svg>
+    <div class="title-grid">
+      <div>
+        <span class="pill rise" style="--d:.1s"><i></i>Records track · Follow-up after discharge</span>
+        <h1 class="rise" style="--d:.25s">Follow-up that doesn’t stop at the <span class="accent">hospital door.</span></h1>
+        <p class="lead rise" style="--d:.45s">RehabLoop turns a patient’s phone into a measuring tool, and every home exercise session into a dated record their physiotherapist can review.</p>
+      </div>
+      <div class="knee-card pop" style="--d:.35s">
+        <div class="readout"><div class="label">Knee angle (estimate)</div><div class="big"><span id="angle">75</span>°</div></div>
+        <div class="reps"><div class="label">Repetitions</div><div class="big"><span id="reps">0</span><span style="color:var(--muted);font-size:40px"> / 8</span></div></div>
+        <svg viewBox="0 0 640 660" aria-label="Animated knee extension: the lower leg rises and lowers while the angle is measured">
+          <defs>
+            <linearGradient id="limb" x1="0" x2="1"><stop offset="0" stop-color="#1fb5a6"/><stop offset="1" stop-color="#7fe0d4"/></linearGradient>
+            <radialGradient id="glow"><stop offset="0" stop-color="#e0a43a" stop-opacity=".55"/><stop offset="1" stop-color="#e0a43a" stop-opacity="0"/></radialGradient>
+          </defs>
+          <!-- chair -->
+          <rect x="100" y="412" width="330" height="18" rx="9" fill="rgba(255,255,255,.14)"/>
+          <rect x="116" y="430" width="14" height="180" rx="7" fill="rgba(255,255,255,.1)"/>
+          <rect x="402" y="430" width="14" height="180" rx="7" fill="rgba(255,255,255,.1)"/>
+          <rect x="100" y="240" width="18" height="190" rx="9" fill="rgba(255,255,255,.1)"/>
+          <!-- torso + head -->
+          <line x1="170" y1="392" x2="162" y2="262" stroke="rgba(255,255,255,.3)" stroke-width="36" stroke-linecap="round"/>
+          <circle cx="160" cy="214" r="32" fill="rgba(255,255,255,.3)"/>
+          <!-- angle arc + glow -->
+          <circle cx="410" cy="392" r="130" fill="url(#glow)"/>
+          <path id="arc" fill="rgba(224,164,58,.22)" stroke="#e0a43a" stroke-width="4"/>
+          <!-- thigh (solid stroke: a gradient on a straight line has a zero-height box and draws nothing) -->
+          <line x1="170" y1="392" x2="410" y2="392" stroke="#1fb5a6" stroke-width="40" stroke-linecap="round"/>
+          <!-- shin, foot and ankle rotate together about the knee -->
+          <g id="shin">
+            <line x1="410" y1="392" x2="410" y2="606" stroke="#3fcfc0" stroke-width="34" stroke-linecap="round"/>
+            <line x1="410" y1="606" x2="462" y2="606" stroke="#7fe0d4" stroke-width="22" stroke-linecap="round"/>
+            <circle cx="410" cy="606" r="12" fill="#f4efe6"/>
+          </g>
+          <!-- joints -->
+          <circle cx="170" cy="392" r="14" fill="#f4efe6"/>
+          <circle cx="410" cy="392" r="17" fill="#e0a43a"/>
+        </svg>
+        <div class="knee-caption">Illustration · projected 2D estimate from one camera view</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PROBLEM -->
+  <section class="slide" data-title="Problem">
+    <span class="kicker rise" style="--d:.1s">The problem</span>
+    <h2 class="rise" style="--d:.2s; margin-top:22px">Discharge is where the record <span class="accent">goes quiet.</span></h2>
+    <div class="timeline">
+      <div class="tl-line rise" style="--d:.4s"></div>
+      <div class="tl-gap rise" style="--d:.9s"></div>
+      <div class="stop rise" style="--d:.5s">
+        <div class="dot">🏥</div>
+        <h3>In hospital</h3>
+        <p>Every exercise, measurement and note is written into the record.</p>
+      </div>
+      <div class="stop home rise" style="--d:.8s">
+        <div class="dot">🏠</div>
+        <h3>At home, for weeks</h3>
+        <p>The exercises happen alone, unmeasured and unseen. Nothing is written down.</p>
+        <div class="question">? ? ?</div>
+      </div>
+      <div class="stop visit rise" style="--d:1.1s">
+        <div class="dot">📋</div>
+        <h3>The next visit</h3>
+        <p>“How did the exercises go?” The physiotherapist has only memory to go on.</p>
+      </div>
+    </div>
+    <div class="brandmark">REHABLOOP</div>
+  </section>
+
+  <!-- 3. BIG IDEA -->
+  <section class="slide" data-title="Idea">
+    <svg class="trace" viewBox="0 0 1700 220" preserveAspectRatio="none"><path d="M0 150 C 120 150, 160 40, 260 40 S 400 150, 520 150 S 660 40, 760 40 S 900 150, 1020 150 S 1160 40, 1260 40 S 1400 150, 1520 150 S 1660 40, 1760 40"/></svg>
+    <div class="center">
+      <span class="kicker rise" style="--d:.1s">Our idea</span>
+      <p class="huge rise" style="--d:.25s; margin-top:26px">Every home session should <span class="u">leave a record.</span></p>
+      <p class="lead rise" style="--d:.55s">No new devices and no extra appointments: just the phone the patient already owns, and a record the physiotherapist can trust.</p>
+    </div>
+  </section>
+
+  <!-- 4. HOW IT WORKS -->
+  <section class="slide" data-title="How it works">
+    <span class="kicker rise" style="--d:.1s">How it works</span>
+    <h2 class="rise" style="--d:.2s; margin-top:22px">Three steps. One phone.</h2>
+    <div class="steps">
+      <div class="step rise" style="--d:.35s">
+        <div class="num">1</div>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6a2 2 0 0 1 2 2v1H7V4a2 2 0 0 1 2-2z"/><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 12h6M9 16h4"/></svg></div>
+        <h3>The physio sets it up</h3>
+        <p>The physiotherapist chooses the exercise and sets the targets for this patient.</p>
+      </div>
+      <div class="step mid rise" style="--d:.55s">
+        <div class="num">2</div>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M10 18h4"/></svg></div>
+        <h3>The patient exercises</h3>
+        <p>In front of their phone at home. RehabLoop counts each repetition and estimates the knee angle as they move.</p>
+      </div>
+      <div class="step rise" style="--d:.75s">
+        <div class="num">3</div>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+        <h3>A record appears</h3>
+        <p>Dated, side by side with the last session, and shared with the physiotherapist in one tap.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PATIENT -->
+  <section class="slide" data-title="For patients">
+    <div class="split">
+      <div class="phone pop" style="--d:.2s"><div class="notch"></div><div class="screen"><img src="{{IMG:phone-report.png}}" alt="RehabLoop session report on a phone"></div></div>
+      <div>
+        <span class="kicker rise" style="--d:.1s">For the patient</span>
+        <h2 class="rise" style="--d:.2s; margin:18px 0 40px; font-size:62px">Done in minutes. Clear in seconds.</h2>
+        <div class="callouts">
+          <div class="callout rise" style="--d:.45s"><b>✓</b><div><h4>Counted for you</h4><p>“7 of 8 target repetitions counted.” No guessing, no tally on paper.</p></div></div>
+          <div class="callout rise" style="--d:.6s"><b>⇄</b><div><h4>Side by side with last time</h4><p>Each measure sits next to the previous session, exactly as recorded.</p></div></div>
+          <div class="callout rise" style="--d:.75s"><b>✉</b><div><h4>One tap to share</h4><p>The record goes straight to their assigned physiotherapist.</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="footnote">Real app screen · synthetic test data</div>
+  </section>
+
+  <!-- 6. PHYSIO -->
+  <section class="slide" data-title="For physiotherapists">
+    <span class="kicker rise" style="--d:.1s">For the physiotherapist</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px; font-size:64px">See who has <span class="accent">gone quiet.</span></h2>
+    <div class="shots">
+      <div class="shot followup pop" style="--d:.4s"><img src="{{IMG:clinician-followup.png}}" alt="Follow-up overview of assigned patients"></div>
+      <div class="shot shared pop" style="--d:.7s"><img src="{{IMG:clinician-shared.png}}" alt="Records shared with the physiotherapist"></div>
+      <div class="tag t1 pop" style="--d:1.0s">Every patient, by last session</div>
+      <div class="tag t2 pop" style="--d:1.2s">Shared records, marked new</div>
+      <div class="tag t3 pop" style="--d:1.4s">Flags anyone past the interval the physio set</div>
+    </div>
+    <div class="footnote">Real app screens · synthetic test data</div>
+  </section>
+
+  <!-- 7. RECORD -->
+  <section class="slide" data-title="The record">
+    <span class="kicker rise" style="--d:.1s">The record</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px; font-size:64px">A record a physio can actually use.</h2>
+    <div class="record pop" style="--d:.35s">
+      <div class="record-head"><h3>RehabLoop session measurement record</h3><span>Dated · built only from what was measured</span></div>
+      <table>
+        <thead><tr><th>Measure</th><th>This video · 28 Nov</th><th>Previous video · 28 Nov</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr class="row" style="--d:.6s"><td>Repetitions counted</td><td class="cur">7 of 8 target</td><td>9 of 8 target</td><td>Against the physio’s target</td></tr>
+          <tr class="row" style="--d:.75s"><td>Highest knee angle (estimate)</td><td class="cur">119.5°</td><td>119.5°</td><td>From one camera view</td></tr>
+          <tr class="row" style="--d:.9s"><td>Lowest knee angle (estimate)</td><td class="cur">75°</td><td>75°</td><td>From one camera view</td></tr>
+          <tr class="row" style="--d:1.05s"><td>Usable video</td><td class="cur">99.4%</td><td>99.5%</td><td>Frames that passed quality checks</td></tr>
+          <tr class="row" style="--d:1.2s"><td>Time per repetition</td><td class="cur">2.3 s</td><td>2.3 s</td><td>Median of counted repetitions</td></tr>
+        </tbody>
+      </table>
+      <div class="record-foot"><span class="btn">⤓ Download</span><span class="btn">⎙ Print</span><span class="btn">✉ Shared with physiotherapist</span></div>
+    </div>
+    <div class="footnote">Values from a real record in the working prototype · synthetic test session</div>
+  </section>
+
+  <!-- 8. TRUST -->
+  <section class="slide" data-title="Trust">
+    <span class="kicker rise" style="--d:.1s">Trust, by design</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px">Built to be trusted with health data.</h2>
+    <div class="pillars">
+      <div class="pillar rise" style="--d:.4s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/><path d="M2 2l20 20"/></svg></div><h3>No video is kept</h3><p>Frames are analysed in the moment, then discarded. Only the measurements are saved.</p></div>
+      <div class="pillar rise" style="--d:.55s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg></div><h3>Numbers, not guesses</h3><p>Every figure comes from the measurement. AI only writes a short plain-language overview, and is blocked from adding numbers.</p></div>
+      <div class="pillar rise" style="--d:.7s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>The physio decides</h3><p>RehabLoop measures and records. It never diagnoses, judges progress or changes a care plan.</p></div>
+      <div class="pillar rise" style="--d:.85s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h3>Only the right people</h3><p>Patients see their own records; physiotherapists see only the patients assigned to them.</p></div>
+    </div>
+  </section>
+
+  <!-- 9. JUST A PHONE -->
+  <section class="slide" data-title="Fit">
+    <span class="kicker rise" style="--d:.1s">Why it fits</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px; font-size:62px; max-width:1400px">No wearables. No extra visits. <span class="accent">Just a phone.</span></h2>
+    <div class="stats">
+      <div class="stat pop" style="--d:.4s"><div class="v">0</div><h3>Extra devices</h3><p>A phone camera is the only equipment. Nothing to buy, wear or charge.</p></div>
+      <div class="stat pop" style="--d:.6s"><div class="v">1</div><h3>Tap to share</h3><p>From a finished session to the physiotherapist’s dashboard.</p></div>
+      <div class="stat pop" style="--d:.8s"><div class="v">0</div><h3>Seconds of video stored</h3><p>Built around Kenya’s Data Protection Act, with a full privacy review planned before any patient use.</p></div>
+    </div>
+  </section>
+
+  <!-- 10. WORKING TODAY -->
+  <section class="slide" data-title="Working today">
+    <span class="kicker rise" style="--d:.1s">Not a mock-up</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px">Working today, end to end.</h2>
+    <div class="checks">
+      <div class="check rise" style="--d:.35s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Phone-camera session with live repetition counting</div>
+      <div class="check rise" style="--d:.45s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Automatic side-by-side with the previous session</div>
+      <div class="check rise" style="--d:.55s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Dated record to download or print</div>
+      <div class="check rise" style="--d:.65s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>One-tap sharing with the physiotherapist</div>
+      <div class="check rise" style="--d:.75s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Follow-up overview of every assigned patient</div>
+      <div class="check rise" style="--d:.85s"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Privacy and access rules enforced on the server</div>
+    </div>
+    <div class="footnote">Demonstrated end to end with synthetic test accounts and data. No real patient data has been used.</div>
+  </section>
+
+  <!-- 11. ROADMAP -->
+  <section class="slide" data-title="Next">
+    <span class="kicker rise" style="--d:.1s">What’s next</span>
+    <h2 class="rise" style="--d:.2s; margin-top:18px">From prototype to the physio room.</h2>
+    <div class="road">
+      <div class="milestone now rise" style="--d:.4s"><div class="m-dot">✓</div><div class="when">Now</div><h3>Working prototype</h3><p>Full loop: record, measure, compare, share, follow up.</p></div>
+      <div class="milestone rise" style="--d:.6s"><div class="m-dot">2</div><div class="when">Next</div><h3>Validate with physios</h3><p>Check the measurements against physiotherapist assessment, and complete the privacy review.</p></div>
+      <div class="milestone rise" style="--d:.8s"><div class="m-dot">3</div><div class="when">Then</div><h3>Supervised pilot</h3><p>A small pilot with a partner hospital’s physiotherapy team.</p></div>
+      <div class="milestone rise" style="--d:1.0s"><div class="m-dot">4</div><div class="when">Later</div><h3>More exercises</h3><p>Beyond knee extension, to the exercises physios prescribe most.</p></div>
+    </div>
+    <div class="ask rise" style="--d:1.2s">🤝 We’re looking for a physiotherapy team to pilot with.</div>
+  </section>
+
+  <!-- 12. CLOSE -->
+  <section class="slide close" data-title="Close">
+    <svg class="trace" viewBox="0 0 1700 220" preserveAspectRatio="none"><path d="M0 150 C 120 150, 160 40, 260 40 S 400 150, 520 150 S 660 40, 760 40 S 900 150, 1020 150 S 1160 40, 1260 40 S 1400 150, 1520 150 S 1660 40, 1760 40"/></svg>
+    <div class="center">
+      <div class="logo pop" style="--d:.1s"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span><span>RehabLoop</span></div>
+      <h1 class="rise" style="--d:.3s">Every session counted.<br><span class="accent">Every follow-up on record.</span></h1>
+      <p class="lead rise" style="--d:.6s">Records track · Follow-up after discharge</p>
+    </div>
+  </section>
+
+</div></div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  let index = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+  function fit() {
+    const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.transform = `scale(${s})`;
+  }
+  function show(i) {
+    index = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((slide, n) => slide.classList.toggle('active', n === index));
+    document.getElementById('progress').style.width = `${((index + 1) / slides.length) * 100}%`;
+    document.getElementById('counter').textContent = `${index + 1} / ${slides.length}`;
+    history.replaceState(null, '', `#${index + 1}`);
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(index + 1); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(index - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+    if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+  document.addEventListener('click', (e) => { if (e.clientX > window.innerWidth * 0.3) show(index + 1); else show(index - 1); });
+  let touchX = null;
+  document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+
+  // Title animation: a seated knee extension. The lower leg sweeps between a
+  // rest and target angle, the arc and readout follow, and reps tick up.
+  const KNEE = { x: 410, y: 392 }, SHIN = 214, REST = 75, TARGET = 119.5;
+  const shin = document.getElementById('shin'), arc = document.getElementById('arc');
+  const angleEl = document.getElementById('angle'), repsEl = document.getElementById('reps');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reps = 0, lastPhase = 0;
+  function pose(theta) {
+    // theta: knee angle between thigh (pointing back to the hip) and shin.
+    // Shin direction measured from +x in SVG (y down): 180 - theta.
+    const phi = (180 - theta) * Math.PI / 180;
+    const rot = (180 - theta) - 90; // shin is drawn pointing straight down (90°)
+    shin.setAttribute('transform', `rotate(${rot} ${KNEE.x} ${KNEE.y})`);
+    const r = 92;
+    const sx = KNEE.x - r, sy = KNEE.y;
+    const ex = KNEE.x + r * Math.cos(phi), ey = KNEE.y + r * Math.sin(phi);
+    arc.setAttribute('d', `M ${KNEE.x} ${KNEE.y} L ${sx} ${sy} A ${r} ${r} 0 0 0 ${ex} ${ey} Z`);
+    angleEl.textContent = theta.toFixed(0);
+  }
+  function tick(t) {
+    const period = 2800;
+    const phase = (t % period) / period;
+    // ease up, hold, ease down, rest
+    let k;
+    if (phase < 0.35) k = 0.5 - 0.5 * Math.cos(Math.PI * phase / 0.35);
+    else if (phase < 0.55) k = 1;
+    else if (phase < 0.9) k = 0.5 + 0.5 * Math.cos(Math.PI * (phase - 0.55) / 0.35);
+    else k = 0;
+    pose(REST + (TARGET - REST) * k);
+    if (phase < lastPhase) { reps = reps >= 8 ? 1 : reps + 1; repsEl.textContent = reps; }
+    lastPhase = phase;
+    requestAnimationFrame(tick);
+  }
+  pose(REST);
+  if (!reduce) requestAnimationFrame(tick);
+
+  fit();
+  show(index);
+  setTimeout(() => document.getElementById('hint').classList.add('gone'), 4000);
+</script>
+</body>
+</html>

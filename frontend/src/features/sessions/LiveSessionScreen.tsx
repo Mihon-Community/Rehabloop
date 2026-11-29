@@ -1,18 +1,625 @@
-import { ScreenPlaceholder } from '../../components/ScreenPlaceholder';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Eye,
+  EyeOff,
+  FlaskConical,
+  Pause,
+  Play,
+  Radio,
+  Square,
+  Video,
+  VideoOff,
+  XCircle,
+} from 'lucide-react';
+import '../../styles/session.css';
+import { SimulatedBadge } from '../../components/SimulatedBadge';
+import { PageHeader } from '../../components/PageHeader';
+import { PageSection } from '../../components/PageSection';
+import { StateMessage } from '../../components/StateMessage';
+import { StatusPill } from '../../components/StatusPill';
+import { Button } from '../../components/base';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog';
+import { api, sessionStreamUrl } from '../../lib/api';
+import { isUuid } from '../../lib/data';
+import {
+  getActiveCameraStream,
+  setActiveCameraStream,
+  stopActiveCameraStream,
+} from '../../lib/camera';
+import { initialStreamState, reduceStreamEvent, type StreamState } from '../../lib/stream';
+import type { MeasurementEvent, QualityWarningEvent, StreamErrorEvent } from '../../types';
+import { useSessionLinks } from './sessionLinks';
 
+type LiveRouteState = {
+  streamToken?: string;
+  consentRecordId?: string;
+  protocolName?: string;
+};
+
+type SessionEvent = MeasurementEvent | QualityWarningEvent | StreamErrorEvent;
+
+const configuredFrameRate = Number(import.meta.env.VITE_FRAME_SAMPLE_RATE ?? 8);
+const FRAME_RATE = Number.isFinite(configuredFrameRate)
+  ? Math.min(8, Math.max(5, configuredFrameRate))
+  : 8;
+let cameraDisposalTimer: number | undefined;
+
+/** Screen 5 — live metrics from the session WebSocket, with pause/end and quality states. */
 export function LiveSessionScreen() {
+  const { id: sessionId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { refresh: refreshSessionLinks } = useSessionLinks();
+  const routeState = (location.state ?? {}) as LiveRouteState;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+  const sequenceRef = useRef(0);
+  const sessionStartAtRef = useRef(Date.now());
+  const manualCloseRef = useRef(false);
+
+  const [streamToken, setStreamToken] = useState(routeState.streamToken ?? '');
+  const [consentRecordId] = useState(routeState.consentRecordId ?? '');
+  const [protocolName] = useState(routeState.protocolName ?? 'Assigned protocol');
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(getActiveCameraStream());
+  const [paused, setPaused] = useState(!getActiveCameraStream() || !routeState.streamToken);
+  const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+  const [abortConfirmOpen, setAbortConfirmOpen] = useState(false);
+  const [aborting, setAborting] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [qualityMessage, setQualityMessage] = useState('Waiting for the first frame…');
+  const [stream, setStream] = useState<StreamState>(initialStreamState);
+  const [simulated, setSimulated] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(true);
+  const [received, setReceived] = useState(0);
+
+  useEffect(() => {
+    if (videoRef.current && cameraStream) {
+      videoRef.current.srcObject = cameraStream;
+      void videoRef.current.play().catch(() => undefined);
+    }
+  }, [cameraStream]);
+
+  useEffect(() => {
+    if (!sessionId || !streamToken || !cameraStream || paused) return;
+
+    let cancelled = false;
+    let socket: WebSocket | null = null;
+    let frameTimer: number | undefined;
+
+    // Delay connection by one task so React StrictMode's development-only
+    // mount/cleanup check does not open and immediately revoke a stream token.
+    const connectTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      socket = new WebSocket(sessionStreamUrl(sessionId, streamToken));
+      socketRef.current = socket;
+      setError('');
+      setConnected(false);
+      setQualityMessage('Connecting to the vision service…');
+
+      socket.onopen = () => {
+        setConnected(true);
+        setQualityMessage('Camera connected. Keep the full selected leg visible.');
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) {
+          setError('This browser could not prepare camera frames.');
+          return;
+        }
+
+        frameTimer = window.setInterval(
+          () => {
+            const video = videoRef.current;
+            if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+            if (!video.videoWidth || !video.videoHeight) return;
+            if (socket?.readyState !== WebSocket.OPEN) return;
+
+            const scale = Math.min(1, 640 / video.videoWidth);
+            canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+            canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const encoded = canvas.toDataURL('image/jpeg', 0.65).split(',', 2)[1];
+            if (!encoded) return;
+            const timestamp = Math.max(0, Date.now() - sessionStartAtRef.current);
+            socket.send(
+              JSON.stringify({
+                type: 'frame',
+                session_id: sessionId,
+                sequence: sequenceRef.current,
+                timestamp_ms: timestamp,
+                image_b64: encoded,
+              }),
+            );
+            sequenceRef.current += 1;
+          },
+          Math.round(1000 / FRAME_RATE),
+        );
+      };
+
+      socket.onmessage = (message) => {
+        try {
+          const event = JSON.parse(String(message.data)) as SessionEvent;
+          setReceived((count) => count + 1);
+          if (event.type === 'measurement') {
+            setStream((current) => reduceStreamEvent(current, event));
+            setSimulated(Boolean(event.simulated));
+            setQualityMessage(
+              event.quality.usable
+                ? 'Frame passed the movement quality checks.'
+                : event.quality.reason || 'Measurement unavailable for this frame.',
+            );
+          } else if (event.type === 'quality_warning') {
+            setStream((current) => reduceStreamEvent(current, event));
+            setSimulated(Boolean(event.simulated));
+            setQualityMessage(event.message);
+          } else if (event.type === 'error') {
+            setError(`${event.code}: ${event.message}`);
+          }
+        } catch {
+          setError('The vision service returned an unreadable event.');
+        }
+      };
+
+      socket.onerror = () =>
+        setError('Could not connect to the vision service. Check that it is running.');
+      socket.onclose = () => {
+        if (frameTimer !== undefined) window.clearInterval(frameTimer);
+        setConnected(false);
+        if (!manualCloseRef.current) {
+          setPaused(true);
+          setQualityMessage('The stream disconnected. Resume to reconnect the camera.');
+          stopActiveCameraStream();
+          setCameraStream(null);
+        }
+        manualCloseRef.current = false;
+      };
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(connectTimer);
+      if (frameTimer !== undefined) window.clearInterval(frameTimer);
+      if (socket && socket.readyState < WebSocket.CLOSING)
+        socket.close(1000, 'session screen changed');
+      if (socketRef.current === socket) socketRef.current = null;
+    };
+  }, [cameraStream, paused, sessionId, streamToken]);
+
+  useEffect(() => {
+    if (cameraDisposalTimer !== undefined) window.clearTimeout(cameraDisposalTimer);
+    cameraDisposalTimer = undefined;
+    return () => {
+      // StrictMode replays effects immediately in development; defer disposal
+      // one task so the replay can cancel it, while real route changes stop tracks.
+      cameraDisposalTimer = window.setTimeout(() => {
+        socketRef.current?.close(1000, 'session screen left');
+        stopActiveCameraStream();
+        cameraDisposalTimer = undefined;
+      }, 0);
+    };
+  }, []);
+
+  async function resumeSession() {
+    if (!sessionId || !consentRecordId) {
+      setError('Return to Camera Setup and start a new session to reconnect.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    let newStream: MediaStream | null = null;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia)
+        throw new Error('Camera access is unavailable in this browser.');
+      newStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'user' },
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+      });
+
+      let started;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          started = await api.startSession(sessionId, consentRecordId);
+          break;
+        } catch (cause) {
+          if (!(cause instanceof Error) || !cause.message.includes('Session cannot be started'))
+            throw cause;
+          if (attempt === 2) throw cause;
+          await new Promise((resolve) => window.setTimeout(resolve, 250));
+        }
+      }
+      if (!started?.stream_token)
+        throw new Error('The server did not return a session stream token.');
+
+      manualCloseRef.current = false;
+      sequenceRef.current += 1;
+      sessionStartAtRef.current = Math.min(sessionStartAtRef.current, Date.now());
+      setActiveCameraStream(newStream);
+      setCameraStream(newStream);
+      setStreamToken(started.stream_token);
+      setPaused(false);
+      setQualityMessage('Resuming camera stream…');
+      newStream = null;
+    } catch (cause) {
+      newStream?.getTracks().forEach((track) => track.stop());
+      setError(cause instanceof Error ? cause.message : 'Could not resume the session.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pauseSession() {
+    manualCloseRef.current = true;
+    setPaused(true);
+    setConnected(false);
+    setQualityMessage('Session paused. Camera stopped; resume when ready.');
+    stopActiveCameraStream();
+    setCameraStream(null);
+    const socket = socketRef.current;
+    if (socket && socket.readyState < WebSocket.CLOSING)
+      socket.close(1000, 'patient paused session');
+  }
+
+  async function endSession() {
+    if (!sessionId) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.completeSession(sessionId);
+      manualCloseRef.current = true;
+      socketRef.current?.close(1000, 'session completed');
+      stopActiveCameraStream();
+      setCameraStream(null);
+      // This is now the newest completed session; navigation should open it.
+      refreshSessionLinks();
+      navigate(`/sessions/${sessionId}/result`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not end the session.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Stop early: the session becomes `aborted` and produces no result or summary. */
+  async function abortSession() {
+    if (!sessionId) return;
+    setBusy(true);
+    setAborting(true);
+    setError('');
+    try {
+      await api.abortSession(sessionId);
+      manualCloseRef.current = true;
+      socketRef.current?.close(1000, 'session aborted');
+      stopActiveCameraStream();
+      setCameraStream(null);
+      refreshSessionLinks();
+      navigate('/home');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not end the session.');
+    } finally {
+      setBusy(false);
+      setAborting(false);
+    }
+  }
+
+  if (!sessionId || !routeState.streamToken) {
+    return (
+      <section className="card" aria-labelledby="live-heading">
+        <h1 id="live-heading" className="font-display">
+          Live session
+        </h1>
+        <StateMessage kind="empty" title="No active session">
+          Start a session from Camera Setup to open a protected live stream.
+        </StateMessage>
+        <Link className="button-link" to="/setup">
+          Go to Camera Setup
+        </Link>
+      </section>
+    );
+  }
+
+  const latest = stream.latest;
+  // Live display rounds to whole degrees; the stored session result keeps one decimal place.
+  const angle = latest ? Math.round(latest.projected_knee_angle_deg) : null;
+  const sessionPhase = paused ? 'paused' : connected ? 'streaming' : 'connecting';
+
   return (
-    <ScreenPlaceholder
-      title="5. Live session"
-      purpose="Camera view with pose overlay, repetition count, current projected knee-angle estimate, quality indicator and pause/resume/end controls. Hide overlay supported."
-      dataSource="WS /api/v1/sessions/{id}/stream (or labelled mock events)"
-      states={['camera denied', 'vision service unavailable', 'paused', 'low quality']}
-    >
-      <p className="meta">
-        Build against <code>mockEventStream()</code> from <code>lib/mocks</code> first; every event
-        is labelled simulated. Swap to <code>sessionStreamUrl()</code> for real data. Frame sampling
-        target: VITE_FRAME_SAMPLE_RATE (5-10 fps).
+    <div className="screen-stack">
+      <PageHeader
+        eyebrow="Session capture"
+        title="Live session"
+        description="Review live movement estimates and recording quality while the session is active."
+        icon={<Video className="size-5" aria-hidden="true" />}
+        badge={<SimulatedBadge source={simulated ? 'simulated' : 'live'} />}
+      />
+      <PageSection
+        kicker="Recording"
+        title="Session measurements"
+        lead="Angles are projected 2D estimates from one camera view, not clinical measurements."
+      >
+      <section className="card" aria-labelledby="live-heading">
+      <div className="screen-title-row">
+        <h3 id="live-heading" className="font-display">
+          5. Live session
+        </h3>
+        <SimulatedBadge source={simulated ? 'simulated' : 'live'} />
+      </div>
+      <p className="screen-intro">
+        Watch the live measurement state, repetitions and data quality. Angles are projected 2D
+        estimates — never a clinical measurement.
       </p>
-    </ScreenPlaceholder>
+      <div className="sess-card flex flex-wrap items-center gap-2 !py-3">
+        <Radio className="size-5 text-primary" aria-hidden="true" />
+        <span className="text-sm font-semibold">Session state:</span>
+        <StatusPill
+          tone={
+            sessionPhase === 'paused' ? 'warn' : sessionPhase === 'streaming' ? 'good' : 'neutral'
+          }
+        >
+          {sessionPhase === 'streaming'
+            ? 'Streaming'
+            : sessionPhase === 'paused'
+              ? 'Paused'
+              : 'Connecting'}
+        </StatusPill>
+        <span className="text-sm font-semibold">Quality:</span>
+        {latest?.quality.usable ? (
+          <StatusPill tone="good">usable frame</StatusPill>
+        ) : (
+          <StatusPill tone="neutral">not measured yet</StatusPill>
+        )}
+        {simulated ? (
+          <span className="sess-sim">
+            <FlaskConical className="size-4" aria-hidden="true" />
+            Simulated
+          </span>
+        ) : null}
+      </div>
+      <p className="meta">
+        Session {sessionId} · {protocolName}
+      </p>
+
+      {error ? (
+        <StateMessage kind="error" title="Vision service issue">
+          {error}
+        </StateMessage>
+      ) : null}
+
+      <div className="sess-live-layout motion-stagger">
+        <div>
+          <div className="sess-frame">
+            <div className="sess-chip-row">
+              <span className="sess-chip" data-tone={cameraStream ? 'good' : 'idle'}>
+                {cameraStream ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
+                {cameraStream ? 'Camera on' : 'Camera off'}
+              </span>
+              {simulated ? <span className="sess-chip">SIMULATED</span> : null}
+            </div>
+            <div className="camera-preview">
+              {cameraStream ? (
+                <video ref={videoRef} autoPlay muted playsInline aria-label="Live camera preview" />
+              ) : (
+                <div className="camera-placeholder">
+                  Camera is off while this session is paused.
+                </div>
+              )}
+              {showOverlay && latest ? (
+                <svg className="pose-overlay" viewBox="0 0 200 200" aria-hidden="true">
+                  <circle cx="60" cy="45" r="9" />
+                  <line x1="60" y1="54" x2="65" y2="110" />
+                  <circle cx="65" cy="110" r="8" />
+                  <line x1="65" y1="110" x2={70 + (angle ?? 72) / 3} y2={165 - (angle ?? 72) / 8} />
+                  <circle cx={70 + (angle ?? 72) / 3} cy={165 - (angle ?? 72) / 8} r="7" />
+                  <text x="6" y="194">
+                    schematic overlay
+                  </text>
+                </svg>
+              ) : null}
+            </div>
+            <div className="sess-legend" aria-label="Pose overlay legend">
+              <span>
+                <i aria-hidden="true" /> Joint marker
+              </span>
+              <span>
+                <i className="line" aria-hidden="true" /> Limb segment (schematic)
+              </span>
+            </div>
+          </div>
+          <p className="meta">
+            Live preview only. The current API does not return pose landmarks, so this overlay is a
+            schematic approximation driven by the projected angle, not a real skeleton trace.
+          </p>
+          <div className="button-row">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowOverlay((value) => !value)}
+              aria-pressed={!showOverlay}
+            >
+              {showOverlay ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              {showOverlay ? 'Hide pose overlay' : 'Show pose overlay'}
+            </Button>
+          </div>
+        </div>
+
+        <div className="sess-hud" aria-live="polite">
+          <div className="metric-card sess-hud-hero">
+            <span className="metric-label">Projected knee angle estimate</span>
+            <span className="metric-value">
+              {latest?.quality.usable && angle !== null ? angle : '—'}
+              <small>°</small>
+            </span>
+            <span className="meta">2D estimate from one camera view — not a clinical angle</span>
+          </div>
+          <div className="sess-hud-pair">
+            <div className="metric-card">
+              <span className="metric-label">Repetitions counted</span>
+              <span className="metric-value">{latest?.rep_count ?? 0}</span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">Movement state</span>
+              <span className="metric-value">
+                {latest?.quality.usable ? latest.state.replace(/_/g, ' ') : '—'}
+              </span>
+            </div>
+          </div>
+          <div className="notice quality-status" role="status">
+            <strong>Movement quality</strong>
+            <span>{qualityMessage}</span>
+            {latest?.quality.usable && latest.quality.confidence !== null && (
+              <span className="meta">
+                Landmark confidence: {Math.round(latest.quality.confidence * 100)}%
+              </span>
+            )}
+          </div>
+          {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
+          {stream.warnings.length ? (
+            <div className="warning-list" role="status">
+              {stream.warnings.slice(-3).map((warning) => (
+                <p key={warning.sequence}>
+                  <StatusPill tone="warn">Quality warning</StatusPill> {warning.message} (seq{' '}
+                  {warning.sequence})
+                </p>
+              ))}
+            </div>
+          ) : null}
+          <p className="meta">
+            Frames are sampled at up to {FRAME_RATE} per second and sent for live processing. Raw
+            video is not stored. Events received: {received} · last accepted sequence:{' '}
+            {stream.lastSequence}
+          </p>
+
+          <div className="sess-actions session-controls">
+            {paused ? (
+              <Button
+                variant="confirm"
+                size="lg"
+                disabled={busy}
+                onClick={resumeSession}
+                type="button"
+              >
+                <Play aria-hidden="true" />
+                {busy ? 'Reconnecting…' : 'Resume session'}
+              </Button>
+            ) : (
+              <Button
+                variant="caution"
+                size="lg"
+                disabled={busy}
+                onClick={pauseSession}
+                type="button"
+              >
+                <Pause aria-hidden="true" />
+                Pause session
+              </Button>
+            )}
+            <Button
+              variant="critical"
+              size="lg"
+              disabled={busy}
+              onClick={() => setEndConfirmOpen(true)}
+              aria-haspopup="dialog"
+              type="button"
+            >
+              <Square aria-hidden="true" />
+              {busy && !aborting ? 'Saving…' : 'End session'}
+            </Button>
+            {/* Only a stored session can be aborted on the server. */}
+            {isUuid(sessionId) ? (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={busy}
+                onClick={() => setAbortConfirmOpen(true)}
+                aria-haspopup="dialog"
+                type="button"
+              >
+                <XCircle aria-hidden="true" />
+                {aborting ? 'Stopping…' : 'Stop without a result'}
+              </Button>
+            ) : null}
+            <Dialog open={abortConfirmOpen} onOpenChange={setAbortConfirmOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Stop this session without a result?</DialogTitle>
+                  <DialogDescription>
+                    The camera stops and this session is marked as stopped early. It produces no
+                    result, summary or comparison and cannot be resumed. The session itself stays
+                    listed as stopped early.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Keep recording
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="button"
+                    variant="critical"
+                    onClick={() => {
+                      setAbortConfirmOpen(false);
+                      void abortSession();
+                    }}
+                  >
+                    Stop without a result
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>End capture?</DialogTitle>
+                  <DialogDescription>
+                    The camera stops and the session is completed. You can review the result
+                    afterwards.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="button"
+                    variant="critical"
+                    onClick={() => {
+                      setEndConfirmOpen(false);
+                      void endSession();
+                    }}
+                  >
+                    End capture
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+          {paused ? (
+            <p className="meta">
+              <StatusPill tone="warn">Paused</StatusPill> Resume is a deliberate user action; no
+              frames are processed while paused.
+            </p>
+          ) : null}
+        </div>
+      </div>
+      </section>
+      </PageSection>
+    </div>
   );
 }

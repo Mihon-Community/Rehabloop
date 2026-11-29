@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react';
+
+/** Shared page heading for dashboard screens: context first, actions on the right. */
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  icon,
+  badge,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  actions?: ReactNode;
+}) {
+  // items-start, not items-end: with a two-line description the badge and
+  // actions dropped to the bottom of the block and read as detached from the
+  // title they belong to.
+  return (
+    <header className="page-hero mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 items-start gap-3">
+        {icon ? <span className="icon-chip icon-chip-lg mt-0.5">{icon}</span> : null}
+        <div className="min-w-0">
+          <p className="section-kicker">{eyebrow}</p>
+          <h1 className="page-h1">{title}</h1>
+          <p className="page-lead mb-0">{description}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {badge}
+        {actions}
+      </div>
+    </header>
+  );
+}

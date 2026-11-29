@@ -1,0 +1,640 @@
+/* Recovery Twin viewer: Aurora Clinical stage, keys and transport.
+   Chrome only; nothing here animates the figure or any measured value. */
+
+.twin-fallback-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.twin-fallback-note {
+  position: absolute;
+  inset-inline: 0.75rem;
+  top: 0.6rem;
+  margin: 0;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+/* Stage: lit backdrop inside a bezel. */
+.twin-stage .twin-canvas {
+  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(
+      70% 60% at 50% 36%,
+      color-mix(in srgb, var(--card) 96%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 50% at 18% 90%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 88% 12%,
+      color-mix(in srgb, var(--chart-2) 10%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--muted-bg), color-mix(in oklab, var(--muted-bg) 86%, var(--card)));
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--card) 70%, transparent),
+    0 0 0 7px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+}
+
+/* Raised view-control keys. */
+.twin-keys .twin-viewer-button {
+  background: linear-gradient(
+    180deg,
+    var(--glass-strong),
+    color-mix(in srgb, var(--glass-strong) 82%, var(--muted-bg))
+  );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 6px 14px -8px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+  transition:
+    transform var(--dur-hover) var(--ease-aurora),
+    box-shadow var(--dur-hover) var(--ease-aurora);
+}
+.twin-keys .twin-viewer-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glow-ring);
+}
+.twin-keys .twin-viewer-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: inset 0 2px 6px -2px color-mix(in srgb, var(--shadow-ink) 35%, transparent);
+}
+
+/* Floating glass transport bar. */
+.twin-transport {
+  position: sticky;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  margin-top: 1rem;
+  padding: 0.6rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lifted);
+}
+@media (min-width: 1024px) {
+  .twin-transport {
+    bottom: 1rem;
+  }
+}
+.twin-transport button {
+  border-radius: var(--radius-pill);
+}
+.twin-timeline {
+  margin-top: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass) 80%, transparent);
+}
+
+/* Pill compare toggle: state shown by fill AND the changing label text. */
+.twin-compare-toggle {
+  border-radius: var(--radius-pill);
+}
+.twin-compare-toggle[aria-pressed='true'] {
+  background: var(--gradient-brand-soft);
+  border-color: color-mix(in srgb, var(--chart-2) 55%, var(--glass-border));
+  color: var(--foreground);
+}
+
+/* Vitals as big-number tiles. */
+.twin-vitals {
+  gap: 0.75rem;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.twin-vitals > * {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px;
+  padding: 0.9rem 1.1rem;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-soft);
+}
+.twin-vitals .vitals-value {
+  font-family: var(--font-figure);
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Degree label on the knee-angle arc. The same value is printed as text beside
+   the view, so this is decorative (aria-hidden). */
+.twin-arc-label {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+}
+
+/* Observed-direction line under the viewer, and the capture-tips lists. */
+.twin-direction {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+.twin-direction svg {
+  flex: none;
+  margin-top: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--primary);
+  transition: transform 220ms var(--ease-aurora);
+}
+.twin-tips {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+
+/* Side-by-side comparison. Both columns share the same structure (heading row,
+   two-line note, stage with its controls, readouts), and the heading and note
+   blocks are given a common height on wide screens so the stages and the number
+   tiles line up across the pair. Colour keys match the avatars: series 1 for this
+   session, series 2 for the earlier one. */
+.twin-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+.twin-key {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.twin-key-this {
+  background: var(--chart-1);
+}
+.twin-key-earlier {
+  background: var(--chart-2);
+}
+.twin-panel-meta {
+  margin-top: 0.25rem;
+}
+@media (min-width: 900px) {
+  .twin-compare .twin-panel-meta {
+    min-height: 2.9rem;
+  }
+  .twin-compare {
+    align-items: start;
+  }
+}
+.twin-compare .twin-panel {
+  padding: 1rem;
+  border-radius: 22px;
+  border: 1px solid var(--glass-border);
+  border-top: 3px solid transparent;
+  background: color-mix(in srgb, var(--muted-bg) 30%, transparent);
+}
+.twin-compare .twin-panel:first-child {
+  border-top-color: var(--chart-1);
+}
+.twin-compare .twin-panel:last-child {
+  border-top-color: var(--chart-2);
+}
+/* The number the comparison exists to show. */
+.twin-delta {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--glass-border)) !important;
+  background: var(--accent) !important;
+}
+.twin-delta .vitals-value {
+  color: var(--primary);
+}
+/* Speed / smoothing / arc options: a plain row, not a second floating bar. */
+.twin-options {
+  margin-top: 0.75rem;
+}
+
+/* Phones: keep BOTH sessions on screen at once instead of stacking them. The
+   pair stays two equal columns, each a compact version of the full panel: the
+   explanatory notes and the viewer hint are dropped (the labels, keys, angle
+   readouts and difference stay), the stage is shorter, and the readout tiles
+   stack and shrink. Pinch and drag still work on each stage, and the zoom
+   buttons remain. `.twin-grid.twin-compare` outranks the single-column rule
+   the base grid applies at this width. */
+@media (max-width: 720px) {
+  .twin-grid.twin-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .twin-compare .twin-panel {
+    padding: 0.5rem;
+    border-radius: 16px;
+  }
+  .twin-compare .twin-panel-head {
+    gap: 0.3rem;
+    min-height: 0;
+  }
+  .twin-compare .twin-panel-head h3 {
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+  .twin-compare .twin-panel-meta,
+  .twin-compare .twin-viewer-hint {
+    display: none;
+  }
+  .twin-compare .twin-viewer .twin-canvas {
+    height: clamp(150px, 44vw, 210px);
+  }
+  .twin-compare .twin-viewer-bar {
+    justify-content: center;
+  }
+  .twin-compare .twin-viewer-button {
+    min-width: 2.75rem;
+  }
+  .twin-compare .twin-vitals {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 0.4rem;
+  }
+  .twin-compare .twin-vitals > * {
+    padding: 0.5rem 0.6rem;
+    border-radius: 14px;
+  }
+  .twin-compare .twin-vitals .vitals-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+  .twin-compare .twin-vitals .vitals-value {
+    font-size: 1.35rem;
+  }
+  .twin-compare .twin-direction,
+  .twin-compare .meta {
+    font-size: 0.72rem;
+  }
+}
+
+/* ---- Mobile comparison refinements ---------------------------------------- */
+
+/* Short and full wording: both are in the DOM, only one is shown. The short
+   forms are aria-hidden, so assistive tech always gets the full text. */
+.twin-title-short,
+.twin-label-short,
+.twin-direction-short {
+  display: none;
+}
+/* Visually hidden but still read aloud: used for button text on phones. */
+.twin-sr-only,
+.twin-btn-label-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Larger colour key plus a coloured strip under each heading. */
+.twin-key {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.twin-compare .twin-panel-head {
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 3px solid transparent;
+}
+.twin-compare .twin-panel:first-child .twin-panel-head {
+  border-bottom-color: var(--chart-1);
+}
+.twin-compare .twin-panel:last-child .twin-panel-head {
+  border-bottom-color: var(--chart-2);
+}
+
+/* The centred difference chip is for phones; wide screens use the tile. */
+.twin-delta-bar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .twin-title-full,
+  .twin-label-full,
+  .twin-direction-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .twin-title-short,
+  .twin-label-short,
+  .twin-direction-short {
+    display: inline;
+  }
+  .twin-compare .twin-panel-head h3 {
+    font-size: 0.95rem;
+  }
+  /* One line per heading so the two stages start at the same height. */
+  .twin-compare .twin-panel-head {
+    flex-wrap: nowrap;
+    min-height: 2.1rem;
+    gap: 0.35rem;
+  }
+  .twin-compare .twin-panel-head .badge,
+  .twin-compare .twin-panel-head [class*='badge'] {
+    font-size: 0.6rem;
+    padding-inline: 0.4rem;
+  }
+
+  /* The difference sits once, centred under the pair, instead of inside the
+     narrow right-hand column. */
+  .twin-compare .twin-delta-tile {
+    display: none;
+  }
+  .twin-delta-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0.25rem 0 0;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--glass-border));
+    background: var(--accent);
+  }
+  .twin-delta-bar-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .twin-delta-bar-value {
+    font-family: var(--font-figure);
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* View controls: icon-only, one tidy row under each stage. */
+  .twin-compare .twin-viewer-actions {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+  .twin-compare .twin-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .twin-compare .twin-viewer-button {
+    min-width: 2.75rem;
+    padding: 0;
+  }
+  .twin-compare .twin-viewer-button-wide {
+    min-width: 2.75rem;
+  }
+
+  /* Playback bar: one compact row of icon buttons, in reading order. */
+  .button-row.twin-transport {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 999px;
+  }
+  .twin-transport .twin-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .twin-transport .twin-steps {
+    display: contents;
+  }
+  .button-row.twin-transport > *,
+  .button-row.twin-transport .twin-steps > * {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .twin-transport .twin-first {
+    order: 1;
+  }
+  .twin-transport .twin-steps > :first-child {
+    order: 2;
+  }
+  .button-row.twin-transport .twin-play {
+    order: 3;
+    flex: 1 1 auto;
+    max-width: 9rem;
+  }
+  .twin-transport .twin-steps > :last-child {
+    order: 4;
+  }
+  .twin-transport button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+
+  /* Options row: compact and wrapping, directly under the pair. */
+  .twin-options {
+    gap: 0.5rem;
+  }
+  .twin-options .meta {
+    flex-basis: 100%;
+  }
+}
+
+/* ---- Twin page polish ------------------------------------------------------ */
+
+/* Timeline scrubber: a filled track up to the playhead and a round thumb, all
+   from theme tokens. --twin-progress is set from the current frame. */
+.twin-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.twin-scrubber::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--primary) var(--twin-progress, 0%),
+    color-mix(in srgb, var(--border) 85%, var(--muted-bg)) var(--twin-progress, 0%)
+  );
+}
+.twin-scrubber::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 85%, var(--muted-bg));
+}
+.twin-scrubber::-moz-range-progress {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.twin-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: -0.45rem;
+  border-radius: 999px;
+  border: 3px solid var(--card);
+  background: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    var(--shadow-soft);
+  transition: transform var(--dur-hover) var(--ease-aurora);
+}
+.twin-scrubber::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  border: 3px solid var(--card);
+  background: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    var(--shadow-soft);
+}
+.twin-scrubber:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+.twin-scrubber:focus-visible {
+  outline: none;
+}
+.twin-scrubber:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1px var(--primary),
+    var(--glow-ring);
+}
+.twin-scrubber:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 1px var(--primary),
+    var(--glow-ring);
+}
+
+/* Frame / time / angle readout as a pill. */
+.twin-readout {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Capture tips: check-marked, two columns on wide screens. */
+.twin-tips {
+  list-style: none;
+  padding-left: 0;
+}
+.twin-tips > li {
+  position: relative;
+  padding-left: 1.7rem;
+  line-height: 1.5;
+}
+.twin-tips > li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+@media (min-width: 900px) {
+  .twin-tips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+/* Loading placeholder: a calm pulse, off for reduced motion. */
+.twin-skeleton {
+  border-style: solid;
+  border-color: var(--glass-border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .twin-skeleton {
+    animation: twin-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes twin-pulse {
+    50% {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Observed-direction line gets a soft chip look. */
+.twin-direction {
+  padding: 0.45rem 0.75rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted-bg) 55%, transparent);
+}
+.twin-delta-bar-value::after {
+  content: attr(data-value);
+}
