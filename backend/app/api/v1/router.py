@@ -13,6 +13,7 @@ from ...core.auth import AuthUser, StreamGrant, current_user
 from ...schemas.common import ErrorResponse, HealthResponse, ProfileResponse
 from ...schemas.protocol import CreateProtocolRequest, ProtocolResponse, UpdateProtocolRequest
 from ...schemas.session import (
+    AssignedPatientsResponse,
     CompleteSessionRequest,
     CreateSessionRequest,
     ProgressResponse,
@@ -50,6 +51,19 @@ def me(user: Annotated[AuthUser, Depends(current_user)]) -> ProfileResponse:
 
 
 @router.get(
+    "/clinicians/me/patients",
+    response_model=AssignedPatientsResponse,
+    responses={403: {"model": ErrorResponse}},
+    tags=["patients"],
+)
+async def my_patients(
+    request: Request, user: Annotated[AuthUser, Depends(current_user)]
+) -> AssignedPatientsResponse:
+    """PROPOSED (needs Steve's review): the clinician's active patient assignments."""
+    return await _service(request).assigned_patients(user)
+
+
+@router.get(
     "/patients/me/protocols",
     response_model=list[ProtocolResponse],
     tags=["protocols"],
@@ -58,6 +72,23 @@ async def my_protocols(
     request: Request, user: Annotated[AuthUser, Depends(current_user)]
 ) -> list[ProtocolResponse]:
     return [ProtocolResponse(**protocol) for protocol in await _service(request).my_protocols(user)]
+
+
+@router.get(
+    "/patients/{patient_id}/protocols",
+    response_model=list[ProtocolResponse],
+    responses={404: {"model": ErrorResponse}},
+    tags=["protocols"],
+)
+async def patient_protocols(
+    patient_id: UUID,
+    request: Request,
+    user: Annotated[AuthUser, Depends(current_user)],
+) -> list[ProtocolResponse]:
+    """PROPOSED (needs Steve's review): a patient's active protocols, for the
+    patient or an assigned clinician (so the editor can version the real one)."""
+    protocols = await _service(request).patient_protocols(user, str(patient_id))
+    return [ProtocolResponse(**protocol) for protocol in protocols]
 
 
 @router.post(
@@ -132,6 +163,21 @@ async def complete_session(
     user: Annotated[AuthUser, Depends(current_user)],
 ) -> SessionSummaryResponse:
     return await _service(request).complete_session(user, str(session_id), body)
+
+
+@router.post(
+    "/sessions/{session_id}/abort",
+    response_model=SessionSummaryResponse,
+    responses={403: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    tags=["sessions"],
+)
+async def abort_session(
+    session_id: UUID,
+    request: Request,
+    user: Annotated[AuthUser, Depends(current_user)],
+) -> SessionSummaryResponse:
+    """PROPOSED (needs Steve's review): end an unfinished session without completing it."""
+    return await _service(request).abort_session(user, str(session_id))
 
 
 @router.get(

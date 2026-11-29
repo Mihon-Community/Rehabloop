@@ -18,7 +18,8 @@ this repo's code and against the running containers, not assumed.
 3. **Input preprocessing**: `vision_service/app/movenet_runner.py` —
    base64-decoded JPEG/PNG → RGB → resize-with-pad to 192×192 (MoveNet's
    fixed input size) → raw pixel array. Frame rate is capped by
-   `MAX_FRAME_RATE` (default 8 fps) and enforced server-side in the WebSocket
+   `MAX_FRAME_RATE` (default 10 fps since 2026-11-29; the frontend samples at
+   8 fps) and enforced server-side in the WebSocket
    handler (`backend/app/api/v1/router.py`).
 4. **Keypoint output**: full COCO-17 output read from the model, then mapped
    down to three named points (`selected_hip`/`selected_knee`/`selected_ankle`)
@@ -48,6 +49,26 @@ this repo's code and against the running containers, not assumed.
    expected a distinct value for fixture sessions, causing every fixture-mode
    frame to fail `MAPPING_VERSION_MISMATCH`. See `docs/BACKEND_STATUS.md`'s
    2026-11-26 entry for the fix and live verification.
+9. **Fixture mode now counts reps (2026-11-29)**: fixture mode used to replay
+   four hand-written frames (projected angle about 141–170°). Those never
+   entered the demo protocol's rest band (70–80°) or target band (110–125°),
+   so every live fixture session ended with 0 reps. It now replays the
+   labelled `fixtures/synthetic_keypoint_sequences/clean_8_reps.json`, paced
+   by the fixture's own 200 ms step and advancing at most one frame per
+   `/infer` call (`vision_service/app/fixture_replay.py`). No protocol
+   threshold, backend, or movement-engine code changed.
+   - Measured through the real backend WebSocket (in-memory repo, dev auth,
+     `MAX_FRAME_RATE=8`) against the running vision container, 24 s per run:
+     - 8 fps: 193 frames sent, 72 dropped as `RATE_LIMITED`, 8/8 reps.
+     - 5 fps: 121 frames sent, 0 dropped, 8/8 reps.
+   - Offline `MovementEngine` simulation: 8 reps per 22.6 s pass at 5, 8, 12
+     and 30 fps.
+   - Simulation also showed why plain one-frame-per-call stepping wasn't used:
+     it plays 1.6x fast at 8 fps and counts 0 reps above about 10 fps, because
+     the smoothed in-target span drops under `hold_ms` 400.
+   - Indexing frames by client timestamp wasn't used either: it skips frames
+     whenever the rate gate drops one, and lost reps in 81 of 200 jittered
+     8 fps runs.
 
 ## Measured performance (this machine, CPU-only)
 

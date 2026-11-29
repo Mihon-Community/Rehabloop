@@ -53,13 +53,19 @@ def test_fixture_mapping_version_is_distinct_from_movenet_mapping():
     assert result.mapping_version != load_mapping(MOVENET_MAPPING_PATH).version
 
 
-def test_fixture_sequence_cycles():
+def test_fixture_sequence_wraps_around_to_first_frame():
     engine = InferenceEngine(fixture_settings())
+    assert engine.fixture is not None
+    sequence = engine.fixture.sequence
     first = engine.infer(0, 0, "aGVsbG8=")
-    for i in range(1, 4):
-        engine.infer(i, i * 100, "aGVsbG8=")
-    fifth = engine.infer(4, 400, "aGVsbG8=")
-    assert first.landmarks == fifth.landmarks
+    # One call per authored timestamp walks every frame exactly once ...
+    timestamps = [frame.timestamp_ms for frame in sequence.frames]
+    for i, timestamp in enumerate(timestamps[1:], start=1):
+        assert engine.infer(i, timestamp, "aGVsbG8=").quality["fixture_frame_index"] == i
+    # ... and the next authored step wraps back to frame 0.
+    wrapped = engine.infer(len(timestamps), timestamps[-1] + sequence.steps_ms[-1], "aGVsbG8=")
+    assert wrapped.quality["fixture_frame_index"] == 0
+    assert wrapped.landmarks == first.landmarks
 
 
 def test_placeholder_mapping_is_refused():

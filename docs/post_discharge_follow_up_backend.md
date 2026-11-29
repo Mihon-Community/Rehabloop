@@ -1,8 +1,9 @@
 # Post-discharge video follow-up: backend implementation
 
-**Status:** Backend implementation proposal. It extends the existing session
-and summary flow; it does not add discharge, appointment, or hospital-record
-services.
+**Status:** Implemented on `feature/lennox` (2026-11-28); the additive API
+fields are under **PROPOSED** in [`api_contract.md`](api_contract.md) pending
+Steve's review. It extends the existing session and summary flow; it does not
+add discharge, appointment, or hospital-record services.
 
 ## Goal
 

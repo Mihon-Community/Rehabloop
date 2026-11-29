@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -7,7 +8,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.v1.follow_up import router as v1_follow_up_router
+from .api.v1.review_record import router as v1_review_record_router
 from .api.v1.router import router as v1_router
+from .api.v1.sharing import router as v1_sharing_router
 from .core.auth import DevAuthVerifier, SessionTokenStore, SupabaseJWTAuthVerifier
 from .core.config import Settings, get_settings
 from .core.errors import install_exception_handlers
@@ -90,12 +94,28 @@ def create_app(
     )
     vision = vision_client or VisionClient(config.vision_service_url)
 
+    async def sweep_idle_sessions(service: SessionService) -> None:
+        # Single worker only: another worker's live sessions would look idle here.
+        while True:
+            try:
+                await service.sweep_idle_sessions()
+            except Exception as exc:  # noqa: BLE001 - housekeeping must not stop the API
+                _logger.warning("Idle-session sweep failed (%s)", type(exc).__name__)
+            await asyncio.sleep(config.session_sweep_interval_seconds)
+
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_: FastAPI) -> AsyncIterator[None]:
+        sweeper = (
+            asyncio.create_task(sweep_idle_sessions(app_.state.session_service))
+            if config.session_sweep_interval_seconds > 0
+            else None
+        )
         try:
             yield
         finally:
-            for resource in (auth_verifier, vision):
+            if sweeper is not None:
+                sweeper.cancel()
+            for resource in (auth_verifier, vision, storage):
                 close = getattr(resource, "aclose", None)
                 if close is not None:
                     await close()
@@ -121,6 +141,9 @@ def create_app(
     app.state.session_service = SessionService(config, storage, app.state.token_store)
     app.state.vision_client = vision
     app.include_router(v1_router)
+    app.include_router(v1_follow_up_router)
+    app.include_router(v1_review_record_router)
+    app.include_router(v1_sharing_router)
 
     @app.get("/", include_in_schema=False)
     def root() -> dict[str, str]:

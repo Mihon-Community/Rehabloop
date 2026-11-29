@@ -34,9 +34,26 @@ class SessionSummaryResponse(BaseModel):
     raw_video_stored: bool = False
     persisted: bool = False
     stream_token: str | None = None
+    # PROPOSED (needs Steve's review): the session's existing start time, so the
+    # UI can date current/previous values without parsing summary prose. None
+    # until the session has been started.
+    started_at: str | None = None
 
 
 class ProgressResponse(BaseModel):
     patient_id: str
     sessions: list[SessionSummaryResponse] = Field(default_factory=list)
+    persisted: bool = False
+
+
+class AssignedPatient(BaseModel):
+    patient_id: str
+    display_name: str | None = None
+
+
+class AssignedPatientsResponse(BaseModel):
+    """PROPOSED (needs Steve's review): the caller's active patient assignments."""
+
+    clinician_id: str
+    patients: list[AssignedPatient] = Field(default_factory=list)
     persisted: bool = False

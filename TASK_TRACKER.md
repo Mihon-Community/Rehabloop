@@ -69,7 +69,9 @@ detailed validation log this is summarized from; update both together.
   review required"). Now a fixed constant. Regression test added.
 - Supabase demo seed (`001_synthetic_demo.sql`) had stale protocol
   parameter keys that no longer match `_protocol_configuration`. Fixed in
-  the repo; not applied to the live project.
+  the repo. Checked 2026-11-29: the live demo protocol's parameters already
+  match the corrected seed exactly (its clinician link and consents are
+  present too), so nothing needed applying.
 
 ## Fixed 2026-11-27 (uncommitted — left staged for review per this session's instructions)
 
@@ -334,7 +336,76 @@ detailed validation log this is summarized from; update both together.
   environment-sourced setting field explicitly. Verified live:
   `docker compose exec vision_service pytest` now passes all 9.
 
-## Outstanding
+## Implemented 2026-11-28 (uncommitted, feature/lennox) — post-discharge follow-up
+
+Per `docs/post_discharge_follow_up_backend.md` and `docs/backend_guide.md` §14–15.
+All additive API changes are under **PROPOSED** in `docs/api_contract.md` and
+need Steve's review before merge. No migration, no new table.
+
+- `started_at` in session responses and progress `sessions[]` items.
+- Prior-session selection tightened (`SessionService._previous_comparable_session`):
+  same patient, completed, started strictly earlier (parsed instants, not string
+  order), same protocol ID + version, same model/mapping/analytics versions.
+- Summary response adds structured `comparison` (prior session ID, start time,
+  identity, canonical metrics, quality flags) or `null`. Stored inside the
+  existing `ai_summaries.body`; older cached summaries return `null`.
+- Deterministic fallback lists current vs previous values side by side, with no
+  difference computed. It is tested to pass `validate_summary` itself. The first
+  draft failed that check because "one camera view" counted as the number 1,
+  so the template avoids number words.
+- NVIDIA comparison prompt now requires "current session"/"previous session"
+  labels. Live-checked twice with synthetic metrics only; both responses passed
+  validation (`source: nvidia`).
+- New `GET /api/v1/clinicians/me/patients`: the caller's active assignments only,
+  403 for non-clinicians.
+- Fix: `SessionMetrics` angle fields default to `None`. Supabase stores only
+  numeric metrics, so a no-valid-frames session read back from Supabase
+  previously failed validation when a summary was requested.
+- Independent QA pass (agent, live HTTP/WebSocket on fixture stack) found two
+  issues, both fixed with tests. First, resuming a paused session overwrote
+  `started_at`, which could reorder comparisons; it now keeps the first start.
+  Second, sessions with `unknown`/missing measurement versions matched each
+  other; they are now never compared.
+- Backend: 69 passed / 1 live skipped; vision 9 passed; ruff, format, mypy clean.
+- The NVIDIA key used for the live check is the one listed below as not yet
+  confirmed rotated. It was read from the ignored `.env` and never printed.
+
+## Implemented 2026-11-28/29 (uncommitted) — robustness pass
+
+Each item was checked against the code or the live database first.
+
+- **Demo now counts reps.** Vision fixture mode replays the labelled
+  `clean_8_reps.json` (configurable `FIXTURE_SEQUENCE_PATH`; fails closed if
+  missing or mislabelled) instead of 4 hand-written frames at 141–170°, which
+  never entered the seeded protocol's bands. Protocol thresholds are unchanged.
+  Vision 29 passed.
+- **Per-frame storage reads removed.** Found during the live run: every frame
+  re-read the session from Supabase, so the live stack processed 15 frames in
+  26 s and counted 0 reps. It now uses in-process stream state. Live re-run:
+  199 frames in 30 s, 9 reps (8 per fixture pass), 99.5% usable.
+- **Restart safety.** Background aggregate checkpoints, `PROCESSING_STATE_LOST`
+  on lost engines, no resume of a lost started session, and checkpoint/complete
+  race prevention (tested).
+- **Abort endpoint and idle sweep** (PROPOSED). On first reload the sweep
+  aborted exactly the two stuck synthetic sessions from 2026-11-27, matching a
+  read-only dry run done beforehand.
+- **Rep events.** Code plus migration `20261128213609_backend_rep_events.sql`,
+  **applied 2026-11-29** via Supabase MCP `apply_migration` (with user
+  approval). A rollback test run beforehand caught a missing `select` grant
+  that the upsert needs; it was fixed before applying. After applying: the
+  advisors showed no new findings, and a live session stored all 7 counted
+  reps in `rep_events` with no `REP_EVENTS_NOT_STORED` flag.
+- **Batched history reads**: 4 requests total, tested at 25 sessions.
+- **Summary wording**: exact metric labels in the prompt, unrecorded metrics
+  omitted from the model input, cosmetic tidy (leading punctuation, deg/pct)
+  that is re-validated. Live: labels are now plain words. Validation
+  rejections still happen intermittently and fall back to the template.
+- **RLS matrix test** `supabase/tests/rls_matrix.sql`: **run 2026-11-29**
+  against the live project (user approved). `RLS_MATRIX_PASSED (43 checks)`:
+  5 roles x 7 tables, plus client writes blocked for 4 users. All fixtures
+  were rolled back (verified afterwards).
+- Backend: 80 passed / 1 live skipped; ruff, format, mypy clean.
+
 
 - **Resolved 2026-11-27**: the live project held three rows that were stale
   relative to the checked-in seed, each breaking a different step of the
@@ -399,7 +470,7 @@ detailed validation log this is summarized from; update both together.
   separate for clarity; indexes expected unused on a low-traffic/synthetic
   project). No new action; status unconfirmed today since advisors
   couldn't be re-run.
-- **Migration documentation nuance**: `supabase/migrations/20261124120200_advisor_fixes.sql`
+- **Migration documentation nuance**: `supabase/migrations/20261124120628_advisor_fixes.sql`
   moves the `on_auth_user_created` trigger (on `auth.users`) from calling
   `public.handle_new_user()` to `private.handle_new_user()` and drops the
   old public function. A future remote-schema check should expect
@@ -438,6 +509,125 @@ detailed validation log this is summarized from; update both together.
   in scope — see `AGENTS.md`'s "Safety and data handling" section for the
   exact, controlling wording. `CLAUDE.md`'s "Dataset and model-handling
   rules" updated to match.
+
+## Implemented 2026-11-29 (uncommitted) — session report rewrite
+
+- The live NVIDIA report was unreadable: the small model
+  (`nemotron-3.5-bolt-e4b`) wrote every line, producing label dumps, a broken
+  headline and unpunctuated value rows. Now the backend generates the headline,
+  measurement rows (current value plus previous session) and a data-quality
+  note that explains flags in plain words. The model writes only a short
+  overview with no numbers, gated by `validate_overview()`.
+- Live: 3 of 3 overviews were accepted after tightening to 60 words. The real
+  report for session `7798df20` was checked in the browser.
+- Backend: 91 passed / 1 live skipped; lint, format and types clean.
+- Frontend follow-ups for Steve: the card is still titled "AI-generated
+  explanation" although only the overview is model-written; rows have no
+  spacing or table; the `comparison` dates are not shown.
+
+## Implemented 2026-11-29 — follow-up track and backend loose ends
+
+Done with 2 parallel agents (follow-up; review record/rep events), with
+integration and the remaining items done directly.
+
+- `GET /clinicians/me/follow-up`, plus optional `follow_up_interval_days`
+  overdue flagging (clinician-set; no default).
+- `GET /sessions/{id}/review-record` (JSON and printable markdown) and
+  `GET /sessions/{id}/rep-events`.
+- Migration ledger reconciled: the local files were renamed to the remote
+  versions (pure renames). Local and remote now match for all 6.
+- `MAX_FRAME_RATE` raised from 8 to 10 (config default, `.env.example`,
+  compose defaults, local `.env`). The backend container was recreated and
+  reports 10.
+- Seed file: the live demo protocol already matches; nothing to apply.
+- Checks: backend 127 passed / 1 live skipped; vision 29 passed; lint, format
+  and types clean. Live read-only calls with the synthetic clinician and
+  patient: follow-up 200 (patient 403), 7 rep events, review record with the
+  correct previous session, markdown rendered.
+- All new API surface is PROPOSED in `docs/api_contract.md`; it needs Steve's
+  review and frontend wiring.
+
+## Implemented 2026-11-29 — frontend wired to the new endpoints (user-requested)
+
+The user explicitly asked for frontend wiring in this session. The work was
+done with 2 parallel agents (clinician side; session side), plus integration,
+fixes and browser end-to-end testing against the rebuilt Docker stack (live
+Supabase, synthetic accounts).
+
+- Data layer: API calls and loaders for the patient list, follow-up overview,
+  review record (JSON and markdown), rep events, abort and patient protocols.
+- Clinician dashboard: real patient list; follow-up panel with neutral
+  schedule wording; optional interval field. The protocol editor now loads the
+  patient's real protocol. Before this, Save would have created a protocol from
+  demo values. This needed the new `GET /patients/{id}/protocols`.
+- Follow-up record and Result pages: review-record download (.md) and print
+  (record-only print CSS, checked in a real browser), a repetitions table, and
+  "Session report" with an AI badge on the overview only.
+- Navigation: the Result and Protocol links open the real latest session and
+  protocol, not `session-demo-1` / `protocol-demo-1`. A patient-only guard
+  covers `/home`, `/protocols/:id` and `/setup`. "Stop without a result"
+  (abort) is on the live session screen.
+- Fixes found while testing: a valid but unknown session UUID showed demo
+  data, and now shows "Session not found"; a SIMULATED badge appeared on
+  error/loading states; the repetitions card read "7/ target" and now reads
+  "7 of 8"; two tests broken by the upstream merge were fixed (the App test
+  failed because `RequireSession` redirected when Supabase is configured).
+- Not browser-tested: recording a live session, because that would stream the
+  user's real webcam. The abort flow was verified through the live API instead
+  (abort 200, then 409 for a repeat abort, summary and review record).
+- Checks: backend 128 passed / 1 skipped; frontend 145/145 tests passing,
+  typecheck clean, lint 0 errors, formatting clean.
+- Known: pages take 3–7 s to load on Supabase (several sequential reads per
+  page); `SessionRecordActions` (sessions) and `ReviewRecordActions`
+  (follow-up) are near-duplicates and can be merged.
+
+## Implemented 2026-11-29 — "Share with assigned clinician" connected
+
+- The button was a frontend-only placeholder toast. Now the patient shares a
+  completed session with their actively assigned clinician(s). It is never
+  hard-coded and never chosen by the client; today that is the synthetic test
+  clinician. New additive table `session_shares` (RLS: the patient reads their
+  own shares, the clinician reads shares addressed to them only while the link
+  is active; writes are service-role only). Applied via MCP `apply_migration`
+  as version `20261128234119`, with the local file renamed to match; the
+  security advisor showed nothing new.
+- Endpoints: `POST /sessions/{id}/share`, `GET /clinicians/me/shared-records`,
+  `POST /sessions/{id}/share/viewed` (PROPOSED).
+- Frontend: the share button and its toast; the clinician dashboard's "Shared
+  with you" panel (New/Opened); opening the record marks it opened; the header
+  bell shows real share notifications for clinicians (demo mode keeps its
+  examples, and patients get no fake ones).
+- Verified live in the browser: the patient shares, the row is stored, the
+  clinician sees "1 new" and a bell count of 1, opens the record,
+  `viewed_at` is set, and the row shows Opened with a bell count of 0.
+- Checks: backend 133 passed / 1 skipped; frontend 151/151 tests passing,
+  typecheck, lint (0 errors) and formatting clean.
+
+## Fixed 2026-11-29 — UI slowness after the develop merge
+
+Measured in the browser on the live stack (synthetic accounts) before and after.
+
+- Patient home made 17 API calls per load (`/me` x7, protocols x4, progress
+  x4), and each call was slow. Now 3 calls; warm content-ready in about 1.4 s.
+- Backend: the Supabase repository opened a new HTTPS connection for every
+  PostgREST call. It now uses one pooled client (closed on shutdown, recreated
+  per event loop). The JWT verifier fetched the profile row on every request;
+  it is now reused for 30 s, while the token is still verified on every
+  request. Session-list child reads now run in parallel. Single calls: `/me`
+  0.37 s -> 0.008 s warm, protocols 0.62 -> 0.30 s, progress 1.59 -> 0.47 s.
+- Frontend: identical GETs within 3 s share one request (keyed by token;
+  any write clears the cache; each caller gets its own copy). Sidebar items
+  are keyed by label, so resolving a link no longer remounts them. Session
+  link resolution can no longer get stuck on "checking" if it throws. The
+  dashboard no longer flashes SIMULATED while loading. Recovery Twin no longer
+  rebuilds its replay memos and effect on every render (stable empty trace).
+- Tests: the merge's lazy-loaded routes made several tests timing-sensitive,
+  and four test files restored mocks before unmounting. Both are fixed; the
+  full suite passed 200/200 three runs in a row. Backend 135 passed / 1 live
+  skipped.
+- Remaining cost: each clinician-dashboard call is still 1-2 s, from chained
+  Supabase round trips (about 0.12-0.25 s each). Seven merged frontend files
+  have Prettier-only differences.
 
 ## Explicitly not planned
 

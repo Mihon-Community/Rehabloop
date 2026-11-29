@@ -8,6 +8,7 @@ import { StateMessage } from '../../components/StateMessage';
 import { StatusPill } from '../../components/StatusPill';
 import { loadProtocols } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
+import { latestResultPath, useSessionLinks } from '../sessions/sessionLinks';
 import { ClipboardCheck, ClipboardList, Gauge, ShieldAlert } from '@/components/icon';
 import { Badge, Button, Card } from '@/components/base';
 
@@ -17,6 +18,7 @@ const TwinAvatar = lazy(() => import('../recovery-twin/TwinAvatar'));
 export function ProtocolDetailScreen() {
   const { id } = useParams();
   const { setSelectedProtocolId } = useDemo();
+  const resultPath = latestResultPath(useSessionLinks());
   const [confirmed, setConfirmed] = useState(false);
   const navigate = useNavigate();
   const { status, data, source, error, reload } = useAsync(() => loadProtocols(), []);
@@ -239,7 +241,9 @@ export function ProtocolDetailScreen() {
                 {protocol.approved ? (
                   <StatusPill tone="good">Clinician-approved protocol</StatusPill>
                 ) : (
-                  <StatusPill tone="bad">Read-only demo — not clinician-approved</StatusPill>
+                <StatusPill tone="bad">
+                  {source === 'simulated' ? 'Read-only demo — not clinician-approved' : 'Not approved — read only'}
+                </StatusPill>
                 )}
               </div>
               <label className="confirm-check">
@@ -264,7 +268,7 @@ export function ProtocolDetailScreen() {
                   Continue to camera setup
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <Link to="/sessions/session-demo-1/result">
+                  <Link to={resultPath}>
                     Review saved results without camera
                   </Link>
                 </Button>

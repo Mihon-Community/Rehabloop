@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { prefetchRoute } from '@/app/routes';
@@ -5,7 +6,8 @@ import { Button } from '@/components/base';
 import { HeartPulse, PanelLeftClose, PanelLeftOpen, X } from '@/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { navGroups, type NavItem } from './navItems';
+import { latestResultPath, protocolPath, useSessionLinks } from '@/features/sessions/sessionLinks';
+import { withResultPath, type NavItem } from './navItems';
 import '@/styles/nav.css';
 
 interface SidebarProps {
@@ -80,6 +82,13 @@ export function Sidebar({
 }: SidebarProps) {
   const reduced = useReducedMotion();
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const links = useSessionLinks();
+  const resultPath = latestResultPath(links);
+  const protocolLink = protocolPath(links);
+  const groups = useMemo(
+    () => withResultPath(resultPath, protocolLink),
+    [resultPath, protocolLink],
+  );
 
   return (
     <div className="sidebar-shell relative flex h-full flex-col overflow-hidden bg-[var(--sidebar)] text-[var(--sidebar-foreground)]">
@@ -109,12 +118,12 @@ export function Sidebar({
       </div>
 
       <nav aria-label="Screens" className="relative flex-1 space-y-5 overflow-y-auto px-3 py-3">
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.name}>
             <p className="sidebar-group-label">{group.name}</p>
             <ul className="space-y-1">
               {group.items.map((item) => (
-                <li key={item.to}>
+                <li key={item.label}>
                   <SidebarLink
                     item={item}
                     collapsed={collapsed}
@@ -133,9 +142,25 @@ export function Sidebar({
         <div className="sidebar-status">
           <span className="sidebar-status-dot" aria-hidden="true" />
           <p className="sidebar-status-text nav-status-text">
-            Demo mode · fixture data only
-            <br />
-            No patient-identifiable information
+            {links.mode === 'live' ? (
+              <>
+                Signed-in account · stored records
+                <br />
+                Angles are projected 2D estimates
+              </>
+            ) : links.mode === 'checking' ? (
+              <>
+                Checking account…
+                <br />
+                Angles are projected 2D estimates
+              </>
+            ) : (
+              <>
+                Demo mode · fixture data only
+                <br />
+                No patient-identifiable information
+              </>
+            )}
           </p>
         </div>
         {onToggleCollapse ? (

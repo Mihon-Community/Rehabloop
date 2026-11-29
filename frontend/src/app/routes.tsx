@@ -1,14 +1,13 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { Route, Routes, matchPath } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LandingPage } from '@/features/landing/LandingPage';
 import { RequireSession } from './RequireSession';
 import { SessionWatcher } from './SessionWatcher';
 
 type Loader = () => Promise<Record<string, unknown>>;
 
 /**
- * Route pattern -> chunk loader. The lazy screens below and the nav prefetch
+ * Route pattern -> chunk loader. The lazy screens below and nav prefetch
  * share these functions, so a prefetched chunk is the one the route renders.
  */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -17,6 +16,7 @@ export const routeLoaders = {
   '/protocols/:id': () => import('../features/protocols/ProtocolDetailScreen'),
   '/setup': () => import('../features/sessions/CameraSetupScreen'),
   '/sessions/:id/live': () => import('../features/sessions/LiveSessionScreen'),
+  '/sessions/latest/result': () => import('../features/sessions/LatestSessionResult'),
   '/sessions/:id/result': () => import('../features/sessions/SessionResultScreen'),
   '/clinician': () => import('../features/protocols/ClinicianDashboardScreen'),
   '/follow-up': () => import('../features/follow-up/FollowUpScreen'),
@@ -29,6 +29,7 @@ export const routeLoaders = {
   '/sign-up': () => import('../features/auth/SignUpScreen'),
   '/forgot-password': () => import('../features/auth/ForgotPasswordScreen'),
   '/reset-password': () => import('../features/auth/ResetPasswordScreen'),
+  '/patient-only': () => import('../features/sessions/PatientOnly'),
 } satisfies Record<string, Loader>;
 
 /** Respect data-saver and very slow connections: no speculative downloads. */
@@ -58,26 +59,31 @@ export function prefetchRoute(to: string): void {
   }
 }
 
-const lazyNamed = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  lazy(() => load().then((m) => ({ default: m[name] })));
+const lazyNamed = (load: Loader, name: string) =>
+  lazy(async () => ({ default: (await load())[name] as ComponentType }));
 
+const LandingPage = lazyNamed(() => import('../features/landing/LandingPage'), 'LandingPage');
 const AppShell = lazyNamed(() => import('@/components/layout/AppShell'), 'AppShell');
 const SignInScreen = lazyNamed(routeLoaders['/sign-in'], 'SignInScreen');
 const SignUpScreen = lazyNamed(routeLoaders['/sign-up'], 'SignUpScreen');
-const ClinicianDashboardScreen = lazyNamed(routeLoaders['/clinician'], 'ClinicianDashboardScreen');
-const ProtocolDetailScreen = lazyNamed(routeLoaders['/protocols/:id'], 'ProtocolDetailScreen');
-const RecoveryTwinScreen = lazyNamed(routeLoaders['/twin'], 'RecoveryTwinScreen');
-const FollowUpScreen = lazyNamed(routeLoaders['/follow-up'], 'FollowUpScreen');
-const AuthScreen = lazyNamed(routeLoaders['/demo'], 'AuthScreen');
-const CameraSetupScreen = lazyNamed(routeLoaders['/setup'], 'CameraSetupScreen');
-const LiveSessionScreen = lazyNamed(routeLoaders['/sessions/:id/live'], 'LiveSessionScreen');
-const PatientHomeScreen = lazyNamed(routeLoaders['/home'], 'PatientHomeScreen');
-const SessionResultScreen = lazyNamed(routeLoaders['/sessions/:id/result'], 'SessionResultScreen');
-const SettingsScreen = lazyNamed(routeLoaders['/settings'], 'SettingsScreen');
-
-const NotificationsScreen = lazyNamed(routeLoaders['/notifications'], 'NotificationsScreen');
 const ForgotPasswordScreen = lazyNamed(routeLoaders['/forgot-password'], 'ForgotPasswordScreen');
 const ResetPasswordScreen = lazyNamed(routeLoaders['/reset-password'], 'ResetPasswordScreen');
+const AuthScreen = lazyNamed(routeLoaders['/demo'], 'AuthScreen');
+const PatientHomeScreen = lazyNamed(routeLoaders['/home'], 'PatientHomeScreen');
+const ProtocolDetailScreen = lazyNamed(routeLoaders['/protocols/:id'], 'ProtocolDetailScreen');
+const CameraSetupScreen = lazyNamed(routeLoaders['/setup'], 'CameraSetupScreen');
+const LiveSessionScreen = lazyNamed(routeLoaders['/sessions/:id/live'], 'LiveSessionScreen');
+const LatestSessionResult = lazyNamed(
+  routeLoaders['/sessions/latest/result'],
+  'LatestSessionResult',
+);
+const SessionResultScreen = lazyNamed(routeLoaders['/sessions/:id/result'], 'SessionResultScreen');
+const ClinicianDashboardScreen = lazyNamed(routeLoaders['/clinician'], 'ClinicianDashboardScreen');
+const FollowUpScreen = lazyNamed(routeLoaders['/follow-up'], 'FollowUpScreen');
+const RecoveryTwinScreen = lazyNamed(routeLoaders['/twin'], 'RecoveryTwinScreen');
+const SettingsScreen = lazyNamed(routeLoaders['/settings'], 'SettingsScreen');
+const NotificationsScreen = lazyNamed(routeLoaders['/notifications'], 'NotificationsScreen');
+const PatientOnly = lazyNamed(routeLoaders['/patient-only'], 'PatientOnly');
 
 /** Suspense per page so the shell (nav, header) paints while a screen chunk loads. */
 const page = (Screen: ComponentType) => (
@@ -111,7 +117,7 @@ export function AppRoutes() {
     <>
       <SessionWatcher />
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={page(LandingPage)} />
         <Route path="/sign-in" element={page(SignInScreen)} />
         <Route path="/sign-up" element={page(SignUpScreen)} />
         <Route path="/forgot-password" element={page(ForgotPasswordScreen)} />
@@ -119,8 +125,7 @@ export function AppRoutes() {
         <Route path="/demo" element={page(AuthScreen)} />
 
         <Route element={<RequireSession />}>
-          {/* The shell itself is a lazy chunk, so public pages never download
-              the nav, topbar, dialogs or motion. */}
+          {/* The shell is lazy so public screens do not download app navigation. */}
           <Route
             element={
               <Suspense fallback={<PageFallback />}>
@@ -128,10 +133,15 @@ export function AppRoutes() {
               </Suspense>
             }
           >
-            <Route path="/home" element={page(PatientHomeScreen)} />
-            <Route path="/protocols/:id" element={page(ProtocolDetailScreen)} />
-            <Route path="/setup" element={page(CameraSetupScreen)} />
+            {/* These screens call patient-only endpoints; a signed-in
+                clinician is redirected by PatientOnly. */}
+            <Route element={page(PatientOnly)}>
+              <Route path="/home" element={page(PatientHomeScreen)} />
+              <Route path="/protocols/:id" element={page(ProtocolDetailScreen)} />
+              <Route path="/setup" element={page(CameraSetupScreen)} />
+            </Route>
             <Route path="/sessions/:id/live" element={page(LiveSessionScreen)} />
+            <Route path="/sessions/latest/result" element={page(LatestSessionResult)} />
             <Route path="/sessions/:id/result" element={page(SessionResultScreen)} />
             <Route path="/clinician" element={page(ClinicianDashboardScreen)} />
             <Route path="/follow-up" element={page(FollowUpScreen)} />
@@ -142,7 +152,7 @@ export function AppRoutes() {
           </Route>
         </Route>
 
-        <Route path="*" element={<LandingPage />} />
+        <Route path="*" element={page(LandingPage)} />
       </Routes>
     </>
   );

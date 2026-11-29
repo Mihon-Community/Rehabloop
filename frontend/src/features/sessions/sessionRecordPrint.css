@@ -1,0 +1,64 @@
+/* Printable session review record (features/sessions/SessionRecordActions).
+
+   The record is portalled into a direct child of <body> and hidden on screen.
+   It prints only while `body.rl-printing-session-record` is set by the "Print
+   record" action, so an ordinary browser print of the page is unaffected.
+   While the class is set, every other child of <body> is left out. */
+
+.session-record-print-root {
+  display: none;
+}
+
+@media print {
+  body.rl-printing-session-record {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.rl-printing-session-record > :not(.session-record-print-root) {
+    display: none !important;
+  }
+
+  body.rl-printing-session-record > .session-record-print-root {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .session-record-print-root h1 {
+    font-size: 16pt;
+    margin: 0 0 6pt;
+  }
+
+  .session-record-print-root h2 {
+    font-size: 12pt;
+    margin: 14pt 0 4pt;
+  }
+
+  .session-record-print-root p,
+  .session-record-print-root ul {
+    margin: 0 0 6pt;
+  }
+
+  .session-record-print-root ul {
+    padding-left: 16pt;
+  }
+
+  .session-record-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .session-record-print-root tr {
+    page-break-inside: avoid;
+  }
+
+  .session-record-print-root th,
+  .session-record-print-root td {
+    border: 1px solid #000;
+    padding: 3pt 5pt;
+    text-align: left;
+    vertical-align: top;
+  }
+}

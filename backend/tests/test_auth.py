@@ -233,3 +233,46 @@ def test_legacy_hs256_token_rejects_anonymous_auth_user() -> None:
 
     asyncio.run(run())
     assert profile_calls == 0
+
+
+def test_profile_is_reused_briefly_but_every_token_is_still_verified(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Performance regression: the profile row was fetched from Supabase on
+    every request. It is now reused for a short window; the token signature
+    is still checked each time."""
+    subject = str(uuid4())
+    private_key, jwk = _ec_key_pair()
+    token = _access_token(private_key, subject)
+    lookups = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"keys": [jwk]})
+
+    async def profile_lookup(user_id: str) -> dict[str, object] | None:
+        nonlocal lookups
+        lookups += 1
+        return {"id": user_id, "role": "clinician", "display_name": "C"}
+
+    clock = [1000.0]
+    monkeypatch.setattr("app.core.auth.time.monotonic", lambda: clock[0])
+
+    async def run() -> None:
+        verifier = SupabaseJWTAuthVerifier(
+            _settings(), profile_lookup, transport=httpx.MockTransport(handler)
+        )
+        try:
+            for _ in range(5):
+                assert (await verifier.verify(f"Bearer {token}")).role == "clinician"
+            assert lookups == 1
+            # A forged token is still rejected even while the profile is cached.
+            with pytest.raises(HTTPException) as rejected:
+                await verifier.verify(f"Bearer {token[:-4]}AAAA")
+            assert rejected.value.status_code == 401
+            clock[0] += SupabaseJWTAuthVerifier._PROFILE_TTL_SECONDS + 1
+            await verifier.verify(f"Bearer {token}")
+            assert lookups == 2
+        finally:
+            await verifier.aclose()
+
+    asyncio.run(run())

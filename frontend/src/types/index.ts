@@ -182,6 +182,8 @@ export interface DemoProtocol {
   approved: boolean;
   camera_view?: 'side';
   notes?: string;
+  /** Optional clinician-set schedule interval (whole days, 1–365); never defaulted. */
+  follow_up_interval_days?: number;
 }
 
 export interface SessionRecord {
@@ -228,4 +230,150 @@ export type DataSource = 'live' | 'simulated';
 export interface DataResult<T> {
   data: T;
   source: DataSource;
+}
+
+// ---------------------------------------------------------------------------
+// PROPOSED backend additions (docs/api_contract.md, pending review).
+// ---------------------------------------------------------------------------
+
+/** GET /api/v1/clinicians/me/patients — the caller's active assignments. */
+export interface AssignedPatient {
+  patient_id: string;
+  display_name: string | null;
+}
+
+export interface AssignedPatientsResponse {
+  clinician_id: string;
+  patients: AssignedPatient[];
+  persisted: boolean;
+}
+
+/**
+ * When sessions were recorded relative to a clinician-set interval. Never a
+ * statement about the measurements or the patient's clinical status.
+ */
+export type FollowUpStatus =
+  'overdue' | 'no_sessions_recorded' | 'no_interval_set' | 'within_interval';
+
+export interface FollowUpPatient {
+  patient_id: string;
+  display_name: string | null;
+  completed_session_count: number;
+  last_completed_session: {
+    session_id: string;
+    started_at: string;
+    protocol_id: string;
+    protocol_version: number;
+    quality_flags: string[];
+  } | null;
+  days_since_last_session: number | null;
+  active_protocol: {
+    protocol_id: string;
+    protocol_name: string;
+    version: number;
+    approved_at: string | null;
+    follow_up_interval_days: number | null;
+  } | null;
+  follow_up_status: FollowUpStatus;
+}
+
+/** GET /api/v1/clinicians/me/follow-up */
+export interface FollowUpOverview {
+  clinician_id: string;
+  generated_at: string;
+  patients: FollowUpPatient[];
+  persisted: boolean;
+}
+
+/** GET /api/v1/sessions/{id}/rep-events — counted repetitions only. */
+export interface RepEventItem {
+  rep_index: number;
+  /** Stream frame clock (frame timestamp_ms), in milliseconds. */
+  start_ms: number | null;
+  end_ms: number | null;
+  /** Rounded 2D projected estimates from a single camera view. */
+  projected_angle_min_deg: number | null;
+  projected_angle_max_deg: number | null;
+}
+
+export interface RepEventsResponse {
+  session_id: string;
+  session_status: string;
+  rep_events: RepEventItem[];
+  simulated: boolean;
+  persisted: boolean;
+}
+
+export interface ReviewMeasureValue {
+  value: number | null;
+  display: string;
+}
+
+export interface ReviewMeasureRow {
+  key: string;
+  label: string;
+  unit: string;
+  note: string;
+  current: ReviewMeasureValue;
+  previous: ReviewMeasureValue | null;
+}
+
+/** GET /api/v1/sessions/{id}/review-record — built only from stored data. */
+export interface ReviewRecord {
+  schema_version: string;
+  context: {
+    session_id: string;
+    patient_id: string;
+    protocol: { id: string; name: string | null; version: number };
+    current_started_at: string | null;
+    current_ended_at: string | null;
+    persisted: boolean;
+    simulated: boolean;
+    model_version: string;
+    keypoint_mapping_version: string;
+    analytics_version: string;
+  };
+  previous: {
+    session_id: string;
+    started_at: string;
+    ended_at: string | null;
+    quality_flags: string[];
+    quality_notes: string[];
+  } | null;
+  measures: ReviewMeasureRow[];
+  quality: { usable_frame_pct: number | null; notes: string[]; flags: string[] };
+  rep_count_stored: number;
+  review_context: {
+    statement: string;
+    comparison_note: string;
+    clinician_review_note: string;
+    disclaimer: string;
+  };
+}
+
+/** POST /api/v1/sessions/{id}/share — patient shares a completed session. */
+export interface ShareResponse {
+  session_id: string;
+  shared_at: string;
+  shared_with: { clinician_id: string; display_name: string | null }[];
+  persisted: boolean;
+}
+
+/** One record a patient shared with the calling clinician. */
+export interface SharedRecord {
+  session_id: string;
+  patient_id: string;
+  patient_display_name: string | null;
+  session_started_at: string | null;
+  session_status: string | null;
+  shared_at: string;
+  viewed_at: string | null;
+}
+
+/** GET /api/v1/clinicians/me/shared-records */
+export interface SharedRecordsResponse {
+  clinician_id: string;
+  records: SharedRecord[];
+  unviewed_count: number;
+  persisted: boolean;
 }

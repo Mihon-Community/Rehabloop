@@ -1,17 +1,33 @@
-"""Constrained NVIDIA summary layer. Numeric metrics in, validated text out."""
+"""Session report: deterministic measurements plus a constrained AI overview.
+
+Every number in the report (headline, measurement lines, data-quality note)
+is generated here from the canonical stored metrics, so each value is exactly
+what the session recorded and the layout is the same for every session.
+Quality flags are explained in plain words here too; they are never sent to
+the provider.
+
+The language model contributes one thing: a short plain-language overview
+(``what_was_measured``) explaining what was measured and how to read the
+values. It must contain no numbers at all, so it cannot invent or misstate a
+figure, and it must pass the safety and readability checks below. Otherwise a
+fixed overview is used and the report is marked ``deterministic_fallback``.
+Only validated numeric metrics are sent to the provider: never frames,
+keypoints, flags or identifiers.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
 import re
-from decimal import Decimal, InvalidOperation
+from collections.abc import Iterable
 from typing import Any
 
 import httpx
+from pydantic import BaseModel, ConfigDict
 
 from ..core.config import Settings
-from ..schemas.summary import SummaryContent, SummaryResult
+from ..schemas.summary import SummaryResult
 from .schemas_metrics import SessionMetrics
 
 _logger = logging.getLogger(__name__)
@@ -20,253 +36,327 @@ NON_CLINICAL_DISCLAIMER = (
     "RehabLoop provides non-clinical measurements; "
     "a qualified clinician interprets this information."
 )
-# Fixed, never model-generated: DISALLOWED_CLAIMS blocks explicit diagnosis/
-# recovery words, but a provider can still phrase this field as dismissing
-# clinician review (e.g. "no review required") without tripping that regex.
-# Treat it the same as the disclaimer — a constant safety contract, not prose
-# the provider gets to choose.
+# Fixed, never model-generated: a provider could phrase this field as
+# dismissing clinician review without tripping DISALLOWED_CLAIMS.
 CLINICIAN_REVIEW_NOTE = (
     "The assigned physiotherapist can review this session alongside the care plan."
 )
 
-# Match concepts, including common inflections, while allowing ordinary phrases such as
-# "a clinician can review this session".
-#
-# better/worse/improv*/worsen*/declin*/regress* were added alongside the
-# session-to-session comparison feature (build_prompt's previous_metrics):
-# AGENTS.md requires cross-session changes to be reported as plain numbers,
-# never as whether the patient got better or worse, and those are exactly the
-# words a model reaches for when asked to compare two values. recover* already
-# covered "recovering" but not this vocabulary.
+# Concepts the report must never express, including common inflections, while
+# allowing ordinary phrases such as "a clinician can review this session".
+# better/worse/improv*/declin*/regress* cover the words a model reaches for when
+# two sessions are side by side; AGENTS.md requires values to be reported as
+# values, never as whether the patient got better or worse.
 DISALLOWED_CLAIMS = re.compile(
     r"\b(?:diagnos\w*|treat\w*|prescri\w*|medicat\w*|prognos\w*|recover\w*|"
     r"adv(?:ice|is\w*)|suggest\w*|recommend\w*|should|must|ought|try|"
     r"progress(?:ion|ive|ed)?\s+(?:the\s+)?exercise|new\s+exercise|"
     r"increase\s+(?:the\s+)?(?:reps|load|range)|decrease\s+(?:the\s+)?(?:reps|load|range)|"
-    r"medically\s+safe|treatment\s+effectiveness|"
+    r"medically\s+safe|safe|unsafe|danger\w*|injur\w*|treatment\s+effectiveness|"
     r"better|worse|worsen\w*|improv\w*|declin\w*|regress\w*)\b",
     re.IGNORECASE,
 )
 NUMBER_PATTERN = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![\w.])")
-NUMBER_WORDS = {
-    "zero": 0,
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-    "eleven": 11,
-    "twelve": 12,
-    "thirteen": 13,
-    "fourteen": 14,
-    "fifteen": 15,
-    "sixteen": 16,
-    "seventeen": 17,
-    "eighteen": 18,
-    "nineteen": 19,
-    "twenty": 20,
-    "thirty": 30,
-    "forty": 40,
-    "fifty": 50,
-    "sixty": 60,
-    "seventy": 70,
-    "eighty": 80,
-    "ninety": 90,
-}
-NUMBER_WORD_PATTERN = re.compile(
-    r"\b(?:" + "|".join(NUMBER_WORDS) + r")\b",
-    re.IGNORECASE,
+_ANY_DIGIT = re.compile(r"\d")
+NUMBER_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+    "fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty "
+    "sixty seventy eighty ninety hundred thousand"
+).split()
+NUMBER_WORD_PATTERN = re.compile(r"\b(?:" + "|".join(NUMBER_WORDS) + r")\b", re.IGNORECASE)
+_SNAKE_CASE = re.compile(r"\b[a-z]+_[a-z_]+\b")
+_WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
+
+# Plain-language explanations of quality flags, most important first. Flags
+# never reach the provider; unknown flags get a generic sentence rather than
+# being hidden or shown as raw codes.
+FLAG_NOTES: tuple[tuple[frozenset[str], str], ...] = (
+    (
+        frozenset({"SIMULATED_INPUT"}),
+        "This session was recorded from synthetic test input, not a live camera.",
+    ),
+    (
+        frozenset({"PROCESSING_STATE_LOST"}),
+        "Processing was interrupted by a server restart, so these values cover only part "
+        "of the session.",
+    ),
+    (
+        frozenset({"NO_VALID_FRAMES"}),
+        "No sampled frame passed the quality checks, so no movement could be measured.",
+    ),
+    (
+        frozenset({"TEMPORAL_GAP"}),
+        "Frames stopped arriving for a moment, so tracking paused and resumed at the next "
+        "rest position.",
+    ),
+    (
+        frozenset({"LANDMARK_CONFIDENCE_LOW", "LANDMARKS_MISSING", "REQUIRED_LANDMARK_MISSING"}),
+        "Some frames were left out because the hip, knee or ankle could not be located reliably.",
+    ),
+    (
+        frozenset({"LANDMARK_DISCONTINUITY"}),
+        "Some frames were left out because the detected joints jumped between frames.",
+    ),
+    (
+        frozenset({"PERSON_COUNT_NOT_ONE"}),
+        "Some frames were left out because no person, or more than a single person, was detected.",
+    ),
+    (
+        frozenset({"MODEL_VERSION_MISMATCH", "MAPPING_VERSION_MISMATCH"}),
+        "Some frames were left out because they came from a different pose-model version.",
+    ),
+    (
+        frozenset({"NON_MONOTONIC_TIMESTAMP"}),
+        "Some frames arrived out of order and were left out.",
+    ),
+    (
+        frozenset({"PROJECTED_ANGLE_UNAVAILABLE", "MEASUREMENT_UNAVAILABLE"}),
+        "Some frames did not yield a knee-angle estimate.",
+    ),
+    (
+        frozenset({"REP_EVENTS_NOT_STORED"}),
+        "Timings for individual repetitions were not saved for this session.",
+    ),
+    (
+        frozenset({"CAMERA_SIDE_VIEW_ASSUMED"}),
+        "The measurements assume a side-on camera view.",
+    ),
 )
+_KNOWN_FLAGS = frozenset().union(*(codes for codes, _ in FLAG_NOTES))
+ANGLE_NOTE = (
+    "Knee angles are rounded 2D estimates projected from a single camera view, not "
+    "clinical measurements."
+)
+
+DEFAULT_OVERVIEW = (
+    "RehabLoop counted completed knee-extension repetitions against the target set in "
+    "the protocol and estimated the knee angle in each usable video frame. Only frames "
+    "that passed the landmark quality checks were used."
+)
+DEFAULT_COMPARISON_OVERVIEW = (
+    DEFAULT_OVERVIEW + " Each value is listed next to the same measure from the previous "
+    "session on the same protocol, exactly as recorded; no difference has been calculated."
+)
+
+
+class ProviderOverview(BaseModel):
+    """The only content the provider is asked to produce."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    overview: str
+
+
+def _value(number: float | int) -> str:
+    return f"{number:g}"
+
+
+def display_number(number: float | int) -> str:
+    """A stored value formatted exactly as the report shows it.
+
+    Public so other deterministic records (the review record) format values
+    identically to the summary report.
+    """
+    return _value(number)
+
+
+# Shown in place of an angle when the session produced no valid estimate.
+ANGLE_UNAVAILABLE = "not available (no valid angle estimates)"
+UNKNOWN_FLAGS_NOTE = "Additional quality flags were recorded for this session."
+
+
+def _angle_range(metrics: SessionMetrics) -> str | None:
+    low, high = metrics.projected_knee_angle_min_deg, metrics.projected_knee_angle_max_deg
+    if low is None or high is None:
+        return None
+    return f"{_value(low)} to {_value(high)} degrees"
+
+
+def _row(label: str, current: str, previous: str | None, comparing: bool) -> str:
+    if not comparing:
+        return f"{label}: {current}."
+    return f"{label}: {current} (previous session: {previous or 'not recorded'})."
+
+
+def report_values(metrics: SessionMetrics, previous: SessionMetrics | None = None) -> list[str]:
+    """Measurement lines in the follow-up layout, current value first.
+
+    Values are the stored numbers, unrounded beyond storage; nothing is
+    derived from the difference between sessions.
+    """
+    comparing = previous is not None
+    unavailable = ANGLE_UNAVAILABLE
+    rows = [
+        _row(
+            "Repetitions counted",
+            f"{metrics.completed_reps} of {metrics.target_reps} target",
+            f"{previous.completed_reps}" if previous else None,
+            comparing,
+        ),
+        _row(
+            "Projected knee-angle range",
+            _angle_range(metrics) or unavailable,
+            (_angle_range(previous) or "not available") if previous else None,
+            comparing,
+        ),
+        _row(
+            "Frames that passed quality checks",
+            f"{_value(metrics.usable_frame_pct)}%",
+            f"{_value(previous.usable_frame_pct)}%" if previous else None,
+            comparing,
+        ),
+    ]
+    previous_median = previous.median_rep_duration_seconds if previous else None
+    if metrics.median_rep_duration_seconds is not None or previous_median is not None:
+        rows.append(
+            _row(
+                "Median time per repetition",
+                f"{_value(metrics.median_rep_duration_seconds)} seconds"
+                if metrics.median_rep_duration_seconds is not None
+                else "not available",
+                f"{_value(previous_median)} seconds" if previous_median is not None else None,
+                comparing,
+            )
+        )
+    if metrics.session_duration_seconds:
+        previous_duration = previous.session_duration_seconds if previous else None
+        rows.append(
+            _row(
+                "Recording length",
+                f"{_value(metrics.session_duration_seconds)} seconds",
+                f"{_value(previous_duration)} seconds" if previous_duration else None,
+                comparing,
+            )
+        )
+    return rows
+
+
+def report_headline(metrics: SessionMetrics, previous: SessionMetrics | None = None) -> str:
+    if not metrics.usable_frame_pct:
+        return "No measurable movement was recorded in this session"
+    headline = f"{metrics.completed_reps} of {metrics.target_reps} target repetitions counted"
+    if previous is not None:
+        headline += f", compared with {previous.completed_reps} in the previous session"
+    return headline
+
+
+def usable_frames_note(usable_frame_pct: float) -> str:
+    return f"{_value(usable_frame_pct)}% of sampled frames passed the landmark quality checks."
+
+
+def flag_notes(quality_flags: Iterable[str]) -> list[str]:
+    """Plain-English sentences for quality flags, in FLAG_NOTES order; unknown
+    flags get one generic sentence rather than being hidden or shown raw."""
+    flags = set(quality_flags)
+    notes = [note for codes, note in FLAG_NOTES if flags & codes]
+    if flags - _KNOWN_FLAGS:
+        notes.append(UNKNOWN_FLAGS_NOTE)
+    return notes
+
+
+def quality_note(metrics: SessionMetrics, quality_flags: Iterable[str] = ()) -> str:
+    sentences = [usable_frames_note(metrics.usable_frame_pct), *flag_notes(quality_flags)]
+    if metrics.projected_knee_angle_min_deg is not None:
+        sentences.append(ANGLE_NOTE)
+    return " ".join(sentences)
+
+
+def build_report(
+    metrics: SessionMetrics,
+    previous_metrics: SessionMetrics | None,
+    quality_flags: Iterable[str],
+    *,
+    overview: str | None,
+    model_id: str | None,
+) -> SummaryResult:
+    from_model = overview is not None
+    fallback = DEFAULT_COMPARISON_OVERVIEW if previous_metrics else DEFAULT_OVERVIEW
+    return SummaryResult(
+        headline=report_headline(metrics, previous_metrics),
+        what_was_measured=overview if overview is not None else fallback,
+        observed_values=report_values(metrics, previous_metrics),
+        data_quality_note=quality_note(metrics, quality_flags),
+        clinician_review_note=CLINICIAN_REVIEW_NOTE,
+        source="nvidia" if from_model else "deterministic_fallback",
+        model_id=model_id if from_model else None,
+        disclaimer=NON_CLINICAL_DISCLAIMER,
+        generated_by="nvidia" if from_model else "deterministic",
+    )
+
+
+def deterministic_summary(
+    metrics: SessionMetrics,
+    previous_metrics: SessionMetrics | None = None,
+    quality_flags: Iterable[str] = (),
+) -> SummaryResult:
+    """The full report without the provider; never claims persistence."""
+    return build_report(metrics, previous_metrics, quality_flags, overview=None, model_id=None)
 
 
 def build_prompt(
     metrics: SessionMetrics, previous_metrics: SessionMetrics | None = None
 ) -> tuple[str, str]:
-    """Build a prompt from the minimised metrics object, and optionally the
-    same patient's previous completed session on the same protocol.
-
-    previous_metrics changes only the user message's shape (adds a sibling
-    "previous" key) and appends one system instruction block; the single-
-    session prompt below is unchanged when it is None, so existing behaviour
-    and tests are unaffected.
-    """
-    # The formatting sentences exist because the safety rules alone pushed models
-    # into emitting observed_values as a bare list of digits — valid, and
-    # useless to read. No example values are given here on purpose: a model that
-    # copies an illustrative number would introduce a figure the session never
-    # recorded, and validate_summary would then reject the whole response.
-    #
-    # "write the value itself as digits" is load-bearing, not styling. Asking
-    # for units as English words without it made the model spell the numbers
-    # out too ("one hundred eighteen point zero degrees"), which
-    # NUMBER_WORD_PATTERN rejects — so the whole summary silently fell back to
-    # the deterministic template. Measured against the live provider; keep the
-    # digits instruction if this prompt is reworded.
+    """Prompt for the overview only. The user message holds numeric metrics only."""
     system = (
-        "Explain only the supplied numeric session measurements in neutral, non-clinical language. "
-        "Do not diagnose, advise treatment, change exercise or protocol parameters, discuss "
-        "medication, or predict recovery. Do not add numbers. Return one JSON object with exactly "
-        "these keys: headline, what_was_measured, observed_values, data_quality_note, "
-        "clinician_review_note. Every field must refer to the specific values supplied below, not "
-        "to session data in the abstract: prefer naming completed repetitions against target "
-        "repetitions, the span between the lowest and highest projected knee angle, the "
-        "percentage of usable frames, or the session duration, over generic phrasing such as "
-        "'session metrics' or 'performance data'. headline must name at least one specific "
-        "supplied value. what_was_measured must name the measurement categories actually present "
-        "below, not a generic description. data_quality_note must describe what the supplied "
-        "usable-frames percentage indicates about how much of the session was usable. Never use "
-        "the literal field names below (the snake_case keys such as completed_reps or "
-        "usable_frame_pct) in any field — always translate them into plain English words. "
-        "observed_values must be an array of strings. "
-        "Write each observed_values entry as a short readable phrase naming the measurement, the "
-        "value supplied for it, and its unit, taking the unit from the field name: deg means "
-        "degrees, pct means percent, seconds means seconds. Always write the value itself as "
-        "digits. A bare list of numbers is not an "
-        "acceptable answer. Reuse only the values given in the user message and never round, "
-        "recompute or infer a figure. Describe angles as projected estimates from one camera "
-        "view, not validated anatomical measurements."
+        "You write the overview paragraph of a movement-measurement report from a home "
+        "knee-extension exercise app. The report already lists every measured value, so "
+        "do not repeat them. In two or three short, plain-English sentences (60 words at "
+        "most), explain "
+        "what was measured and how to read the values: completed repetitions are counted "
+        "against the target set in the exercise protocol, the knee angle is a projected "
+        "estimate from a single camera view rather than a clinical measurement, and only "
+        "video frames that passed quality checks are used. You may say in words how much of "
+        "the recording was usable, for example most of it or about half of it. "
+        "Do not write any numbers, digits or number words. Do not judge or rank the "
+        "values, and do not describe them as good, bad, normal or abnormal. Do not "
+        "diagnose, give advice, or mention treatment, medication, recovery, safety or "
+        "injury. Write in a neutral third person for a patient and their physiotherapist, "
+        "and describe the report as a record of measurements, not as a performance. "
+        "Never use the snake_case field names. Return a JSON object with a single key, "
+        "overview, whose value is the paragraph."
     )
-    if previous_metrics is None:
-        user = json.dumps(metrics.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-        return system, user
-
-    # AGENTS.md permits reporting a measured change across sessions, but only
-    # as the two numbers themselves — never as whether it represents recovery,
-    # progression, or improvement. Stating both raw values instead of a
-    # computed difference keeps every number traceable to something the
-    # session actually recorded, which is what validate_summary checks below.
-    system += (
-        " The user message also supplies this same patient's previous completed session on the "
-        "same protocol, nested under previous, alongside this session's measurements nested under "
-        "current. Every observed_values entry must compare current against previous for that "
-        "measurement, not state the current value alone — do not put the comparison in "
-        "clinician_review_note or any other field, only in observed_values. For every measurement "
-        "that exists in both current and previous, state the two supplied numbers side by side as "
-        "a plain comparison, for example naming the current value and the previous value for the "
-        "same measurement. Never compute, round, or state a "
-        "difference, percentage change, or rate of change — state only the two numbers exactly as "
-        "supplied. Never describe the comparison as better, worse, improved, declined, progress, "
-        "or regression, and never say whether it is a good or bad sign — state only that the two "
-        "measured values are what they are. If a measurement in current has no matching value in "
-        "previous, describe only the current value for it."
-    )
-    user = json.dumps(
-        {
-            "current": metrics.model_dump(mode="json"),
-            "previous": previous_metrics.model_dump(mode="json"),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    return system, user
+    payload: dict[str, Any] = {"current": metrics.model_dump(mode="json", exclude_none=True)}
+    if previous_metrics is not None:
+        system += (
+            " The report lists each value next to the previous session on the same protocol; "
+            "you may say that, but do not compare the values or say which is higher or lower."
+        )
+        payload["previous"] = previous_metrics.model_dump(mode="json", exclude_none=True)
+    return system, json.dumps(payload, sort_keys=True, separators=(",", ":"))
 
 
-def summary_response_format() -> dict[str, Any]:
-    """Ask compatible providers to constrain output to the exact summary schema."""
+def overview_response_format() -> dict[str, Any]:
     return {
         "type": "json_schema",
         "json_schema": {
-            "name": "rehabloop_summary",
+            "name": "rehabloop_overview",
             "strict": True,
-            "schema": SummaryContent.model_json_schema(),
+            "schema": ProviderOverview.model_json_schema(),
         },
     }
 
 
-def _summary_text(content: SummaryContent) -> str:
-    return " ".join(
-        [
-            content.headline,
-            content.what_was_measured,
-            *content.observed_values,
-            content.data_quality_note,
-            content.clinician_review_note,
-        ]
-    )
-
-
-def validate_summary(
-    payload: dict[str, Any],
-    metrics: SessionMetrics,
-    previous_metrics: SessionMetrics | None = None,
-) -> SummaryContent | None:
-    """Validate shape, safety language, and every number against input metrics.
-
-    When previous_metrics is supplied, its values are canonical too, so a
-    valid session-to-session comparison is not rejected as "an invented
-    number" — but build_prompt never asks for anything except those two
-    literal sets, so nothing outside them is ever legitimate here.
-    """
-    try:
-        content = SummaryContent.model_validate(payload)
-    except (TypeError, ValueError):
+def validate_overview(text: str) -> str | None:
+    """Accept only a short, readable, number-free, non-clinical paragraph."""
+    overview = " ".join(text.split())
+    words = _WORD.findall(overview)
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+", overview) if part]
+    if not 15 <= len(words) <= 70 or not 1 <= len(sentences) <= 4:
         return None
-
-    text = _summary_text(content)
-    if DISALLOWED_CLAIMS.search(text):
+    if not overview[0].isupper() or overview[-1] != ".":
         return None
-
-    canonical_numbers = {
-        Decimal(str(value))
-        for value in metrics.model_dump().values()
-        if isinstance(value, (int, float)) and not isinstance(value, bool)
-    }
-    if previous_metrics is not None:
-        canonical_numbers |= {
-            Decimal(str(value))
-            for value in previous_metrics.model_dump().values()
-            if isinstance(value, (int, float)) and not isinstance(value, bool)
-        }
-    for token in NUMBER_PATTERN.findall(text):
-        try:
-            value = Decimal(token)
-        except InvalidOperation:
-            return None
-        if value not in canonical_numbers:
-            return None
-    for token in NUMBER_WORD_PATTERN.findall(text):
-        if Decimal(NUMBER_WORDS[token.lower()]) not in canonical_numbers:
-            return None
-    return content
-
-
-def deterministic_summary(metrics: SessionMetrics) -> SummaryResult:
-    """Build a stable, non-clinical summary without claiming persistence."""
-    if metrics.projected_knee_angle_min_deg is None or metrics.projected_knee_angle_max_deg is None:
-        angle_note = (
-            "Projected angle range was unavailable because no valid estimates were collected."
-        )
-    else:
-        angle_note = (
-            "The projected angle range recorded was "
-            f"{metrics.projected_knee_angle_min_deg:g} to "
-            f"{metrics.projected_knee_angle_max_deg:g} degrees."
-        )
-    return SummaryResult(
-        headline="Session measurements recorded",
-        what_was_measured=(
-            "The application measured projected knee movement and counted completed repetitions."
-        ),
-        observed_values=[
-            f"{metrics.completed_reps} of {metrics.target_reps} configured "
-            "repetitions were counted.",
-            angle_note,
-        ],
-        data_quality_note=(
-            f"{metrics.usable_frame_pct:g}% of sampled frames met the configured landmark "
-            "quality checks."
-        ),
-        clinician_review_note=CLINICIAN_REVIEW_NOTE,
-        source="deterministic_fallback",
-        model_id=None,
-        disclaimer=NON_CLINICAL_DISCLAIMER,
-        generated_by="deterministic",
-    )
+    if (
+        _ANY_DIGIT.search(overview)
+        or NUMBER_WORD_PATTERN.search(overview)
+        or DISALLOWED_CLAIMS.search(overview)
+        or _SNAKE_CASE.search(overview)
+    ):
+        return None
+    # A comma-separated label dump ("completed repetitions, median repetition
+    # duration, highest projected knee angle, ...") is not an explanation.
+    if overview.count(",") > max(3, len(words) // 8):
+        return None
+    return overview
 
 
 async def generate_summary(
@@ -274,23 +364,20 @@ async def generate_summary(
     settings: Settings,
     *,
     previous_metrics: SessionMetrics | None = None,
+    quality_flags: Iterable[str] = (),
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> SummaryResult:
-    """Call NVIDIA once, retry once after any failure, then use a safe template.
+    """Ask the provider for the overview (one retry), else use the fixed overview.
 
-    previous_metrics, when supplied, is the same patient's previous completed
-    session on the same protocol — see build_prompt for how that changes the
-    request. The deterministic fallback stays single-session: it is a fixed
-    template with no model risk, but comparison text is exactly the kind of
-    prose this project writes by hand and reviews, not something to add to a
-    hard-coded string casually.
+    The measurements, headline and quality note are identical either way.
     """
+    flags = list(quality_flags)
     if not settings.nvidia_api_key.get_secret_value() or not settings.nvidia_model_id:
-        return deterministic_summary(metrics)
+        return deterministic_summary(metrics, previous_metrics, flags)
 
     system, user = build_prompt(metrics, previous_metrics)
     timeout = httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0)
-    for _attempt in range(2):
+    for attempt in range(2):
         try:
             async with httpx.AsyncClient(timeout=timeout, transport=transport) as client:
                 response = await client.post(
@@ -304,51 +391,42 @@ async def generate_summary(
                             {"role": "system", "content": system},
                             {"role": "user", "content": user},
                         ],
-                        "response_format": summary_response_format(),
+                        "response_format": overview_response_format(),
                         "stream": False,
-                        "temperature": 0.1,
-                        "max_tokens": 512,
+                        "temperature": 0.2,
+                        "max_tokens": 300,
                     },
                 )
                 response.raise_for_status()
                 raw_content = response.json()["choices"][0]["message"]["content"]
-                validated = validate_summary(json.loads(raw_content), metrics, previous_metrics)
-                if validated is None:
-                    # Rejected by the safety/number checks, not a transport
-                    # failure. Never log the text itself — it is unvalidated
-                    # provider output.
-                    _logger.warning(
-                        "NVIDIA summary rejected by validation (model=%s, attempt=%d)",
-                        settings.nvidia_model_id,
-                        _attempt + 1,
-                    )
-                    continue
-            return SummaryResult(
-                **validated.model_dump(exclude={"clinician_review_note"}),
-                source="nvidia",
+            parsed = ProviderOverview.model_validate(json.loads(raw_content))
+            overview = validate_overview(parsed.overview)
+            if overview is None:
+                # Never log the text itself; it is unvalidated provider output.
+                _logger.warning(
+                    "NVIDIA overview rejected by validation (model=%s, attempt=%d)",
+                    settings.nvidia_model_id,
+                    attempt + 1,
+                )
+                continue
+            return build_report(
+                metrics,
+                previous_metrics,
+                flags,
+                overview=overview,
                 model_id=settings.nvidia_model_id,
-                disclaimer=NON_CLINICAL_DISCLAIMER,
-                clinician_review_note=CLINICIAN_REVIEW_NOTE,
-                generated_by="nvidia",
             )
-        except Exception as exc:  # noqa: BLE001 - any provider/parsing/client failure retries once
-            # Without this the fallback is indistinguishable from success:
-            # a bad model id, an expired key and a read timeout all produced
-            # the same silent deterministic template, which is why the
-            # provider path was unverifiable for so long. Log the failure
-            # class only — never the response body or the API key.
+        except Exception as exc:  # noqa: BLE001 - any provider/parsing failure retries once
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
             _logger.warning(
-                "NVIDIA summary attempt %d/2 failed (model=%s, error=%s, status=%s)",
-                _attempt + 1,
+                "NVIDIA overview attempt %d/2 failed (model=%s, error=%s, status=%s)",
+                attempt + 1,
                 settings.nvidia_model_id,
                 type(exc).__name__,
                 status,
             )
-            continue
-
     _logger.warning(
-        "NVIDIA summary unavailable after 2 attempts (model=%s); using deterministic template",
+        "NVIDIA overview unavailable after 2 attempts (model=%s); using fixed overview",
         settings.nvidia_model_id,
     )
-    return deterministic_summary(metrics)
+    return deterministic_summary(metrics, previous_metrics, flags)

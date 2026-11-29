@@ -1,7 +1,8 @@
 """Pose inference engine with fixture and MoveNet modes.
 
-fixture (default): replays labelled synthetic keypoints. EVERY response is
-marked simulated=True so fixture output cannot be presented as real inference.
+fixture (default): replays a labelled synthetic keypoint sequence from
+fixtures/synthetic_keypoint_sequences/ (see fixture_replay.py). EVERY response
+is marked simulated=True so fixture output cannot be presented as real inference.
 movenet: CPU MoveNet SinglePose Lightning with a locally mounted LiteRT model.
 """
 
@@ -13,6 +14,12 @@ from typing import Any, Protocol
 
 from .config import VisionSettings
 from .errors import VisionUnavailableError
+from .fixture_replay import (
+    FIXTURE_MAPPING_VERSION,
+    FIXTURE_MODEL_NAME,
+    FixtureReplay,
+    load_fixture_replay,
+)
 from .keypoint_adapter import (
     MOVENET_MAPPING_PATH,
     KeypointMappingError,
@@ -20,35 +27,6 @@ from .keypoint_adapter import (
     map_raw_keypoints,
 )
 from .schemas import InferenceResponse, Landmark
-
-# Fixture output has no real COCO-17 mapping; it is a distinct, versioned
-# contract from the MoveNet YAML mapping and must be reported as such so the
-# backend's expected mapping_version for fixture sessions actually matches.
-FIXTURE_MAPPING_VERSION = "rehabloop-knee-map-1.0"
-
-# Labelled synthetic frames. Coordinates are illustrative, not clinical values.
-_FIXTURE_SEQUENCE: list[dict[str, tuple[float, float, float]]] = [
-    {
-        "selected_hip": (0.42, 0.39, 0.94),
-        "selected_knee": (0.58, 0.63, 0.92),
-        "selected_ankle": (0.74, 0.68, 0.90),
-    },
-    {
-        "selected_hip": (0.42, 0.39, 0.93),
-        "selected_knee": (0.56, 0.58, 0.91),
-        "selected_ankle": (0.76, 0.69, 0.89),
-    },
-    {
-        "selected_hip": (0.42, 0.39, 0.92),
-        "selected_knee": (0.54, 0.52, 0.90),
-        "selected_ankle": (0.78, 0.70, 0.88),
-    },
-    {
-        "selected_hip": (0.42, 0.39, 0.91),
-        "selected_knee": (0.58, 0.63, 0.90),
-        "selected_ankle": (0.74, 0.68, 0.87),
-    },
-]
 
 
 class PoseRunner(Protocol):
@@ -64,12 +42,14 @@ class InferenceEngine:
             from .movenet_runner import MoveNetRunner
 
             self.runner = MoveNetRunner(settings)
-        self._cursor = 0
         if settings.mode not in ("fixture", "movenet"):
             raise VisionUnavailableError(
                 f"vision service unavailable: unsupported VISION_MODE={settings.mode!r}; "
                 "use 'fixture' or 'movenet'"
             )
+        self.fixture: FixtureReplay | None = None
+        if settings.mode == "fixture":
+            self.fixture = load_fixture_replay(settings.fixture_sequence_path)
         if settings.mode == "movenet" and settings.movenet_target_side not in ("left", "right"):
             raise VisionUnavailableError(
                 "vision service unavailable: MOVENET_TARGET_SIDE must be left or right"
@@ -81,7 +61,7 @@ class InferenceEngine:
 
     def model_name(self) -> str:
         if self.simulated:
-            return "fixture-simulated"
+            return FIXTURE_MODEL_NAME
         return self.settings.movenet_model_name
 
     def mapping_version(self) -> str:
@@ -98,23 +78,30 @@ class InferenceEngine:
             raise VisionUnavailableError(
                 "vision service unavailable: invalid frame payload"
             ) from exc
-        person = self.simulated
-
         if self.simulated:
-            sample = _FIXTURE_SEQUENCE[self._cursor % len(_FIXTURE_SEQUENCE)]
-            self._cursor += 1
+            assert self.fixture is not None
+            frame = self.fixture.next_frame(sequence, timestamp_ms)
+            # person_detected is a boolean contract; only exactly one labelled
+            # person counts as detected so multi-person fixtures stay rejectable.
+            person = frame.person_count == 1
             landmarks = {
                 name: Landmark(
-                    x=x,
-                    y=y,
-                    x_px=x * 640,
-                    y_px=y * 480,
-                    confidence=confidence,
-                    valid=True,
+                    x=point.x,
+                    y=point.y,
+                    x_px=point.x * 640,
+                    y_px=point.y * 480,
+                    confidence=point.confidence,
+                    valid=point.valid,
                 )
-                for name, (x, y, confidence) in sample.items()
+                for name, point in frame.landmarks.items()
             }
-            quality = {"source": "labelled_synthetic_fixture", "person_detected": person}
+            quality = {
+                "source": "labelled_synthetic_fixture",
+                "person_detected": person,
+                "person_count": frame.person_count,
+                "fixture_id": self.fixture.sequence.fixture_id,
+                "fixture_frame_index": frame.index,
+            }
         else:
             assert self.runner is not None
             try:
@@ -130,8 +117,7 @@ class InferenceEngine:
                     and 0.0 <= float(values["y"]) <= 1.0
                 )
             landmarks = {name: Landmark(**values) for name, values in mapped.items()}
-            if self.settings.mode == "movenet":
-                person = any(values["valid"] for values in mapped.values())
+            person = any(values["valid"] for values in mapped.values())
             quality = {
                 "source": "movenet-singlepose-lightning",
                 "person_detected": person,

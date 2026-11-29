@@ -389,6 +389,11 @@ class MovementEngine:
             for name in REQUIRED_LANDMARKS
         )
 
+    @property
+    def rep_events(self) -> list[RepEvent]:
+        """Counted repetitions, in order (a copy)."""
+        return list(self._machine.events)
+
     def metrics(self) -> dict[str, Any]:
         """Return A1-compatible rounded aggregates; fixture provenance stays explicit."""
         angle_min = round(min(self._angles), 1) if self._angles else None

@@ -58,7 +58,7 @@ backend/tests/              # auth, health, session/stream, summaries, movement 
 vision_service/app/{main,inference,keypoint_adapter,schemas,config}.py
 vision_service/config/movenet_keypoint_mapping.yaml
 vision_service/tests/
-supabase/migrations/20261124120000_initial_schema.sql
+supabase/migrations/20261124120501_initial_schema.sql
 supabase/seed/001_synthetic_demo.sql
 fixtures/synthetic_keypoint_sequences/ + approved_test_frames/ (labelled synthetic JSON traces)
 ```
@@ -169,9 +169,11 @@ math only, not MoveNet accuracy or clinical performance.
   Supabase MCP `apply_migration`. Never edit an applied
   migration — add a new one. After applying, run the security and performance
   advisors and fix RLS findings in a new migration.
-- This connected project's MCP ledger assigns server-generated versions that
-  differ from local filename timestamps, including for earlier migrations.
-  Do not run `supabase db push` until local and remote history is reconciled.
+- Local migration filenames match the remote ledger versions. They were
+  reconciled on 2026-11-29 by renaming the local files to the versions
+  `list_migrations` reports; contents are unchanged. The MCP `apply_migration`
+  assigns its own version, so after applying a new migration, rename the local
+  file to the version `list_migrations` reports for it.
 - RLS is enabled on every exposed table. Policy pattern: patient reads own rows;
   assigned clinician reads linked patients via `clinician_link_active()`;
   metrics, rep events, flags, and summaries are readable through the parent
@@ -200,8 +202,8 @@ The read-only Section 12 review identified client-side write paths for
 clinician links, sessions, and in-place protocol changes, broad clinician
 access to audit rows, missing indexes on two session child tables, and no
 database constraint on raw-video metadata. The new
-20261124120300_backend_write_boundaries.sql and
-20261124200048_backend_atomic_session_writes_and_service_grants.sql migrations
+20261125090352_backend_write_boundaries.sql and
+20261125090508_backend_atomic_session_writes_and_service_grants.sql migrations
 address these issues and add atomic protocol/session writes. Both were applied
 through Supabase MCP. The synthetic patient/clinician RLS matrix and both RPCs
 passed in a transaction that was rolled back.
@@ -215,6 +217,19 @@ passed in a transaction that was rolled back.
   draft a clinician note repeating measured values and missing data.
   Disallowed: diagnosis, recovery/safety claims, new exercises or target
   changes, invented values, low-confidence → confident statements.
+- **Report composition (2026-11-29).** The backend generates `headline`,
+  `observed_values` and `data_quality_note` from the stored metrics and
+  quality flags, so every number is the stored value. The layout is fixed:
+  repetitions against target, projected knee-angle range, usable frames,
+  median time per repetition, and recording length, each with the previous
+  session's value when a comparison exists. The provider writes only
+  `what_was_measured`, a short overview with no numbers, requested as
+  `{"overview": ...}` with a strict schema. `validate_overview()` rejects any
+  digit or number word, disallowed claim, snake_case, label-list dump, or text
+  outside 15–70 words. Quality flags are never sent to the provider. On
+  rejection or failure a fixed overview is used and `source` is
+  `deterministic_fallback`. `source: nvidia` therefore means only the overview
+  paragraph was model-written.
 - Strict JSON schema (`headline`, `what_was_measured`, `observed_values`,
   `data_quality_note`, `clinician_review_note`). `validate_summary()` rejects
   disallowed claims and any invented number; the UI renders canonical stored
@@ -297,12 +312,14 @@ The current backend supports the existing movement-record workflow: an
 authorized patient receives assigned protocols, starts a consent-gated camera
 session, streams transient frames, and receives measurement/quality events. On
 completion, the API exposes aggregate metrics, quality flags, model and
-protocol-version provenance, and a controlled summary. When NVIDIA is
-configured and returns a valid response, its summary prompt can include numeric
-metrics from a completed session for the same patient and protocol. The
-deterministic fallback summarizes the current session only. The progress
-endpoint returns the patient's session summaries under the existing
-patient/clinician authorization checks.
+protocol-version provenance, and a controlled summary. Summary generation
+selects the same patient's latest completed session that started before the
+current one on the same protocol ID/version and measurement versions; both the
+NVIDIA prompt and the deterministic fallback then list current and previous
+values side by side, and the response carries that selection as a structured
+`comparison` (or `null`). Session and progress responses include `started_at`.
+The progress endpoint returns the patient's session summaries under the
+existing patient/clinician authorization checks.
 
 This supports a post-discharge record using the project's existing measurements
 and summaries. There is no separate discharge, appointment, messaging, or
@@ -313,11 +330,11 @@ The following gaps explain why some frontend views remain simulated or partial:
 
 | Area | Current backend behavior | Missing for full frontend integration |
 |---|---|---|
-| Patient session history | `GET /api/v1/patients/{id}/progress` returns `patient_id`, `sessions[]`, and `persisted`. Each session item is a `SessionSummaryResponse` with `session_id` and nested `metrics`. | The response item has no `started_at`, while the frontend's history view expects a date, `id`, and flattened metric fields. The repository already has `started_at`, but the response projection omits it; exposing it requires a reviewed additive contract change. The frontend adapter must also map the wire shape. |
-| Clinician patient list | Progress is readable for a patient by that patient or a clinician assigned to them. | There is no endpoint to list the clinician's assigned patients. The UI cannot get its patient selector from the API. |
+| Patient session history | `GET /api/v1/patients/{id}/progress` returns `patient_id`, `sessions[]`, and `persisted`. Each session item is a `SessionSummaryResponse` with `session_id`, nested `metrics`, and (PROPOSED, pending Steve's review) `started_at`. | The frontend's history view expects `id` and flattened metric fields; the frontend adapter must map the wire shape. |
+| Clinician patient list | PROPOSED (pending Steve's review): `GET /api/v1/clinicians/me/patients` returns the calling clinician's active assignments as `{patient_id, display_name}`. Progress is readable for a patient by that patient or an assigned clinician. | The frontend patient selector does not call it yet. |
 | Protocol editor | `POST /api/v1/protocols` and `PATCH /api/v1/protocols/{id}` support authorized create/version updates. | The frontend editor does not call these endpoints. Protocol `parameters` is a flexible map; coordinate the UI's field names with `_protocol_configuration` and validate requests server-side. |
 | Session replay | `GET /api/v1/sessions/{id}` returns aggregate metrics, quality flags, status, and provenance. WebSocket events are delivered during the active stream. | There is no response field or endpoint for stored frame-by-frame angle/event history or landmarks. A real Recovery Twin trace cannot be loaded from current session reads. Any trace exposure needs a reviewed contract and data-handling decision. |
-| Prior-session comparison | When NVIDIA is configured and returns a valid response, summary generation may pass numeric metrics from a completed session with the same patient and `protocol_id` to the constrained prompt. The deterministic fallback summarizes the current session only. | The summary schema returns prose, not a structured prior/current comparison. `_previous_session_metrics()` excludes the current record and selects the most recently started matching completed record, but does not verify that its start time is earlier than the current session. The API does not let the UI choose an earlier session. |
+| Prior-session comparison | `_previous_comparable_session()` selects the latest completed session for the same patient that started strictly earlier (compared as parsed instants), with the same `protocol_id`, `protocol_version`, `model_version`, `keypoint_mapping_version` and `analytics_version`. Both the NVIDIA prompt and the deterministic fallback list the two sessions' values side by side without computing a difference. The summary response's PROPOSED `comparison` object carries the prior session ID, start time, identity, canonical metrics and quality flags, or `null`. | The UI cannot choose a different comparison session (by design). A cached summary keeps the comparison it was generated with; summaries cached before this field return `comparison: null`. |
 
 For the currently intended user-facing record, prefer the existing session
 aggregate and summary flow. Do not infer recovery, prognosis, or treatment
@@ -326,14 +343,66 @@ endpoints belongs in `docs/api_contract.md` under its shared review process.
 The [post-discharge backend note](post_discharge_follow_up_backend.md) describes
 the same narrow integration using the existing movement-session records.
 
+### Session lifecycle robustness (2026-11-28)
+
+- **Single worker only.** Per-session movement engines, stream grants and
+  stream activity live in the API process. Run one uvicorn worker. A second
+  worker would not see another worker's sessions, and its idle sweep would
+  abort them.
+- **Checkpoints.** While streaming, aggregate metrics (never frames) are
+  written every `METRICS_CHECKPOINT_SECONDS` (default 5) in a background task,
+  and again when the stream closes. If a restart or `--reload` loses the
+  engine, completion keeps the last checkpoint and adds
+  `PROCESSING_STATE_LOST`. A previously started session cannot be resumed on
+  a fresh engine (409). A never-started draft gets a new engine on start.
+  Complete, abort and pause wait for any in-flight checkpoint, so it cannot
+  overwrite final metrics.
+- **Ending sessions.** `POST /sessions/{id}/abort` (PROPOSED). A background
+  sweep aborts unfinished sessions with no activity for
+  `SESSION_IDLE_TIMEOUT_SECONDS` (default 7200). It runs at startup and every
+  `SESSION_SWEEP_INTERVAL_SECONDS` (default 600; 0 disables it).
+- **Per-frame cost.** Frames are checked against in-process stream state, not
+  re-read from storage. Re-reading took several Supabase round trips per frame,
+  so a live Supabase session processed about 1 frame per 1.7 s and counted
+  nothing.
+- **Rep events.** Completion sends each counted repetition's timing and
+  projected angle range to `backend_complete_session_with_reps`
+  (`20261128213609_backend_rep_events.sql`). Until that migration is applied,
+  completion falls back to `backend_complete_session` and adds
+  `REP_EVENTS_NOT_STORED`. Rep events are stored only; no API returns them yet.
+- **History reads** use four batched PostgREST requests however many
+  sessions there are (previously about four per session).
+- **RLS matrix.** `supabase/tests/rls_matrix.sql` is a single self-rolling-back
+  DO block covering patient A/B, assigned and revoked clinicians, and anon.
+  Run it through Supabase MCP `execute_sql` after any RLS or grant change.
+  `RLS_MATRIX_PASSED (43 checks)` on 2026-11-29.
+
+### Follow-up after discharge: review endpoints (2026-11-29, PROPOSED)
+
+- `GET /clinicians/me/follow-up` (`app/services/follow_up.py`): for each
+  actively assigned patient, the completed session count, last session, days
+  since it, and `follow_up_status`. Overdue flagging uses only the optional,
+  clinician-set protocol parameter `follow_up_interval_days` (an integer from 1
+  to 365, validated in `_protocol_configuration`). There is no default; without
+  it nothing is flagged. On Supabase it costs up to 5 requests per patient, run
+  8 patients at a time; a dedicated repository query would be cheaper.
+- `GET /sessions/{id}/review-record[?format=markdown]`
+  (`app/services/review_record.py`): a dated, printable record for the
+  physiotherapist, built only from stored data. It reuses the summary
+  report's labels and quality sentences, so the two never disagree.
+- `GET /sessions/{id}/rep-events`: the stored per-repetition timing and angle
+  range.
+- Live-checked on 2026-11-29 with the synthetic accounts against Supabase.
+
 ## 15. Remaining integration and readiness steps
 
-1. Resolve the progress response/UI shape mismatch and decide, with Steve,
-   whether a date field is needed in `ProgressResponse`. Keep additions
-   backward-compatible and document them in the shared API contract.
-2. Decide whether clinician patient listing is needed for the existing
-   dashboard. If it is, propose the smallest assignment-scoped endpoint and
-   obtain Steve's review before implementation/merge.
+1. `started_at` is now in session and progress responses (additive, under
+   PROPOSED in `api_contract.md`). Steve to review it, and the frontend adapter
+   still has to map the progress wire shape to the history view.
+2. The smallest assignment-scoped clinician patient list,
+   `GET /api/v1/clinicians/me/patients`, is implemented on `feature/lennox`
+   under PROPOSED. It needs Steve's review before merge, and it is only useful
+   once the dashboard calls it.
 3. Integrate the existing protocol create/update endpoints in the frontend only
    after mapping request parameters, approval/version behavior, and validation
    errors. The current UI's local “save” is not a backend write.
@@ -343,9 +412,8 @@ the same narrow integration using the existing movement-session records.
 5. Complete clinical, privacy, and legal review before any patient-facing use
    of MoveNet measurements or generated summaries. Projected angles remain
    unvalidated estimates.
-6. Enable leaked-password protection in Supabase Auth and reconcile
-   MCP-generated remote migration versions with local migration filenames
-   before returning to the Supabase CLI workflow.
+6. Enable leaked-password protection in Supabase Auth. (The migration ledger
+   was reconciled on 2026-11-29; see §7.)
 7. Re-run the NVIDIA synthetic numeric-summary smoke check after changing the
    provider or model configuration. Keep credentials in ignored server-side
    configuration only.

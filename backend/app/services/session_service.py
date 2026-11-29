@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import asyncio
+import logging
+import time
+from datetime import UTC, datetime, timedelta
 from math import isfinite
 from typing import Any
 from uuid import uuid4
@@ -13,6 +16,8 @@ from ..core.auth import AuthUser, SessionTokenStore
 from ..core.config import Settings
 from ..schemas.protocol import CreateProtocolRequest, UpdateProtocolRequest
 from ..schemas.session import (
+    AssignedPatient,
+    AssignedPatientsResponse,
     CompleteSessionRequest,
     CreateSessionRequest,
     ProgressResponse,
@@ -20,12 +25,19 @@ from ..schemas.session import (
     StartSessionRequest,
 )
 from ..schemas.stream import FrameEvent, VisionResponse
-from ..schemas.summary import SummaryRequest, SummaryResult
+from ..schemas.summary import SummaryComparison, SummaryRequest, SummaryResult
 from .movement_engine import MovementEngine, ProjectedPoint, RepConfig
 from .nvidia_summary import generate_summary
 from .schemas_metrics import SessionMetrics
 from .session_repository import SessionRepository
 from .vision_client import VisionInferenceClient, VisionUnavailableError
+
+_logger = logging.getLogger(__name__)
+
+# Quality flag for a session completed after its in-process movement engine was
+# lost (backend restart/reload). Its metrics are the last stored checkpoint, not
+# the full session.
+PROCESSING_STATE_LOST = "PROCESSING_STATE_LOST"
 
 
 class SessionService:
@@ -38,7 +50,21 @@ class SessionService:
         self.settings = settings
         self.repository = repository
         self.token_store = token_store
+        # Per-session movement engines live in this process only, so the API
+        # must run as a single worker. Aggregates are checkpointed to storage
+        # so a restart loses at most one checkpoint interval.
         self._engines: dict[str, MovementEngine] = {}
+        self._last_activity: dict[str, float] = {}
+        self._last_checkpoint: dict[str, float] = {}
+        # session_id -> owning patient for sessions with an open stream grant.
+        # Checked per frame instead of re-reading the session from storage
+        # (several Supabase round trips per frame made live streams fall behind
+        # the 750 ms gap limit). Every status change runs in this process.
+        self._streaming: dict[str, str] = {}
+        # At most one background checkpoint write per session. Completion,
+        # abort and pause wait for it, so a late checkpoint can never land after
+        # (and overwrite) a session's final metrics.
+        self._checkpoints: dict[str, asyncio.Task[None]] = {}
 
     async def create_protocol(self, user: AuthUser, body: CreateProtocolRequest) -> dict[str, Any]:
         if user.role != "clinician":
@@ -98,6 +124,17 @@ class SessionService:
             raise HTTPException(status_code=403, detail="Patient role required")
         return await self.repository.list_protocols(user.user_id)
 
+    async def patient_protocols(self, user: AuthUser, patient_id: str) -> list[dict[str, Any]]:
+        """Active protocols for one patient: the patient themself, or a clinician
+        with an active assignment. Anyone else gets 404, as for sessions."""
+        if user.role == "patient" and user.user_id == patient_id:
+            return await self.repository.list_protocols(patient_id)
+        if user.role == "clinician" and await self.repository.clinician_has_patient(
+            user.user_id, patient_id
+        ):
+            return await self.repository.list_protocols(patient_id)
+        raise HTTPException(status_code=404, detail="Patient not found")
+
     async def create_session(self, user: AuthUser, body: CreateSessionRequest) -> dict[str, Any]:
         protocol = await self.repository.get_protocol(str(body.protocol_id))
         if protocol is None or not protocol["active"]:
@@ -113,7 +150,6 @@ class SessionService:
         else:
             raise HTTPException(status_code=403, detail="Role cannot create sessions")
 
-        config, target_reps = self._protocol_configuration(protocol["parameters"])
         if self.settings.vision_mode == "fixture":
             model_version = "fixture-simulated"
             mapping_version = self.settings.keypoint_mapping_version
@@ -121,15 +157,9 @@ class SessionService:
             model_version = self.settings.movenet_model_name
             mapping_version = self.settings.movenet_keypoint_mapping_version
         session_id = str(uuid4())
-        engine = MovementEngine(
-            rep_config=config,
-            target_reps=target_reps,
-            min_confidence=self.settings.landmark_min_confidence,
-            smoothing_alpha=self.settings.knee_angle_smoothing_alpha,
-            model_version=model_version,
-            mapping_version=mapping_version,
-        )
+        engine = self._build_engine(protocol["parameters"], model_version, mapping_version)
         self._engines[session_id] = engine
+        self._last_activity[session_id] = time.monotonic()
         session = {
             "session_id": session_id,
             "protocol_id": protocol["id"],
@@ -164,12 +194,35 @@ class SessionService:
             body.consent_record_id, session["patient_id"]
         ):
             raise HTTPException(status_code=403, detail="Valid camera consent is required")
-        updated = await self.repository.update_session(
-            session_id,
-            {"status": "active", "started_at": datetime.now(UTC).isoformat()},
-        )
+        if session_id not in self._engines:
+            if session.get("started_at"):
+                # Measurements from before the restart cannot be merged with a
+                # fresh engine without double counting or gaps.
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "Session processing state was lost after a server restart; "
+                        "complete or abort this session and start a new one"
+                    ),
+                )
+            protocol = await self.repository.get_protocol(session["protocol_id"])
+            if protocol is None:
+                raise HTTPException(status_code=404, detail="Protocol not found")
+            self._engines[session_id] = self._build_engine(
+                protocol["parameters"],
+                session["model_version"],
+                session["keypoint_mapping_version"],
+            )
+        # Resuming a paused session keeps its original start time: started_at
+        # orders follow-up comparisons and dates the session in responses.
+        updates: dict[str, Any] = {"status": "active"}
+        if not session.get("started_at"):
+            updates["started_at"] = datetime.now(UTC).isoformat()
+        updated = await self.repository.update_session(session_id, updates)
         if updated is None:
             raise HTTPException(status_code=404, detail="Session not found")
+        self._last_activity[session_id] = time.monotonic()
+        self._streaming[session_id] = session["patient_id"]
         token = self.token_store.issue(user, session_id, self.settings.session_token_ttl_seconds)
         return self._response(updated, stream_token=token)
 
@@ -183,26 +236,77 @@ class SessionService:
             raise HTTPException(
                 status_code=409, detail="Session cannot be completed from its current state"
             )
+        await self._stop_streaming(session_id)
         engine = self._engines.get(session_id)
-        metrics = engine.metrics() if engine is not None else session["metrics"]
         quality_flags = list(session.get("quality_flags", []))
+        rep_events: list[dict[str, Any]] = []
         if engine is not None:
+            metrics = engine.metrics()
             quality_flags.extend(engine.quality_flags)
-        if not engine or engine.metrics().get("usable_frame_pct") == 0:
+            rep_events = _rep_event_rows(engine)
+        else:
+            # Engine lost (restart): keep the last checkpoint and say so.
+            metrics = session["metrics"]
+            quality_flags.append(PROCESSING_STATE_LOST)
+        if not metrics.get("usable_frame_pct"):
             quality_flags.append("NO_VALID_FRAMES")
         updated = await self.repository.complete_session(
             session_id,
             datetime.now(UTC).isoformat(),
             metrics,
             sorted(set(quality_flags)),
+            rep_events,
         )
         if updated is None:
             raise HTTPException(
                 status_code=409, detail="Session changed; reload it before completing"
             )
+        self._forget(session_id)
+        return self._response(updated)
+
+    async def abort_session(self, user: AuthUser, session_id: str) -> SessionSummaryResponse:
+        """End an unfinished session without completing it. Nothing is
+        summarized or compared; stored checkpoint aggregates are kept."""
+        session = await self._get_authorized_session(user, session_id)
+        if user.user_id != session["patient_id"] and user.role != "clinician":
+            raise HTTPException(status_code=403, detail="Session abort denied")
+        await self._stop_streaming(session_id)
+        updated = await self.repository.abort_session(session_id, datetime.now(UTC).isoformat())
+        if updated is None:
+            raise HTTPException(
+                status_code=409, detail="Session cannot be aborted from its current state"
+            )
+        self._forget(session_id)
+        return self._response(updated)
+
+    async def sweep_idle_sessions(self) -> list[str]:
+        """Abort unfinished sessions idle longer than the configured timeout.
+
+        Sessions with recent activity in this process are excluded; others are
+        judged by their stored start (or creation) time.
+        """
+        timeout = self.settings.session_idle_timeout_seconds
+        now = time.monotonic()
+        recent = [
+            session_id for session_id, last in self._last_activity.items() if now - last < timeout
+        ]
+        cutoff = (datetime.now(UTC) - timedelta(seconds=timeout)).isoformat()
+        aborted = await self.repository.abort_stale_sessions(cutoff, recent)
+        for session_id in aborted:
+            self._forget(session_id)
+        if aborted:
+            _logger.info("Aborted %d idle session(s)", len(aborted))
+        return aborted
+
+    def _forget(self, session_id: str) -> None:
         self.token_store.revoke_session(session_id)
         self._engines.pop(session_id, None)
-        return self._response(updated)
+        self._last_activity.pop(session_id, None)
+        self._last_checkpoint.pop(session_id, None)
+        self._streaming.pop(session_id, None)
+        task = self._checkpoints.pop(session_id, None)
+        if task is not None and not task.done():
+            task.cancel()
 
     async def get_session(self, user: AuthUser, session_id: str) -> SessionSummaryResponse:
         session = await self._get_authorized_session(user, session_id)
@@ -217,11 +321,11 @@ class SessionService:
     ) -> dict[str, Any]:
         if frame.session_id != session_id:
             raise HTTPException(status_code=422, detail="Frame session ID does not match stream")
-        session = await self._get_authorized_session(user, session_id)
-        if user.user_id != session["patient_id"]:
-            raise HTTPException(status_code=403, detail="Only the session owner can stream frames")
-        if session["status"] != "active":
+        owner = self._streaming.get(session_id)
+        if owner is None:
             raise HTTPException(status_code=409, detail="Session is not active")
+        if user.user_id != owner:
+            raise HTTPException(status_code=403, detail="Only the session owner can stream frames")
         engine = self._engines.get(session_id)
         if engine is None:
             raise HTTPException(status_code=409, detail="Session processing state is unavailable")
@@ -251,6 +355,7 @@ class SessionService:
             mapping_version=vision.mapping_version,
             simulated=vision.simulated,
         )
+        await self._record_activity(session_id, engine)
         confidence_values = [
             point.confidence
             for name, point in vision.landmarks.items()
@@ -281,7 +386,42 @@ class SessionService:
             "simulated": vision.simulated,
         }
 
+    async def _record_activity(self, session_id: str, engine: MovementEngine) -> None:
+        now = time.monotonic()
+        self._last_activity[session_id] = now
+        last = self._last_checkpoint.get(session_id)
+        if last is not None and now - last < self.settings.metrics_checkpoint_seconds:
+            return
+        in_flight = self._checkpoints.get(session_id)
+        if in_flight is not None and not in_flight.done():
+            return
+        self._last_checkpoint[session_id] = now
+        # Off the frame path: a slow storage write must not delay frames.
+        self._checkpoints[session_id] = asyncio.create_task(
+            self._write_checkpoint(session_id, engine.metrics())
+        )
+
+    async def _write_checkpoint(self, session_id: str, metrics: dict[str, Any]) -> None:
+        try:
+            await self.repository.checkpoint_metrics(session_id, metrics)
+        except Exception:  # noqa: BLE001 - a checkpoint must never break the stream
+            _logger.warning("Metric checkpoint failed for a session; streaming continues")
+
+    async def _stop_streaming(self, session_id: str) -> None:
+        """Reject further frames, then wait for any in-flight checkpoint."""
+        self._streaming.pop(session_id, None)
+        task = self._checkpoints.pop(session_id, None)
+        if task is not None:
+            await task
+
     async def pause_stream(self, session_id: str) -> None:
+        await self._stop_streaming(session_id)
+        engine = self._engines.get(session_id)
+        if engine is not None:
+            try:
+                await self.repository.checkpoint_metrics(session_id, engine.metrics())
+            except Exception:  # noqa: BLE001
+                _logger.warning("Metric checkpoint on pause failed for a session")
         await self.repository.pause_active_session(session_id)
         self.token_store.revoke_session(session_id)
 
@@ -298,6 +438,17 @@ class SessionService:
         return ProgressResponse(
             patient_id=patient_id,
             sessions=[self._response(record) for record in records],
+            persisted=self.repository.storage_mode == "supabase",
+        )
+
+    async def assigned_patients(self, user: AuthUser) -> AssignedPatientsResponse:
+        """The caller's own active patient assignments; never another clinician's."""
+        if user.role != "clinician":
+            raise HTTPException(status_code=403, detail="Clinician role required")
+        rows = await self.repository.list_clinician_patients(user.user_id)
+        return AssignedPatientsResponse(
+            clinician_id=user.user_id,
+            patients=[AssignedPatient(**row) for row in rows],
             persisted=self.repository.storage_mode == "supabase",
         )
 
@@ -319,35 +470,79 @@ class SessionService:
                     update={"persisted": self.repository.storage_mode == "supabase"}
                 )
         metrics = SessionMetrics.model_validate(session["metrics"])
-        previous_metrics = await self._previous_session_metrics(session)
-        result = await generate_summary(metrics, self.settings, previous_metrics=previous_metrics)
+        previous = await self._previous_comparable_session(session)
+        previous_metrics = previous[1] if previous is not None else None
+        result = await generate_summary(
+            metrics,
+            self.settings,
+            previous_metrics=previous_metrics,
+            quality_flags=session.get("quality_flags", []),
+        )
+        comparison = self._comparison(previous[0]) if previous is not None else None
+        result = result.model_copy(update={"comparison": comparison})
         stored_copy = result.model_copy(
             update={"persisted": self.repository.storage_mode == "supabase"}
         )
         stored = await self.repository.save_summary(session_id, stored_copy.model_dump(mode="json"))
         return result.model_copy(update={"persisted": stored})
 
-    async def _previous_session_metrics(self, session: dict[str, Any]) -> SessionMetrics | None:
-        """The same patient's most recently started, prior completed session on
-        the same protocol — the only comparison build_prompt is allowed to make,
-        since angle targets and rep counts from a different protocol version
-        would not be a meaningful comparison.
+    async def _previous_comparable_session(
+        self, session: dict[str, Any]
+    ) -> tuple[dict[str, Any], SessionMetrics] | None:
+        """The same patient's latest completed session that started before this
+        one, on the same protocol ID and version, measured with the same model,
+        keypoint-mapping and analytics versions.
+
+        Anything else is not comparable: a different protocol version can have
+        different clinician-set targets, and a different measurement version
+        can produce different numbers for the same movement. Returns None
+        rather than an older session when the latest candidate's metrics are
+        unreadable, so a gap is never silently filled.
         """
-        candidates = [
-            record
-            for record in await self.repository.list_sessions(session["patient_id"])
-            if record["session_id"] != session["session_id"]
-            and record["protocol_id"] == session["protocol_id"]
-            and record["status"] == "completed"
-            and record.get("started_at")
-        ]
+        current_start = _parse_timestamp(session.get("started_at"))
+        if current_start is None:
+            return None
+        identity = (
+            "protocol_id",
+            "protocol_version",
+            "model_version",
+            "keypoint_mapping_version",
+            "analytics_version",
+        )
+        candidates: list[tuple[datetime, dict[str, Any]]] = []
+        for record in await self.repository.list_sessions(session["patient_id"]):
+            if (
+                record["session_id"] == session["session_id"]
+                or record.get("patient_id", session["patient_id"]) != session["patient_id"]
+                or record["status"] != "completed"
+                or any(record.get(key) != session.get(key) for key in identity)
+                or any(_unknown_version(record.get(key)) for key in identity)
+            ):
+                continue
+            started = _parse_timestamp(record.get("started_at"))
+            if started is not None and started < current_start:
+                candidates.append((started, record))
         if not candidates:
             return None
-        candidates.sort(key=lambda record: record["started_at"], reverse=True)
+        latest = max(candidates, key=lambda item: item[0])[1]
         try:
-            return SessionMetrics.model_validate(candidates[0]["metrics"])
+            return latest, SessionMetrics.model_validate(latest["metrics"])
         except (TypeError, ValueError):
             return None
+
+    @staticmethod
+    def _comparison(record: dict[str, Any]) -> SummaryComparison:
+        return SummaryComparison(
+            previous_session_id=record["session_id"],
+            previous_started_at=record["started_at"],
+            protocol_id=record["protocol_id"],
+            protocol_version=record["protocol_version"],
+            model_version=record["model_version"],
+            keypoint_mapping_version=record["keypoint_mapping_version"],
+            analytics_version=record["analytics_version"],
+            metrics=dict(record["metrics"]),
+            quality_flags=list(record.get("quality_flags", [])),
+        )
 
     async def _get_authorized_session(self, user: AuthUser, session_id: str) -> dict[str, Any]:
         session = await self.repository.get_session(session_id)
@@ -382,6 +577,20 @@ class SessionService:
             },
             persisted=session.get("persisted", self.repository.storage_mode == "supabase"),
             stream_token=stream_token,
+            started_at=session.get("started_at"),
+        )
+
+    def _build_engine(
+        self, parameters: dict[str, Any], model_version: str, mapping_version: str
+    ) -> MovementEngine:
+        config, target_reps = self._protocol_configuration(parameters)
+        return MovementEngine(
+            rep_config=config,
+            target_reps=target_reps,
+            min_confidence=self.settings.landmark_min_confidence,
+            smoothing_alpha=self.settings.knee_angle_smoothing_alpha,
+            model_version=model_version,
+            mapping_version=mapping_version,
         )
 
     @staticmethod
@@ -427,8 +636,71 @@ class SessionService:
             target_reps = integer_parameter("target_reps")
             if target_reps < 1:
                 raise ValueError("target_reps must be positive")
+            follow_up_interval_days(parameters)
         except (TypeError, ValueError, OverflowError) as exc:
             raise HTTPException(
                 status_code=422, detail="Invalid clinician protocol parameters"
             ) from exc
         return config, target_reps
+
+
+# Accepted range for the optional clinician-set follow-up interval. These are
+# input-validation limits only; there is deliberately no default interval.
+FOLLOW_UP_INTERVAL_MIN_DAYS = 1
+FOLLOW_UP_INTERVAL_MAX_DAYS = 365
+
+
+def follow_up_interval_days(parameters: dict[str, Any]) -> int | None:
+    """The optional clinician-set ``follow_up_interval_days`` protocol parameter.
+
+    Returns None when the clinician did not set one; no default is ever
+    assumed. Raises ValueError unless the value is a plain ``int`` (not a bool,
+    float or string) within the accepted range.
+    """
+    if "follow_up_interval_days" not in parameters:
+        return None
+    value = parameters["follow_up_interval_days"]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("follow_up_interval_days must be an integer")
+    if not FOLLOW_UP_INTERVAL_MIN_DAYS <= value <= FOLLOW_UP_INTERVAL_MAX_DAYS:
+        raise ValueError(
+            f"follow_up_interval_days must be between {FOLLOW_UP_INTERVAL_MIN_DAYS} "
+            f"and {FOLLOW_UP_INTERVAL_MAX_DAYS}"
+        )
+    return value
+
+
+def _unknown_version(value: object) -> bool:
+    """Missing provenance is never treated as a compatible measurement version."""
+    return value is None or value == "" or value == "unknown"
+
+
+def _rep_event_rows(engine: MovementEngine) -> list[dict[str, Any]]:
+    """Counted repetitions as rep_events rows: timing and projected angle
+    estimates only, never landmarks or frames."""
+    return [
+        {
+            "rep_index": event.rep_index,
+            "start_ms": event.started_at_ms,
+            "end_ms": event.completed_at_ms,
+            "min_angle_deg": event.projected_angle_min_deg,
+            "max_angle_deg": event.projected_angle_max_deg,
+            "valid": True,
+        }
+        for event in engine.rep_events
+    ]
+
+
+def _parse_timestamp(value: object) -> datetime | None:
+    """Parse a stored ISO-8601 start time; compare instants, never raw strings.
+
+    PostgREST and the in-memory store format timestamps differently, so string
+    ordering is not reliable. Naive values are treated as UTC.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)

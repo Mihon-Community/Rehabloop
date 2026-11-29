@@ -1,0 +1,70 @@
+/* Printable session review record (features/follow-up/ReviewRecordActions).
+
+   The record is rendered into a direct child of <body> and stays hidden on
+   screen. It prints only while `body.rl-printing-record` is set by the
+   "Print record" action; an ordinary browser print of the page is unaffected.
+   While that class is set, every other child of <body> (the app root, portals)
+   is left out of the printout. */
+
+.review-record-print-root {
+  display: none;
+}
+
+@media print {
+  body.rl-printing-record {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.rl-printing-record > :not(.review-record-print-root) {
+    display: none !important;
+  }
+
+  body.rl-printing-record > .review-record-print-root {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .review-record-print-root h1 {
+    font-size: 16pt;
+    margin: 0 0 6pt;
+  }
+
+  .review-record-print-root h2 {
+    font-size: 12pt;
+    margin: 14pt 0 4pt;
+  }
+
+  .review-record-print-root p,
+  .review-record-print-root ul {
+    margin: 0 0 6pt;
+  }
+
+  .review-record-print-root ul {
+    padding-left: 16pt;
+  }
+
+  .review-record-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    page-break-inside: auto;
+  }
+
+  .review-record-print-root tr {
+    page-break-inside: avoid;
+  }
+
+  .review-record-print-root th,
+  .review-record-print-root td {
+    border: 1px solid #000;
+    padding: 3pt 5pt;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .review-record-print-root thead th {
+    font-weight: 700;
+  }
+}

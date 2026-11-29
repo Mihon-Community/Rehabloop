@@ -13,6 +13,7 @@ import { loadProtocols, loadSessions } from '../../lib/data';
 import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import type { DemoProtocol } from '../../types';
+import { latestResultPath, useSessionLinks } from './sessionLinks';
 import {
   Activity,
   ArrowRight,
@@ -30,6 +31,7 @@ import '@/styles/dashboard.css';
 /** Screen 2 — assigned protocol, next guidance, recent status and read-only mode. */
 export function PatientHomeScreen() {
   const { cameraMode, setCameraMode, setSelectedProtocolId } = useDemo();
+  const resultPath = latestResultPath(useSessionLinks());
   const protocols = useAsync(() => loadProtocols(), []);
   const sessions = useAsync(async () => loadSessions(), []);
   const assigned: DemoProtocol[] = protocols.data ?? [];
@@ -131,7 +133,9 @@ export function PatientHomeScreen() {
                 </span>
                 <div className="min-w-[14rem] flex-1">
                   <p className="section-kicker">Protocol status</p>
-                  <h2 className="mt-0 mb-0 text-lg">Read-only demo mode</h2>
+                  <h2 className="mt-0 mb-0 text-lg">
+                    {protocols.source === 'simulated' ? 'Read-only demo mode' : 'No approved protocol'}
+                  </h2>
                 </div>
                 <StatusPill tone="warn">
                   {assigned.length > 0 ? 'Awaiting clinician approval' : 'No protocol assigned'}
@@ -289,7 +293,7 @@ export function PatientHomeScreen() {
                             </Button>
                           ) : (
                             <Button asChild variant="outline">
-                              <Link to="/sessions/session-demo-1/result">
+                              <Link to={resultPath}>
                                 Review saved report (no camera)
                               </Link>
                             </Button>

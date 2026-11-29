@@ -3,14 +3,19 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDemo } from '@/app/demoStore';
 import { useNotifications } from '@/app/notificationsStore';
-import { NotificationIcon } from '@/features/notifications/notificationIcon';
 import { pageTitle } from '@/app/themes';
 import { screenTitle } from './navItems';
 import '@/styles/nav.css';
 import { signOut } from '@/lib/auth';
+import { api } from '@/lib/api';
+import { loadSharedRecords } from '@/lib/data';
+import { formatSessionDate } from '@/lib/format';
+import { useSessionLinks } from '@/features/sessions/sessionLinks';
+import { NotificationIcon } from '@/features/notifications/notificationIcon';
+import type { SharedRecord } from '@/types';
 import { HamburgerIcon } from './HamburgerIcon';
 import { ThemePicker } from './ThemePicker';
-import { Bell, LogOut, Stethoscope } from '@/components/icon';
+import { Bell, ClipboardCheck, LogOut, Stethoscope } from '@/components/icon';
 import { Search } from 'lucide-react';
 import { Badge, Button, NotificationList, type StackNotification } from '@/components/base';
 import {
@@ -34,13 +39,56 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { role, setRole, setCameraMode } = useDemo();
+  const {
+    active: demoActive,
+    unreadCount: demoUnreadCount,
+    dismiss: dismissDemoNotification,
+  } = useNotifications();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
-  const { active, unreadCount, dismiss } = useNotifications();
-  const panelNotifications: StackNotification[] = active.map((item) => ({
+  const links = useSessionLinks();
+  const [shared, setShared] = useState<SharedRecord[]>([]);
+  const signedInClinician = links.mode === 'live' && links.role === 'clinician';
+  // Demo notices are browser-only. Signed-in clinicians get records from the
+  // API, and signed-in patients see no invented notifications.
+  useEffect(() => {
+    if (!signedInClinician) {
+      setShared([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const refresh = () =>
+      loadSharedRecords()
+        .then((result) => {
+          if (!cancelled) setShared(result.data.filter((record) => !record.viewed_at));
+        })
+        .catch(() => undefined);
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [signedInClinician, pathname]);
+  const liveNotifications: StackNotification[] = shared.map((record) => ({
+    id: `share-${record.session_id}-${record.shared_at}`,
+    app: 'Shared record',
+    title: `${record.patient_display_name ?? 'A patient'} shared a session record`,
+    body: `Session video ${
+      record.session_started_at ? formatSessionDate(record.session_started_at) : 'undated'
+    }. Open it from "Shared with you" on the clinician dashboard.`,
+    time: formatSessionDate(record.shared_at),
+    icon: (
+      <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--primary)]">
+        <ClipboardCheck className="size-4" />
+      </span>
+    ),
+  }));
+  const demoNotifications: StackNotification[] = demoActive.map((item) => ({
     id: item.id,
     app: 'Demo',
     title: item.title,
@@ -48,6 +96,29 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
     time: item.time,
     icon: <NotificationIcon kind={item.kind} />,
   }));
+  const notificationCandidates =
+    links.mode === 'demo' ? demoNotifications : signedInClinician ? liveNotifications : [];
+  const remainingNotifications = notificationCandidates.filter(
+    (item) => !dismissedIds.includes(item.id),
+  );
+  const unreadCount = links.mode === 'demo' ? demoUnreadCount : remainingNotifications.length;
+
+  function dismissNotification(id: string) {
+    if (links.mode === 'demo') {
+      dismissDemoNotification(id);
+      return;
+    }
+    const record = shared.find((item) => `share-${item.session_id}-${item.shared_at}` === id);
+    if (!record) return;
+    setDismissedIds((previous) => (previous.includes(id) ? previous : [...previous, id]));
+    void api
+      .markShareViewed(record.session_id)
+      .then(() => loadSharedRecords())
+      .then((result) => setShared(result.data.filter((item) => !item.viewed_at)))
+      .catch(() => {
+        setDismissedIds((previous) => previous.filter((dismissedId) => dismissedId !== id));
+      });
+  }
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -146,20 +217,24 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
       </svg>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Badge
-          variant="outline"
-          className="hidden min-[1500px]:inline-flex"
-          title="Display-only demo role"
-        >
-          ROLE: {role.toUpperCase()}
-        </Badge>
-        <Badge
-          variant="simulated"
-          className="hidden sm:inline-flex"
-          title="Fixture mode is never real inference"
-        >
-          DEMO
-        </Badge>
+        {links.mode === 'demo' ? (
+          <>
+            <Badge
+              variant="outline"
+              className="hidden min-[1500px]:inline-flex"
+              title="Display-only demo role"
+            >
+              ROLE: {role.toUpperCase()}
+            </Badge>
+            <Badge
+              variant="simulated"
+              className="hidden sm:inline-flex"
+              title="Fixture mode is never real inference"
+            >
+              DEMO
+            </Badge>
+          </>
+        ) : null}
 
         {onSearchClick ? (
           <button
@@ -218,7 +293,10 @@ export function Topbar({ onMenuClick, menuOpen, onSearchClick }: TopbarProps) {
                         {unreadCount}
                       </span>
                     </div>
-                    <NotificationList notifications={panelNotifications} onDismiss={dismiss} />
+                    <NotificationList
+                      notifications={remainingNotifications}
+                      onDismiss={dismissNotification}
+                    />
                     <Link
                       to="/notifications"
                       onClick={() => setNotificationsOpen(false)}

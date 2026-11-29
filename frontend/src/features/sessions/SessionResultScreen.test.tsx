@@ -1,17 +1,44 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../app/ThemeProvider';
 import { ApiError } from '../../lib/api';
 import { demoSessionDetail, deterministicSummary } from '../../lib/mocks/fixtures';
+import type { ReviewRecord, SessionDetail } from '../../types';
 import { SessionResultScreen } from './SessionResultScreen';
 
-vi.mock('../../lib/data', () => ({
+vi.mock('../../lib/data', async (importOriginal) => ({
+  // Keep the real pure helpers (isUuid, isFixtureModel); stub every loader.
+  ...(await importOriginal<typeof import('../../lib/data')>()),
   loadSession: vi.fn(),
   loadSummary: vi.fn(),
+  loadRepEvents: vi.fn(),
+  loadReviewRecord: vi.fn(),
+  loadReviewRecordMarkdown: vi.fn(),
 }));
 
-import { loadSession, loadSummary } from '../../lib/data';
+import {
+  loadRepEvents,
+  loadReviewRecord,
+  loadReviewRecordMarkdown,
+  loadSession,
+  loadSummary,
+} from '../../lib/data';
+
+const LIVE_ID = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
+
+function liveSession(overrides: Partial<SessionDetail> = {}): SessionDetail {
+  return {
+    ...demoSessionDetail,
+    session_id: LIVE_ID,
+    model_version: 'movenet-singlepose-lightning',
+    simulated: undefined,
+    persisted: true,
+    angle_trace: [],
+    events: [],
+    ...overrides,
+  };
+}
 
 function renderResult() {
   render(
@@ -23,9 +50,10 @@ function renderResult() {
   );
 }
 
-describe('session result explanation', () => {
+describe('session result report', () => {
   beforeEach(() => {
     vi.mocked(loadSession).mockResolvedValue({ data: demoSessionDetail, source: 'live' });
+    vi.mocked(loadRepEvents).mockResolvedValue({ data: [], source: 'simulated' });
   });
 
   it('reports a refused explanation instead of loading forever', async () => {
@@ -40,12 +68,12 @@ describe('session result explanation', () => {
     );
     renderResult();
 
-    expect(await screen.findByText(/no explanation available/i)).toBeInTheDocument();
-    expect(screen.getByText(/never completed/i)).toBeInTheDocument();
-    expect(screen.queryByText(/preparing explanation/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/no written report available/i)).toBeInTheDocument();
+    expect(screen.getByText(/this session was never completed/i)).toBeInTheDocument();
+    expect(screen.queryByText(/preparing written report/i)).not.toBeInTheDocument();
   });
 
-  it('does not call a backend template AI-generated, and says when nothing was saved', async () => {
+  it('does not mark a backend template AI-written, and says when nothing was saved', async () => {
     vi.mocked(loadSession).mockResolvedValue({
       data: { ...demoSessionDetail, simulated: undefined, persisted: false },
       source: 'live',
@@ -63,14 +91,16 @@ describe('session result explanation', () => {
     });
     renderResult();
 
-    expect(await screen.findByRole('heading', { name: /fixed template/i })).toBeInTheDocument();
-    expect(screen.queryByText(/AI-generated explanation/i)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Session report' })).toBeInTheDocument();
+    expect(await screen.findByText(/deterministic fallback used/i)).toBeInTheDocument();
+    expect(screen.queryByText(/AI-written/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/AI-generated/i)).not.toBeInTheDocument();
     expect(screen.getByText(/explanatory text only; not clinical advice/i)).toBeInTheDocument();
     expect(screen.getAllByText(/was not saved/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/not saved — held in temporary memory/i).length).toBeGreaterThan(0);
   });
 
-  it('only calls it AI-generated when the backend says a model wrote it', async () => {
+  it('marks only the overview paragraph AI-written when the backend says a model wrote it', async () => {
     vi.mocked(loadSession).mockResolvedValue({
       data: { ...demoSessionDetail, simulated: undefined, persisted: true },
       source: 'live',
@@ -82,7 +112,13 @@ describe('session result explanation', () => {
     });
     renderResult();
 
-    expect(await screen.findByText(/AI-generated explanation/i)).toBeInTheDocument();
+    const badge = await screen.findByText('AI-written overview');
+    // The label sits with the overview paragraph, not on the report heading.
+    expect(screen.getByRole('heading', { name: 'Session report' })).not.toHaveTextContent(/AI/);
+    expect(badge.parentElement).toHaveTextContent(/only this overview paragraph/i);
+    expect(badge.parentElement?.nextElementSibling).toHaveTextContent(
+      deterministicSummary(demoSessionDetail).what_was_measured,
+    );
     expect(screen.getAllByText(/saved to the database/i).length).toBeGreaterThan(0);
   });
 
@@ -97,7 +133,195 @@ describe('session result explanation', () => {
     expect(
       await screen.findByText(deterministicSummary(demoSessionDetail).headline),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/no explanation available/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/preparing explanation/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no written report available/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/preparing written report/i)).not.toBeInTheDocument();
+    // The measurement lines are their own list, separate from the overview.
+    const list = screen.getByRole('heading', { name: 'Measurements' }).nextElementSibling;
+    expect(list?.tagName).toBe('UL');
+    expect(within(list as HTMLElement).getAllByRole('listitem')).toHaveLength(
+      deterministicSummary(demoSessionDetail).observed_values.length,
+    );
+  });
+});
+
+describe('session result repetitions', () => {
+  beforeEach(() => {
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: deterministicSummary(demoSessionDetail),
+      source: 'live',
+      fallback: false,
+    });
+  });
+
+  it('lists stored repetitions with times in seconds and rounded projected angles', async () => {
+    vi.mocked(loadSession).mockResolvedValue({ data: liveSession(), source: 'live' });
+    vi.mocked(loadRepEvents).mockResolvedValue({
+      data: [
+        {
+          rep_index: 1,
+          start_ms: 500,
+          end_ms: 2250,
+          projected_angle_min_deg: 71.2,
+          projected_angle_max_deg: 118.4,
+        },
+        {
+          rep_index: 2,
+          start_ms: 3000,
+          end_ms: null,
+          projected_angle_min_deg: 70,
+          projected_angle_max_deg: null,
+        },
+      ],
+      source: 'live',
+    });
+    renderResult();
+
+    const table = (await screen.findByText(/2 counted repetitions/i)).closest('table')!;
+    expect(loadRepEvents).toHaveBeenCalledWith(LIVE_ID);
+    expect(table).toHaveTextContent(/rounded 2D estimates from a single camera view/i);
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('1');
+    expect(rows[1]).toHaveTextContent('0.5 → 2.3');
+    expect(rows[1]).toHaveTextContent('71.2° – 118.4°');
+    // A missing stored value is said to be missing, never filled in.
+    expect(rows[2]).toHaveTextContent('3.0 → not available');
+    expect(rows[2]).toHaveTextContent('70.0° – not available');
+  });
+
+  it('says plainly when no repetitions were stored', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      data: liveSession({ quality_flags: ['REP_EVENTS_NOT_STORED'] }),
+      source: 'live',
+    });
+    vi.mocked(loadRepEvents).mockResolvedValue({ data: [], source: 'live' });
+    renderResult();
+
+    expect(await screen.findByText(/no repetitions to list/i)).toBeInTheDocument();
+    expect(screen.getByText(/could not be stored for this session/i)).toBeInTheDocument();
+  });
+});
+
+const reviewRecord: ReviewRecord = {
+  schema_version: 'rehabloop-review-record-1.0',
+  context: {
+    session_id: LIVE_ID,
+    patient_id: '11111111-2222-4333-8444-555555555555',
+    protocol: {
+      id: '99999999-8888-4777-8666-555555555555',
+      name: 'Seated knee extension',
+      version: 2,
+    },
+    current_started_at: '2026-11-24T09:15:00Z',
+    current_ended_at: '2026-11-24T09:20:00Z',
+    persisted: true,
+    simulated: false,
+    model_version: 'movenet-singlepose-lightning',
+    keypoint_mapping_version: 'movenet-17',
+    analytics_version: 'engine-0.2.0',
+  },
+  previous: null,
+  measures: [
+    {
+      key: 'completed_reps',
+      label: 'Completed repetitions',
+      unit: 'count',
+      note: 'Counted by the movement engine',
+      current: { value: 6, display: '6' },
+      previous: null,
+    },
+  ],
+  quality: { usable_frame_pct: 89.5, notes: ['89.5% of frames were usable'], flags: [] },
+  rep_count_stored: 6,
+  review_context: {
+    statement: 'Stored measurements for physiotherapist review.',
+    comparison_note: 'No comparable earlier session.',
+    clinician_review_note: 'Interpretation belongs to the assigned physiotherapist.',
+    disclaimer: 'Not clinical advice.',
+  },
+};
+
+describe('session result review record actions', () => {
+  beforeEach(() => {
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: deterministicSummary(demoSessionDetail),
+      source: 'live',
+      fallback: false,
+    });
+    vi.mocked(loadRepEvents).mockResolvedValue({ data: [], source: 'live' });
+  });
+
+  afterEach(() => {
+    // Unmount before restoring mocks, so no effect calls a reset loader.
+    cleanup();
+    vi.restoreAllMocks();
+    document.body.classList.remove('rl-printing-session-record');
+  });
+
+  it('offers no record for a fixture session', async () => {
+    vi.mocked(loadSession).mockResolvedValue({ data: demoSessionDetail, source: 'simulated' });
+    renderResult();
+
+    expect(await screen.findByRole('button', { name: /download record/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /print record/i })).toBeDisabled();
+    expect(screen.getByText(/not available for demonstration sessions/i)).toBeInTheDocument();
+  });
+
+  it('downloads the server markdown under a name dated by the session start', async () => {
+    vi.mocked(loadSession).mockResolvedValue({ data: liveSession(), source: 'live' });
+    vi.mocked(loadReviewRecordMarkdown).mockResolvedValue('| Measure | Current video |');
+    const createObjectURL = vi.fn(() => 'blob:record');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    renderResult();
+
+    fireEvent.click(await screen.findByRole('button', { name: /download record/i }));
+
+    const filename = `rehabloop-record-2026-11-24-${LIVE_ID.slice(0, 8)}.md`;
+    expect(await screen.findByText(`Downloaded as ${filename}.`)).toBeInTheDocument();
+    expect(loadReviewRecordMarkdown).toHaveBeenCalledWith(LIVE_ID);
+    expect(downloads).toEqual([filename]);
+    expect(createObjectURL).toHaveBeenCalledOnce();
+  });
+
+  it('renders the stored record as a print table, then opens the print dialog', async () => {
+    vi.mocked(loadSession).mockResolvedValue({ data: liveSession(), source: 'live' });
+    vi.mocked(loadReviewRecord).mockResolvedValue({ data: reviewRecord, source: 'live' });
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    renderResult();
+
+    fireEvent.click(await screen.findByRole('button', { name: /print record/i }));
+
+    await waitFor(() => expect(printSpy).toHaveBeenCalledOnce());
+    expect(loadReviewRecord).toHaveBeenCalledWith(LIVE_ID);
+    const printout = screen.getByTestId('session-record-print');
+    expect(
+      within(printout).getByRole('columnheader', { name: /current video \(2026-11-24\)/i }),
+    ).toBeInTheDocument();
+    const row = within(printout).getByRole('row', { name: /completed repetitions/i });
+    expect(row).toHaveTextContent('6');
+    expect(row).toHaveTextContent('no comparable video');
+    expect(printout).toHaveTextContent('saved to the RehabLoop database');
+    expect(document.body).toHaveClass('rl-printing-session-record');
+    expect(await screen.findByText(/sent to the browser.s print dialog/i)).toBeInTheDocument();
+  });
+
+  it('keeps the actions unavailable until a session is completed', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      data: liveSession({ status: 'active' }),
+      source: 'live',
+    });
+    vi.mocked(loadSummary).mockRejectedValue(
+      new ApiError(409, { detail: 'Complete the session first', code: 'INVALID_STATE' }),
+    );
+    renderResult();
+
+    expect(await screen.findByRole('button', { name: /download record/i })).toBeDisabled();
+    expect(screen.getByText(/only for a completed session/i)).toBeInTheDocument();
   });
 });

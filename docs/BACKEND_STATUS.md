@@ -40,9 +40,9 @@ Branch: `feature/lennox`
 - The same synthetic HTTP smoke test passed inside the CPU container: MoveNet
   detected the figure and returned all three selected-side landmarks as valid
   in 35.3 ms.
-- Supabase MCP applied `20261124120300_backend_write_boundaries.sql`
+- Supabase MCP applied `20261125090352_backend_write_boundaries.sql`
   (remote version `20261125090352`) and
-  `20261124200048_backend_atomic_session_writes_and_service_grants.sql`
+  `20261125090508_backend_atomic_session_writes_and_service_grants.sql`
   (remote version `20261125090508`). Live ACL checks confirmed anonymous
   access is removed, signed-in session writes are denied, and the backend role
   has only the repository's required table operations.
@@ -69,10 +69,11 @@ Branch: `feature/lennox`
   facing use. SinglePose does not reliably select among multiple people.
 - Both corrective Supabase migrations have been applied and verified through
   the authorized workflow.
-- The Supabase MCP ledger assigns server-generated migration versions that
-  differ from local filename timestamps, including for the pre-existing
-  migrations. Continue remote changes through MCP; do not use `supabase db push`
-  until local and remote migration history is reconciled.
+- Local migration filenames match the remote ledger versions. They were
+  reconciled on 2026-11-29 by renaming the local files to the versions
+  `list_migrations` reports; contents are unchanged. The MCP `apply_migration`
+  assigns its own version, so after applying a new migration, rename the local
+  file to the version `list_migrations` reports for it.
 - Leaked-password protection needs an Auth settings change in Supabase; the
   connected MCP exposes no Auth settings update operation.
 - MoveNet clinical accuracy, consent/privacy/legal review, and readiness for
@@ -174,3 +175,48 @@ Branch: `feature/lennox`
 The "Implemented"/"Validation"/"Limits and follow-up" sections above describe
 the 2026-11-25 work, which is already committed and pushed to
 `feature/lennox`; no branch was deleted or force-pushed.
+
+## 2026-11-28 — post-discharge follow-up comparison
+
+- Implemented `docs/post_discharge_follow_up_backend.md` with no migration.
+  Session/progress responses include `started_at`. Summaries include a
+  backend-selected `comparison` (or `null`) for the latest earlier completed
+  session with the same patient, protocol ID/version and measurement versions.
+  The deterministic fallback now shows the same side-by-side values.
+- Added `GET /api/v1/clinicians/me/patients` (active assignments only).
+- `SessionMetrics` tolerates missing angle keys, as Supabase stores numeric
+  metrics only.
+- All API additions are PROPOSED and pending Steve's review.
+- Resuming a paused session now keeps its original `started_at`. Sessions
+  with unknown measurement versions are never compared.
+- Validation: backend pytest 69 passed / 1 live skipped; ruff, format and mypy
+  clean. Two live NVIDIA comparison calls with synthetic metrics passed
+  validation. The real Supabase path was exercised through mocked PostgREST
+  only; it has not been re-verified live (see the credential-rotation item in
+  `TASK_TRACKER.md`).
+
+## 2026-11-29 — robustness pass
+
+- Vision fixture mode replays `clean_8_reps.json`; the live demo now counts reps.
+- Removed per-frame session reads from Supabase. Before: 15 frames in 26 s,
+  0 reps. After: 199 frames in 30 s, 9 reps, on the live Docker stack with
+  Supabase storage and synthetic accounts.
+- Added background metric checkpoints, `PROCESSING_STATE_LOST`, the abort
+  endpoint, the idle sweep, batched history reads, rep-event completion with
+  a `REP_EVENTS_NOT_STORED` fallback, and summary label/tidy changes.
+- Applied `20261128213609_backend_rep_events.sql` (MCP `apply_migration`).
+  Advisors showed nothing new, and a live session stored 7 of 7 rep events.
+  Ran `supabase/tests/rls_matrix.sql`: 43 of 43 checks passed, all rolled back.
+- Validation: backend 80 passed / 1 skipped; vision 29 passed; lint, format
+  and typecheck clean on both.
+
+## 2026-11-29 — follow-up endpoints, ledger, frame rate
+
+- Added the follow-up overview (with optional clinician-set overdue
+  interval), the review record (JSON and markdown) and the rep-events
+  endpoints. All are PROPOSED.
+- Reconciled the migration ledger by renaming local files to the remote
+  versions. Raised `MAX_FRAME_RATE` to 10. The seed file needed nothing.
+- Validation: backend 127 passed / 1 skipped; vision 29 passed. The new
+  endpoints were checked live with the synthetic accounts.
+

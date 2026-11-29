@@ -5,16 +5,60 @@ import { Badge, Button } from '@/components/base';
 import { Bell, Check, X } from '@/components/icon';
 import { useNotifications } from '@/app/notificationsStore';
 import { NotificationIcon } from './notificationIcon';
+import { useSessionLinks } from '@/features/sessions/sessionLinks';
+import { SharedRecordsPanel } from '@/features/protocols/SharedRecordsPanel';
+import { StateMessage } from '@/components/StateMessage';
 
 type Filter = 'all' | 'unread';
 
-/** Notifications — the full list behind the topbar bell. Demo notices only;
- * read and dismissed state is remembered in this browser. */
+/** Full notification list: local illustrative notices in demo mode and shared
+ * session records from the API for signed-in clinicians. */
 export function NotificationsScreen() {
+  const links = useSessionLinks();
   const { active, read, unreadCount, dismissedCount, markRead, markAllRead, dismiss, restoreAll } =
     useNotifications();
   const [filter, setFilter] = useState<Filter>('all');
   const shown = filter === 'unread' ? active.filter((n) => !read.includes(n.id)) : active;
+
+  if (links.mode === 'checking') {
+    return (
+      <div className="screen-stack">
+        <PageHeader
+          eyebrow="Updates"
+          title="Notifications"
+          description="Checking the signed-in account."
+          icon={<Bell className="size-5" aria-hidden="true" />}
+        />
+        <StateMessage kind="loading" title="Loading account…" />
+      </div>
+    );
+  }
+
+  if (links.mode === 'live') {
+    return (
+      <div className="screen-stack">
+        <PageHeader
+          eyebrow="Updates"
+          title="Notifications"
+          description={
+            links.role === 'clinician'
+              ? 'Session records shared by your assigned patients.'
+              : 'Updates for your recorded sessions will appear here when available.'
+          }
+          icon={<Bell className="size-5" aria-hidden="true" />}
+        />
+        {links.role === 'clinician' ? (
+          <SharedRecordsPanel />
+        ) : (
+          <section className="card">
+            <StateMessage kind="empty" title="No notifications yet">
+              There are no account notifications to show right now.
+            </StateMessage>
+          </section>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="screen-stack">

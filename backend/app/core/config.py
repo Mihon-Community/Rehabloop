@@ -27,9 +27,19 @@ class Settings(BaseSettings):
     nvidia_model_id: str = ""
 
     store_raw_video: bool = False
-    max_frame_rate: int = Field(default=8, ge=1, le=60)
+    # Server-side frame cap. Kept above the frontend's 8 fps sampling so timer
+    # jitter does not drop frames (at 8 = 8 about a third were dropped).
+    max_frame_rate: int = Field(default=10, ge=1, le=60)
     vision_service_url: str = "http://vision_service:8001"
     session_token_ttl_seconds: int = Field(default=300, ge=1, le=3600)
+    # Operational session housekeeping (not clinical parameters). Sessions left
+    # in draft/ready/active/paused with no activity for this long are aborted.
+    session_idle_timeout_seconds: int = Field(default=7200, ge=60)
+    # How often the idle-session sweep runs; 0 disables the background sweep.
+    session_sweep_interval_seconds: int = Field(default=600, ge=0)
+    # Aggregate-metric checkpoint cadence during streaming, so a backend restart
+    # mid-session loses at most this much. Aggregates only; never frames.
+    metrics_checkpoint_seconds: float = Field(default=5.0, gt=0)
 
     # Movement engine / quality gates — protocol-configurable at runtime.
     landmark_min_confidence: float = Field(default=0.6, ge=0, le=1)

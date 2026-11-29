@@ -47,8 +47,8 @@ limitations. MoveNet is the only real pose model supported by the vision service
 
 ## Supabase status
 
-`20261124120300_backend_write_boundaries.sql` and
-`20261124200048_backend_atomic_session_writes_and_service_grants.sql` are
+`20261125090352_backend_write_boundaries.sql` and
+`20261125090508_backend_atomic_session_writes_and_service_grants.sql` are
 additive migrations and have not been applied. Do not use Supabase-backed
 production mode until both migrations have been reviewed and applied through
 the authorized workflow. See `../supabase/migrations/README.md`.

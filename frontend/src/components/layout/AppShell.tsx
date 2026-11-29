@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useStackedTables } from '@/hooks/useStackedTables';
+import { useSessionLinks } from '@/features/sessions/sessionLinks';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -43,6 +44,13 @@ export function AppShell() {
   useStackedTables();
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
+  const { refresh: refreshSessionLinks } = useSessionLinks();
+
+  /* The shell mounts on entering the signed-in area, so this is where the
+     account's role and latest completed session are resolved for navigation. */
+  useEffect(() => {
+    refreshSessionLinks();
+  }, [refreshSessionLinks]);
 
   useEffect(() => {
     setDrawerOpen(false);
