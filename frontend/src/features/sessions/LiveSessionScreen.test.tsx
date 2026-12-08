@@ -231,4 +231,48 @@ describe('LiveSessionScreen', () => {
     expect(api.completeSession).not.toHaveBeenCalled();
     expect(stopActiveCameraStream).toHaveBeenCalled();
   });
+
+  it('shows a voice cue caption and mute toggle, and tolerates missing audio support', async () => {
+    render(
+      <MemoryRouter
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+        initialEntries={[
+          {
+            pathname: '/sessions/session-1/live',
+            state: {
+              streamToken: 'token-1',
+              consentRecordId: 'consent-1',
+              protocolName: 'Synthetic protocol',
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/sessions/:id/live" element={<LiveSessionScreen />} />
+          <Route path="/sessions/:id/result" element={<p>Session result route</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Streaming')).toBeInTheDocument();
+
+    MockWebSocket.instances[0].emit({
+      type: 'voice_cue',
+      cue_id: 'straighten_knee',
+      text: 'Slowly straighten your knee.',
+      audio_url: '/api/v1/sessions/session-1/voice/straighten_knee/audio',
+      sequence: 900,
+      timestamp_ms: 500,
+      simulated: true,
+    });
+
+    expect(await screen.findByText('Slowly straighten your knee.')).toBeInTheDocument();
+    expect(screen.getByText(/Voice guidance/)).toBeInTheDocument();
+
+    const mute = screen.getByRole('button', { name: /Mute voice/ });
+    fireEvent.click(mute);
+    expect(mute).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(mute);
+    expect(mute).toHaveAttribute('aria-pressed', 'false');
+  });
 });
