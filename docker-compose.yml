@@ -59,6 +59,18 @@ services:
       VISION_SERVICE_URL: ${VISION_SERVICE_URL:-http://vision_service:8001}
       SESSION_TOKEN_TTL_SECONDS: ${SESSION_TOKEN_TTL_SECONDS:-300}
       MOVENET_MODEL_NAME: ${MOVENET_MODEL_NAME:-movenet-singlepose-lightning}
+      # Voice guidance (ElevenLabs) is server-side only: the key never reaches
+      # the frontend and the audio cache lives on the backend bind mount.
+      # Needs Steve's review (shared compose file).
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-JBFqnCBsd6RMkjVDRZzb}
+      ELEVENLABS_MODEL_ID: ${ELEVENLABS_MODEL_ID:-eleven_multilingual_v2}
+      VOICE_GUIDANCE_ENABLED: ${VOICE_GUIDANCE_ENABLED:-true}
+      VOICE_CACHE_DIR: /app/.voice_cache
+      ELEVENLABS_MAX_CALLS: ${ELEVENLABS_MAX_CALLS:-80}
+      VOICE_MIN_GAP_MS: ${VOICE_MIN_GAP_MS:-2500}
+      VOICE_CUE_COOLDOWN_MS: ${VOICE_CUE_COOLDOWN_MS:-20000}
+      VOICE_CONFIRM_FRAMES: ${VOICE_CONFIRM_FRAMES:-2}
     volumes:
       - ./backend:/app
     ports:

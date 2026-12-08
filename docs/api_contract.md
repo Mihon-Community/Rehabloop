@@ -386,3 +386,38 @@ and need review before integration:
   - `POST /api/v1/sessions/{id}/share/viewed`: clinician only. Records the
     first time the clinician opened a shared record; returns `{session_id,
     viewed}`.
+
+- Voice guidance (ElevenLabs, backend-only, optional). Cue selection is
+  deterministic; no language model sees frames or keypoints and only fixed
+  phrases are ever sent to the provider. On each state change the stream may
+  emit a new event, in addition to `measurement`, `quality_warning` and
+  `error`:
+  - `voice_cue`: `{"type":"voice_cue","cue_id":str,"text":str,"audio_url":str|null,"sequence":int,"timestamp_ms":int,"simulated":bool}`.
+    `cue_id` is one of the fixed whitelist ids (`start_position`,
+    `straighten_knee`, `hold`, `lower_slowly`, `rep_1`..`rep_N` up to the
+    configured bound, `visibility_low`, `one_person`, `session_complete`).
+    `text` is that id's fixed phrase. `audio_url` is a same-session,
+    same-authorization GET on the cue audio (below) or null when synthesis is
+    disabled, uncached, capped off, or failed; the text is authoritative and
+    clients must caption it regardless. `simulated` mirrors the engine frame
+    (true in fixture mode). Cues are debounced (minimum gap, per-cue cooldown,
+    consecutive-frame confirmation) and rep-count cues win over form cues.
+    Whitelisted phrases are neutral movement instructions only; they contain
+    no praise, diagnosis, injury, clinical-status, treatment or numeric-target
+    language, and every phrase is checked against the existing
+    `DISALLOWED_CLAIMS` filter in tests. No protocol or angle threshold is
+    read or changed by the cue layer.
+  - `GET /api/v1/sessions/{session_id}/voice/{cue_id}` (same authorization as
+    the other session routes: patient owner or assigned clinician; 401
+    unauthenticated, 404 otherwise, including unknown cue ids, so the route
+    cannot be used to probe session existence). Serves the cached MP3 for the
+    fixed phrase as `audio/mpeg` with a long private cache header, or 404 when
+    the phrase has not been synthesized. `cue_id` is validated against the
+    whitelist and the path is derived from a hash of the fixed phrase, so
+    traversal is impossible. This is why `audio_url` is safe to hand to a
+    client: it exposes only cached, non-personal audio.
+  - Cost and failure behaviour: synthesis is cached on disk keyed by
+    sha256(phrase|voice|model|format) and is capped at 80 real provider calls
+    per process (counter file, no secrets). Any provider error, timeout, or a
+    missing key fails soft: the cue is still sent with `audio_url: null` and
+    the session keeps running. No cue data is persisted.
