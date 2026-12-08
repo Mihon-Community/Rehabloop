@@ -200,6 +200,8 @@ class VoiceGuidanceSelector:
         self._frames: deque[GuidanceFrame] = deque(maxlen=confirm_frames)
         self._last: VoiceCue | None = None
         self._last_advice_ms: int | None = None
+        self._last_form_ms: int | None = None
+        self._last_at: dict[str, int] = {}
         self._last_rep_count = 0
         self._started = False
         self._form_cue_for_rep: int | None = None
@@ -281,11 +283,24 @@ class VoiceGuidanceSelector:
         return self._make(current, frame)
 
     def _debounced(self, cue: VoiceCue, frame: GuidanceFrame) -> bool:
+        """Apply the debounce/cooldown rules.
+
+        - No cue id repeats within the cooldown window (so a quality warning
+          cannot spam).
+        - Movement-form cues are spaced by the minimum gap, so the patient is
+          not talked over mid-rep.
+        - Rep-count and quality/visibility cues are not gap-limited: a rep is a
+          counted fact and a visibility warning is time-critical (dropping "I
+          can't see your leg" behind a 2.5 s movement cue would leave the
+          patient moving with a bad camera). Both are still cooldown-limited
+          per cue id above.
+        """
         now = frame.timestamp_ms
-        if self._last_advice_ms is not None and now - self._last_advice_ms < self._min_gap_ms:
+        last_at = self._last_at.get(cue.cue_id)
+        if last_at is not None and now - last_at < self._cooldown_ms:
             return False
-        if self._last is not None and cue.cue_id == self._last.cue_id:
-            if now - self._last.timestamp_ms < self._cooldown_ms:
+        if cue.is_form and self._last_form_ms is not None:
+            if now - self._last_form_ms < self._min_gap_ms:
                 return False
         return True
 
@@ -298,7 +313,11 @@ class VoiceGuidanceSelector:
     ) -> VoiceCue:
         cue = self._make(cue_id, frame)
         self._last = cue
+        self._last_at[cue.cue_id] = frame.timestamp_ms
         if deferred:
+            self._last_advice_ms = frame.timestamp_ms
+            if cue.is_form:
+                self._last_form_ms = frame.timestamp_ms
             self._last_advice_ms = frame.timestamp_ms
             if cue.is_form:
                 # Latch only once the cue is actually emitted: a cue the
