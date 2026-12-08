@@ -637,3 +637,43 @@ Measured in the browser on the live stack (synthetic accounts) before and after.
   exercise-recognition/movement-pattern classifiers are now permitted.
 - No frontend work from Claude in this project until the user lifts that
   boundary.
+
+## Overnight voice guidance — 2026-12-08/09 (branch feature/lennox, not pushed)
+
+Spoken, deterministic guidance through ElevenLabs while the patient extends the
+knee, driven by the existing movement engine. No LLM in the cue path, no
+protocol/threshold changes, no persistence of cues, no real patient data,
+`STORE_RAW_VIDEO` still false.
+
+- New: `voice_guidance.py` (cue whitelist/phrases, phase-locked form cues,
+  debounce/cooldown/flicker confirm), `elevenlabs_tts.py` (async httpx, disk
+  cache keyed by phrase+voice+model+format, 80-call hard cap, fail-soft),
+  `voice_dispatch.py` (WS `voice_cue` + audio_url), settings in `config.py`,
+  `prewarm_voice_cues.py`, `voice_smoke.py`, and three test files
+  (`test_voice_guidance.py` 46, `test_elevenlabs_tts.py` with MockTransport
+  only + a no-real-http guard, `test_voice_audio.py`).
+- Wire-up: `router.py` emits `voice_cue`; `session_service.py` queues the
+  closing cue on the session clock and flushes queued cues on rejection;
+  `docker-compose.yml` passes `STORAGE_MODE` (opt-in, defaults to supabase)
+  and the `VOICE_*` settings; `docs/api_contract.md` documents the event and
+  the audio GET under **PROPOSED (needs Steve's review)**; `.env.example` gets
+  the new variable names only; `.gitignore` covers `.voice_cache/`.
+- Frontend (Steve's area, flagged "needs Steve's review" in the commit
+  messages): `voice_cue` type + helper, caption, single-`Audio` queue with rep
+  pre-emption, mute toggle, fallback to captions when audio is null/blocked,
+  result-table rows for voice cues, and a unit test.
+- Verification: 3 consecutive full gate runs green — backend ruff/ruff-format/
+  mypy (37 files) / pytest 135 passed + 1 skipped; vision ruff/mypy (9 files)
+  / pytest 29 passed; frontend lint 0 errors, 201 tests, build OK. Live smoke
+  against the running stack: clean_8_reps 16 cues / 76 checks / 0 failures,
+  dropout 4 / 25 / 0, low_confidence 3 / 21 / 0, second_person_in_frame 3 / 21
+  / 0; every cue simulated, every audio_url a >1 KB MP3.
+- ElevenLabs: 19 of 80 calls used (prewarm; second prewarm 0 calls); 19 cached
+  MP3s. No key printed/logged/staged.
+- Commits: cb26baf, be0a0af, 46f2501, a5a5222, 9f5974f, da04a7b, 574ff51
+  (backend), fbcf84b, 99079ab (frontend). Nothing pushed; no merges.
+- Still untested by design: a real person moving a real leg in MoveNet mode,
+  and real-browser audio playback (the live route needs a real Supabase sign-in;
+  there is no demo account overnight). `prewarm_voice_cues.py` is not
+  type-clean (cosmetic; not in the suite).
+- Report: `OVERNIGHT_VOICE_STATUS.md`.
