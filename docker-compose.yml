@@ -17,6 +17,8 @@ services:
       MOVENET_TARGET_SIDE: ${MOVENET_TARGET_SIDE:-left}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MAX_FRAME_RATE: ${MAX_FRAME_RATE:-10}
+      # Fixture replay sequence (dev/testing). Empty uses clean_8_reps.json.
+      FIXTURE_SEQUENCE_PATH: ${FIXTURE_SEQUENCE_PATH:-}
     volumes:
       # Source bind mount for live reload; checkpoints are NEVER written here.
       - ./vision_service:/app
@@ -57,6 +59,9 @@ services:
       STORE_RAW_VIDEO: ${STORE_RAW_VIDEO:-false}
       MAX_FRAME_RATE: ${MAX_FRAME_RATE:-10}
       VISION_SERVICE_URL: ${VISION_SERVICE_URL:-http://vision_service:8001}
+      # Dev-only switch: memory storage keeps fixture smoke tests isolated
+      # from real patient data. Defaults to the existing supabase mode.
+      STORAGE_MODE: ${STORAGE_MODE:-supabase}
       SESSION_TOKEN_TTL_SECONDS: ${SESSION_TOKEN_TTL_SECONDS:-300}
       MOVENET_MODEL_NAME: ${MOVENET_MODEL_NAME:-movenet-singlepose-lightning}
       # Voice guidance (ElevenLabs) is server-side only: the key never reaches
