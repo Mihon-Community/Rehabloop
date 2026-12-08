@@ -26,11 +26,16 @@ from ..schemas.session import (
 )
 from ..schemas.stream import FrameEvent, VisionResponse
 from ..schemas.summary import SummaryComparison, SummaryRequest, SummaryResult
-from .movement_engine import MovementEngine, ProjectedPoint, RepConfig
+from .movement_engine import EngineFrameResult, MovementEngine, ProjectedPoint, RepConfig
 from .nvidia_summary import generate_summary
 from .schemas_metrics import SessionMetrics
 from .session_repository import SessionRepository
 from .vision_client import VisionInferenceClient, VisionUnavailableError
+from .voice_guidance import (
+    VoiceCue,
+    VoiceGuidanceSelector,
+    guidance_frame_from_result,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -65,6 +70,11 @@ class SessionService:
         # abort and pause wait for it, so a late checkpoint can never land after
         # (and overwrite) a session's final metrics.
         self._checkpoints: dict[str, asyncio.Task[None]] = {}
+        # Deterministic voice cue selection per session and the cues that have
+        # been selected but not yet delivered to the stream (waiting on audio).
+        self._voice_selectors: dict[str, VoiceGuidanceSelector] = {}
+        self._voice_cues: dict[str, list[VoiceCue]] = {}
+        self._voice_simulated: dict[str, bool] = {}
 
     async def create_protocol(self, user: AuthUser, body: CreateProtocolRequest) -> dict[str, Any]:
         if user.role != "clinician":
@@ -262,6 +272,10 @@ class SessionService:
                 status_code=409, detail="Session changed; reload it before completing"
             )
         self._forget(session_id)
+        # Queue the closing cue before dropping per-session state so an open
+        # stream can flush it one last time.
+        self.queue_session_complete(session_id, int(datetime.now(UTC).timestamp() * 1000))
+        self._forget(session_id, drop_cues=False)
         return self._response(updated)
 
     async def abort_session(self, user: AuthUser, session_id: str) -> SessionSummaryResponse:
@@ -298,12 +312,16 @@ class SessionService:
             _logger.info("Aborted %d idle session(s)", len(aborted))
         return aborted
 
-    def _forget(self, session_id: str) -> None:
+    def _forget(self, session_id: str, *, drop_cues: bool = True) -> None:
         self.token_store.revoke_session(session_id)
         self._engines.pop(session_id, None)
         self._last_activity.pop(session_id, None)
         self._last_checkpoint.pop(session_id, None)
         self._streaming.pop(session_id, None)
+        self._voice_selectors.pop(session_id, None)
+        self._voice_simulated.pop(session_id, None)
+        if drop_cues:
+            self._voice_cues.pop(session_id, None)
         task = self._checkpoints.pop(session_id, None)
         if task is not None and not task.done():
             task.cancel()
@@ -355,6 +373,9 @@ class SessionService:
             mapping_version=vision.mapping_version,
             simulated=vision.simulated,
         )
+        cue = self._voice_cue(session_id, result)
+        if cue is not None:
+            self._voice_cues.setdefault(session_id, []).append(cue)
         await self._record_activity(session_id, engine)
         confidence_values = [
             point.confidence
@@ -385,6 +406,51 @@ class SessionService:
             "model_version": vision.model,
             "simulated": vision.simulated,
         }
+
+    def _voice_cue(self, session_id: str, result: EngineFrameResult) -> VoiceCue | None:
+        """Advance this session's deterministic cue selector for one frame.
+
+        Pure selection (no I/O, no network): the returned cue is queued for the
+        stream and synthesized off the frame path.
+        """
+        self._voice_simulated[session_id] = result.simulated
+        if not self.settings.voice_guidance_enabled:
+            return None
+        selector = self._voice_selectors.get(session_id)
+        if selector is None:
+            selector = VoiceGuidanceSelector(
+                min_gap_ms=self.settings.voice_min_gap_ms,
+                cooldown_ms=self.settings.voice_cue_cooldown_ms,
+                confirm_frames=self.settings.voice_confirm_frames,
+            )
+            self._voice_selectors[session_id] = selector
+        return selector.advance(
+            guidance_frame_from_result(
+                timestamp_ms=result.timestamp_ms,
+                rep_count=result.rep_count,
+                state=result.state,
+                usable=result.usable,
+                quality_flags=result.quality_flags,
+                simulated=result.simulated,
+            )
+        )
+
+    def consume_voice_cues(self, session_id: str) -> list[VoiceCue]:
+        """Cues selected since the last call, in order (the stream drains these)."""
+        return self._voice_cues.pop(session_id, [])
+
+    def queue_session_complete(self, session_id: str, timestamp_ms: int) -> None:
+        """Queue the session-complete cue so the stream can flush it before it closes."""
+        if not self.settings.voice_guidance_enabled:
+            return
+        selector = self._voice_selectors.get(session_id)
+        if selector is None:
+            return
+        cue = selector.complete(
+            timestamp_ms, simulated=self._voice_simulated.get(session_id, False)
+        )
+        if cue is not None:
+            self._voice_cues.setdefault(session_id, []).append(cue)
 
     async def _record_activity(self, session_id: str, engine: MovementEngine) -> None:
         now = time.monotonic()

@@ -118,6 +118,18 @@ def _create_and_start(client: TestClient) -> tuple[str, str]:
     return session_id, started.json()["stream_token"]
 
 
+def _next_event(websocket, expected: str) -> dict:
+    """Return the next event of the expected type.
+
+    ``voice_cue`` is an additive event that can arrive between stream events, so
+    it is skipped rather than allowed to break a frame's 1:1 measurement.
+    """
+    while True:
+        event = websocket.receive_json()
+        if event["type"] == expected:
+            return event
+
+
 def test_session_runs_through_real_routes_and_fixture_stream() -> None:
     data, vision = _fixture_frames()
     with _make_client(vision) as client:
@@ -135,7 +147,7 @@ def test_session_runs_through_real_routes_and_fixture_stream() -> None:
                     "image_b64": "c3ludGhldGlj",
                 }
                 websocket.send_json(frame)
-                event = websocket.receive_json()
+                event = _next_event(websocket, "measurement")
                 assert event["type"] == "measurement"
                 assert event["simulated"] is True
                 assert event["model_version"].startswith("fixture-")
@@ -178,7 +190,7 @@ def test_stream_requires_valid_session_bound_token() -> None:
         with client.websocket_connect(
             f"/api/v1/sessions/{session_id}/stream?token=invalid"
         ) as websocket:
-            event = websocket.receive_json()
+            event = _next_event(websocket, "error")
             assert event["type"] == "error"
             assert event["code"] == "UNAUTHENTICATED"
 
@@ -190,6 +202,7 @@ def test_server_drops_frames_that_exceed_configured_rate() -> None:
         with client.websocket_connect(
             f"/api/v1/sessions/{session_id}/stream?token={token}"
         ) as websocket:
+            first = True
             for source in data["frames"][:2]:
                 websocket.send_json(
                     {
@@ -200,9 +213,14 @@ def test_server_drops_frames_that_exceed_configured_rate() -> None:
                         "image_b64": "c3ludGhldGlj",
                     }
                 )
-                event = websocket.receive_json()
-        assert event["type"] == "error"
-        assert event["code"] == "RATE_LIMITED"
+                if first:
+                    # The first frame is accepted; only the second is rate-limited.
+                    _next_event(websocket, "measurement")
+                    first = False
+                else:
+                    event = _next_event(websocket, "error")
+            assert event["type"] == "error"
+            assert event["code"] == "RATE_LIMITED"
         assert vision.calls == 1
 
 
@@ -235,7 +253,8 @@ def test_streaming_does_not_reread_storage_per_frame_and_stops_after_abort() -> 
                         "image_b64": "c3ludGhldGlj",
                     }
                 )
-                assert websocket.receive_json()["type"] == "measurement"
+                event = _next_event(websocket, "measurement")
+                assert event["type"] == "measurement"
                 time.sleep(0.02)
             assert reads == 1  # the connect-time check only
 
@@ -255,5 +274,5 @@ def test_streaming_does_not_reread_storage_per_frame_and_stops_after_abort() -> 
                     "image_b64": "c3ludGhldGlj",
                 }
             )
-            rejected = websocket.receive_json()
+            rejected = _next_event(websocket, "error")
             assert rejected["type"] == "error" and rejected["code"] == "INVALID_STATE"

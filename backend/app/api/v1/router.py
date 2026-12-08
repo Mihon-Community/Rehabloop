@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
 from ...core.auth import AuthUser, StreamGrant, current_user
@@ -22,7 +24,14 @@ from ...schemas.session import (
 )
 from ...schemas.stream import FrameEvent, StreamErrorEvent
 from ...schemas.summary import SummaryRequest, SummaryResponse
+from ...services.elevenlabs_tts import (
+    OUTPUT_FORMAT,
+    cache_path,
+    resolve_voice_ids,
+)
 from ...services.session_service import SessionService
+from ...services.voice_dispatch import VoiceCueDispatcher
+from ...services.voice_guidance import VoiceCue, cue_text
 
 router = APIRouter(prefix="/api/v1")
 
@@ -246,6 +255,7 @@ async def stream(websocket: WebSocket, session_id: UUID) -> None:
 
     service: SessionService = websocket.app.state.session_service
     vision_client = websocket.app.state.vision_client
+    dispatcher: VoiceCueDispatcher = websocket.app.state.voice_dispatch
     session = await websocket.app.state.repository.get_session(session_key)
     if session is None or session["patient_id"] != grant.user_id or session["status"] != "active":
         await websocket.send_json(
@@ -306,6 +316,11 @@ async def stream(websocket: WebSocket, session_id: UUID) -> None:
                     ).model_dump()
                 )
                 continue
+            # Flush any cue whose audio has finished (including the
+            # session-complete cue queued by /complete) before handling this
+            # frame, so the closing cue is never stranded behind the socket.
+            for cue, audio_path in dispatcher.drain(session_key):
+                await websocket.send_json(_voice_cue_payload(session_key, cue, audio_path))
             try:
                 event = await service.process_frame(user, session_key, frame, vision_client)
             except HTTPException as exc:
@@ -322,10 +337,67 @@ async def stream(websocket: WebSocket, session_id: UUID) -> None:
                     break
                 continue
             await websocket.send_json(event)
+            for cue in service.consume_voice_cues(session_key):
+                dispatcher.enqueue(session_key, cue)
+            for cue, audio_path in dispatcher.drain(session_key):
+                await websocket.send_json(_voice_cue_payload(session_key, cue, audio_path))
     except WebSocketDisconnect:
         pass
     except (ValueError, TypeError):
         await websocket.close(code=1003)
     finally:
+        dispatcher.forget(session_key)
         await service.pause_stream(session_key)
         token_store.revoke(token)
+
+
+def _voice_cue_payload(
+    session_id: str, cue: VoiceCue, audio_path: Path | None
+) -> dict[str, object]:
+    """The wire format of a voice_cue event (additive to measurement/quality)."""
+    return {
+        "type": "voice_cue",
+        "cue_id": cue.cue_id,
+        "text": cue.text,
+        "audio_url": (
+            f"/api/v1/sessions/{session_id}/voice/{cue.cue_id}" if audio_path is not None else None
+        ),
+        "sequence": cue.sequence,
+        "timestamp_ms": cue.timestamp_ms,
+        "simulated": cue.simulated,
+    }
+
+
+@router.get(
+    "/sessions/{session_id}/voice/{cue_id}",
+    responses={404: {"model": ErrorResponse}},
+    tags=["voice"],
+)
+async def cue_audio(
+    session_id: UUID,
+    cue_id: str,
+    request: Request,
+    user: Annotated[AuthUser, Depends(current_user)],
+) -> FileResponse:
+    """Serve cached audio for a whitelisted cue phrase.
+
+    The cue id is validated against the fixed whitelist and the file path is
+    derived from a hash of the fixed phrase, never from the request, so this
+    cannot traverse the cache directory. Authorization matches the other session
+    routes: the patient owner or an assigned clinician; anything else gets 404.
+    """
+    service: SessionService = request.app.state.session_service
+    await service.get_session(user, str(session_id))
+    text = cue_text(cue_id)
+    if text is None:
+        raise HTTPException(status_code=404, detail="Unknown voice cue")
+    settings = request.app.state.settings
+    voice_id, model_id = resolve_voice_ids(settings)
+    path = cache_path(settings.voice_cache_dir, text, voice_id, model_id, OUTPUT_FORMAT)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Voice cue audio is not available")
+    return FileResponse(
+        path,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )

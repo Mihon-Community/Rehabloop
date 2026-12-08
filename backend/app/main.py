@@ -16,10 +16,12 @@ from .core.auth import DevAuthVerifier, SessionTokenStore, SupabaseJWTAuthVerifi
 from .core.config import Settings, get_settings
 from .core.errors import install_exception_handlers
 from .core.logging import configure_logging
+from .services.elevenlabs_tts import ElevenLabsTTS
 from .services.in_memory_repository import InMemoryRepository
 from .services.session_service import SessionService
 from .services.supabase_repository import SupabaseRepository
 from .services.vision_client import VisionClient, VisionInferenceClient
+from .services.voice_dispatch import VoiceCueDispatcher
 
 _logger = logging.getLogger(__name__)
 
@@ -140,6 +142,10 @@ def create_app(
     app.state.token_store = SessionTokenStore()
     app.state.session_service = SessionService(config, storage, app.state.token_store)
     app.state.vision_client = vision
+    # Server-side TTS only. Fail-soft: without a key or on any provider error
+    # the dispatcher still sends cue text with audio_url null.
+    app.state.voice_tts = ElevenLabsTTS(config)
+    app.state.voice_dispatch = VoiceCueDispatcher(app.state.voice_tts)
     app.include_router(v1_router)
     app.include_router(v1_follow_up_router)
     app.include_router(v1_review_record_router)

@@ -66,3 +66,20 @@ class StreamErrorEvent(BaseModel):
     type: Literal["error"] = "error"
     code: str
     message: str
+
+
+class VoiceCueEvent(BaseModel):
+    """A spoken (or captioned) guidance cue.
+
+    Additive: existing clients ignore the new event type. ``audio_url`` is null
+    when synthesis is unavailable, disabled, capped off, or the phrase has not
+    been cached yet - the cue text is still authoritative and must be shown.
+    """
+
+    type: Literal["voice_cue"] = "voice_cue"
+    cue_id: str
+    text: str
+    audio_url: str | None
+    sequence: int = Field(ge=0)
+    timestamp_ms: int = Field(ge=0)
+    simulated: bool

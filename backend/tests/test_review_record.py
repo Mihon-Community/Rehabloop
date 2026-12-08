@@ -167,7 +167,11 @@ def test_streamed_session_rep_events_and_record_match_stored_values() -> None:
                         "image_b64": "c3ludGhldGlj",
                     }
                 )
-                assert websocket.receive_json()["type"] == "measurement"
+                event = websocket.receive_json()
+                while event["type"] == "voice_cue":
+                    # voice_cue is additive and may interleave with measurements
+                    event = websocket.receive_json()
+                assert event["type"] == "measurement"
                 time.sleep(0.02)
         completed = client.post(f"/api/v1/sessions/{session_id}/complete", headers=PATIENT, json={})
         assert completed.status_code == 200
