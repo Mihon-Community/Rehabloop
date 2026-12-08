@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Eye,
@@ -35,8 +35,13 @@ import {
   setActiveCameraStream,
   stopActiveCameraStream,
 } from '../../lib/camera';
-import { initialStreamState, reduceStreamEvent, type StreamState } from '../../lib/stream';
-import type { MeasurementEvent, QualityWarningEvent, StreamErrorEvent } from '../../types';
+import { initialStreamState, reduceStreamEvent, isVoiceCueEvent, type StreamState } from '../../lib/stream';
+import type {
+  MeasurementEvent,
+  QualityWarningEvent,
+  StreamErrorEvent,
+  VoiceCueEvent,
+} from '../../types';
 import { useSessionLinks } from './sessionLinks';
 
 type LiveRouteState = {
@@ -82,6 +87,67 @@ export function LiveSessionScreen() {
   const [simulated, setSimulated] = useState(false);
   const [showOverlay, setShowOverlay] = useState(true);
   const [received, setReceived] = useState(0);
+  // Spoken guidance (backend ElevenLabs cues). Captions always show; audio is
+  // queued through a single <audio> element and a rep cue pre-empts playback.
+  const [voiceCue, setVoiceCue] = useState<{
+    cue_id: string;
+    text: string;
+    audio_url: string | null;
+  } | null>(null);
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceQueueRef = useRef<string[]>([]);
+
+  const stopVoiceCueAudio = useCallback(() => {
+    voiceAudioRef.current?.pause();
+    voiceAudioRef.current = null;
+  }, []);
+
+  const drainVoiceCueQueue = useCallback(() => {
+    if (voiceMuted) return;
+    const next = voiceQueueRef.current.shift();
+    if (!next) return;
+    const audio = new Audio(next);
+    voiceAudioRef.current = audio;
+    audio.onended = () => {
+      voiceAudioRef.current = null;
+      drainVoiceCueQueue();
+    };
+    audio.onerror = () => {
+      voiceAudioRef.current = null;
+      drainVoiceCueQueue();
+    };
+    // Autoplay can be blocked (no gesture yet) or unavailable in non-browser
+    // environments such as jsdom; the caption is still the fallback.
+    try {
+      void Promise.resolve(audio.play()).catch(() => undefined);
+    } catch {
+      /* autoplay blocked or not implemented — captions only */
+    }
+  }, [voiceMuted]);
+
+  const handleVoiceCue = useCallback(
+    (cue: VoiceCueEvent) => {
+      setVoiceCue({ cue_id: cue.cue_id, text: cue.text, audio_url: cue.audio_url });
+      if (voiceMuted || !cue.audio_url) return;
+      if (cue.cue_id.startsWith('rep_')) {
+        voiceQueueRef.current = [];
+        stopVoiceCueAudio();
+      }
+      voiceQueueRef.current.push(cue.audio_url);
+      drainVoiceCueQueue();
+    },
+    [voiceMuted, stopVoiceCueAudio, drainVoiceCueQueue],
+  );
+
+  // The socket effect is created once per stream; keep it calling the latest
+  // handler (e.g. after a mute toggle) without reconnecting.
+  const handleVoiceCueRef = useRef(handleVoiceCue);
+  const stopVoiceCueAudioRef = useRef(stopVoiceCueAudio);
+  useEffect(() => {
+    handleVoiceCueRef.current = handleVoiceCue;
+    stopVoiceCueAudioRef.current = stopVoiceCueAudio;
+  }, [handleVoiceCue, stopVoiceCueAudio]);
 
   useEffect(() => {
     if (videoRef.current && cameraStream) {
@@ -162,6 +228,10 @@ export function LiveSessionScreen() {
             setStream((current) => reduceStreamEvent(current, event));
             setSimulated(Boolean(event.simulated));
             setQualityMessage(event.message);
+          } else if (isVoiceCueEvent(event)) {
+            // Captions always update; audio is queued and may be blocked by
+            // autoplay rules, in which case the caption is the only output.
+            handleVoiceCueRef.current(event);
           } else if (event.type === 'error') {
             setError(`${event.code}: ${event.message}`);
           }
@@ -191,6 +261,7 @@ export function LiveSessionScreen() {
       if (frameTimer !== undefined) window.clearInterval(frameTimer);
       if (socket && socket.readyState < WebSocket.CLOSING)
         socket.close(1000, 'session screen changed');
+      stopVoiceCueAudioRef.current();
       if (socketRef.current === socket) socketRef.current = null;
     };
   }, [cameraStream, paused, sessionId, streamToken]);
@@ -486,7 +557,20 @@ export function LiveSessionScreen() {
               </span>
             )}
           </div>
-          {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
+          <div className="notice voice-status" role="status" aria-live="polite">
+          <strong>Voice guidance</strong>
+          <span>{voiceCue ? voiceCue.text : 'Waiting for the first cue…'}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => setVoiceMuted((muted) => !muted)}
+            aria-pressed={voiceMuted}
+          >
+            {voiceMuted ? 'Unmute voice' : 'Mute voice'}
+          </Button>
+        </div>
+        {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
           {stream.warnings.length ? (
             <div className="warning-list" role="status">
               {stream.warnings.slice(-3).map((warning) => (

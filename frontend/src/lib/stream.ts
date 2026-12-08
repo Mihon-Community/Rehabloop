@@ -1,4 +1,12 @@
-import type { MeasurementEvent, QualityWarningEvent } from '../types';
+import type {
+  MeasurementEvent,
+  QualityWarningEvent,
+  VoiceCueEvent,
+} from '../types';
+
+export function isVoiceCueEvent(event: { type: string }): event is VoiceCueEvent {
+  return event.type === 'voice_cue';
+}
 
 export interface StreamState {
   lastSequence: number;

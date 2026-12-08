@@ -42,6 +42,16 @@ export interface QualityWarningEvent {
   simulated?: boolean;
 }
 
+export interface VoiceCueEvent {
+  type: 'voice_cue';
+  cue_id: string;
+  text: string;
+  audio_url: string | null;
+  sequence: number;
+  timestamp_ms: number;
+  simulated: boolean;
+}
+
 export interface StreamErrorEvent {
   type: 'error';
   code: string;
@@ -215,7 +225,10 @@ export interface AngleSample {
   state: 'REST' | 'EXTENDING' | 'RETURNING';
 }
 
-export type SessionEvent = MeasurementEvent | QualityWarningEvent;
+export type SessionEvent =
+  | MeasurementEvent
+  | QualityWarningEvent
+  | VoiceCueEvent;
 
 /** GET /sessions/{id} plus the recorded angle trace used by the Recovery Twin. */
 export interface SessionDetail extends SessionSummary {

@@ -502,11 +502,13 @@ export function SessionResultScreen() {
                   <tr key={`${event.type}-${event.sequence}`}>
                     <td>{event.sequence}</td>
                     <td>{event.type === 'measurement' ? event.timestamp_ms : '—'}</td>
-                    <td>{event.type === 'measurement' ? 'measurement' : 'quality_warning'}</td>
+                    <td>{event.type === 'measurement' ? 'measurement' : event.type === 'voice_cue' ? 'voice_cue' : 'quality_warning'}</td>
                     <td>
                       {event.type === 'measurement'
                         ? `${event.state} · ${Math.round(event.projected_knee_angle_deg * 10) / 10}° projected · ${event.quality.usable ? 'usable' : 'not usable'}`
-                        : event.message}
+                        : event.type === 'voice_cue'
+                          ? event.text
+                          : event.message}
                     </td>
                   </tr>
                 ))}
