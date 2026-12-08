@@ -75,6 +75,7 @@ class SessionService:
         self._voice_selectors: dict[str, VoiceGuidanceSelector] = {}
         self._voice_cues: dict[str, list[VoiceCue]] = {}
         self._voice_simulated: dict[str, bool] = {}
+        self._voice_last_timestamp: dict[str, int] = {}
 
     async def create_protocol(self, user: AuthUser, body: CreateProtocolRequest) -> dict[str, Any]:
         if user.role != "clinician":
@@ -271,10 +272,9 @@ class SessionService:
             raise HTTPException(
                 status_code=409, detail="Session changed; reload it before completing"
             )
-        self._forget(session_id)
         # Queue the closing cue before dropping per-session state so an open
         # stream can flush it one last time.
-        self.queue_session_complete(session_id, int(datetime.now(UTC).timestamp() * 1000))
+        self.queue_session_complete(session_id)
         self._forget(session_id, drop_cues=False)
         return self._response(updated)
 
@@ -320,6 +320,7 @@ class SessionService:
         self._streaming.pop(session_id, None)
         self._voice_selectors.pop(session_id, None)
         self._voice_simulated.pop(session_id, None)
+        self._voice_last_timestamp.pop(session_id, None)
         if drop_cues:
             self._voice_cues.pop(session_id, None)
         task = self._checkpoints.pop(session_id, None)
@@ -414,6 +415,7 @@ class SessionService:
         stream and synthesized off the frame path.
         """
         self._voice_simulated[session_id] = result.simulated
+        self._voice_last_timestamp[session_id] = result.timestamp_ms
         if not self.settings.voice_guidance_enabled:
             return None
         selector = self._voice_selectors.get(session_id)
@@ -439,15 +441,20 @@ class SessionService:
         """Cues selected since the last call, in order (the stream drains these)."""
         return self._voice_cues.pop(session_id, [])
 
-    def queue_session_complete(self, session_id: str, timestamp_ms: int) -> None:
-        """Queue the session-complete cue so the stream can flush it before it closes."""
+    def queue_session_complete(self, session_id: str) -> None:
+        """Queue the session-complete cue so the stream can flush it before it closes.
+
+        Uses the last engine timestamp so the cue stays on the session's clock
+        rather than the wall clock.
+        """
         if not self.settings.voice_guidance_enabled:
             return
         selector = self._voice_selectors.get(session_id)
         if selector is None:
             return
         cue = selector.complete(
-            timestamp_ms, simulated=self._voice_simulated.get(session_id, False)
+            self._voice_last_timestamp.get(session_id, 0),
+            simulated=self._voice_simulated.get(session_id, False),
         )
         if cue is not None:
             self._voice_cues.setdefault(session_id, []).append(cue)

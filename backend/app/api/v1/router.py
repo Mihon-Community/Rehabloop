@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from pathlib import Path
 from typing import Annotated
@@ -324,6 +325,20 @@ async def stream(websocket: WebSocket, session_id: UUID) -> None:
             try:
                 event = await service.process_frame(user, session_key, frame, vision_client)
             except HTTPException as exc:
+                # Flush any cue the service queued (notably the
+                # session-complete cue from /complete) even though this frame
+                # is rejected, so the closing cue is not stranded behind a
+                # socket that will not receive another frame.
+                for cue in service.consume_voice_cues(session_key):
+                    dispatcher.enqueue(session_key, cue)
+                deadline = time.monotonic() + 2.0
+                while time.monotonic() < deadline:
+                    ready = dispatcher.drain(session_key)
+                    for cue, audio_path in ready:
+                        await websocket.send_json(_voice_cue_payload(session_key, cue, audio_path))
+                    if ready:
+                        break
+                    await asyncio.sleep(0.02)
                 code = {
                     409: "INVALID_STATE",
                     422: "UNPROCESSABLE",
