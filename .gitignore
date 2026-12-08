@@ -51,6 +51,10 @@ desktop.ini
 .claude/
 skills-lock.json
 
+# Voice-guidance TTS cache: synthesized cue audio, regenerable, never committed
+backend/.voice_cache/
+.voice_cache/
+
 # Model weights and checkpoints — never commit
 *.pth
 *.pt

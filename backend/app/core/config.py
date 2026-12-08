@@ -26,6 +26,24 @@ class Settings(BaseSettings):
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_model_id: str = ""
 
+    # Voice guidance (ElevenLabs). Server-side only: the API key never reaches
+    # the browser and no patient data is sent to the TTS provider - only fixed
+    # whitelisted movement phrases.
+    elevenlabs_api_key: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    elevenlabs_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
+    elevenlabs_model_id: str = "eleven_multilingual_v2"
+    voice_guidance_enabled: bool = True
+    voice_cache_dir: str = ".voice_cache"
+    # Hard cost cap for real ElevenLabs requests for the whole process lifetime.
+    elevenlabs_max_calls: int = Field(default=80, ge=0, le=100000)
+    # Cue debounce: minimum gap between advice cues and the cooldown before the
+    # same cue may be repeated. Rep-count cues are exempt from the gap.
+    voice_min_gap_ms: int = Field(default=2500, ge=0)
+    voice_cue_cooldown_ms: int = Field(default=20000, ge=0)
+    # A state or quality change must be seen on this many consecutive frames
+    # before a cue is emitted, so single-frame flicker never speaks.
+    voice_confirm_frames: int = Field(default=2, ge=1, le=10)
+
     store_raw_video: bool = False
     # Server-side frame cap. Kept above the frontend's 8 fps sampling so timer
     # jitter does not drop frames (at 8 = 8 about a third were dropped).
