@@ -72,6 +72,51 @@ function readNonEmptyString(parameters: Record<string, unknown>, key: string): s
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+export interface Exercise {
+  id: string;
+  name: string;
+  measured_joint: string;
+  landmarks: Record<'left' | 'right', [string, string, string]>;
+  camera_view: 'side' | 'front';
+  direction: 'opens' | 'closes';
+  visibility: string;
+  cue_ids: string[];
+  mapping_version: string;
+  movenet_mapping_version: string;
+  analytics_version: string;
+  enabled: boolean;
+}
+
+/**
+ * Load the backend catalog. The frontend must not duplicate the landmark
+ * triplets or camera views: this is the read-only source of truth.
+ */
+export async function loadExercises(): Promise<DataResult<Exercise[]>> {
+  try {
+    const data = await api.getExercises();
+    if (!Array.isArray(data) || !data.every((e) => e && typeof e.id === 'string')) {
+      throw new Error('Unexpected exercise payload');
+    }
+    return { data, source: 'live' };
+  } catch (error) {
+    if (!unavailable(error)) throw error;
+    return { data: [], source: 'simulated' };
+  }
+}
+
+/**
+ * The three landmark names for an exercise/side, or null when the catalog
+ * does not know the exercise. Callers must fail closed rather than guess a
+ * leg triplet for an arm exercise.
+ */
+export function exerciseTriplet(
+  exercise: Exercise | null | undefined,
+  side: 'left' | 'right',
+): [string, string, string] | null {
+  if (!exercise) return null;
+  return exercise.landmarks[side] ?? null;
+}
+
 /**
  * Map a backend `Protocol` onto the flattened display shape.
  *
@@ -85,7 +130,7 @@ function readNonEmptyString(parameters: Record<string, unknown>, key: string): s
  * `approved` requires both an approval timestamp and an active row: an archived
  * protocol that was once approved must not re-open the clinical gate.
  */
-export function toProtocolView(protocol: Protocol): DemoProtocol {
+export function toProtocolView(protocol: Protocol, exercise?: Exercise | null): DemoProtocol {
   const parameters = protocol.parameters ?? {};
   const side = readNonEmptyString(parameters, 'side');
   const holdMs = readFiniteNumber(parameters, 'hold_ms');
@@ -103,7 +148,18 @@ export function toProtocolView(protocol: Protocol): DemoProtocol {
     hold_duration_seconds: holdMs === undefined ? undefined : holdMs / 1000,
     version: protocol.version,
     approved: protocol.approved_at !== null && protocol.active,
-    camera_view: readNonEmptyString(parameters, 'camera') === 'side' ? 'side' : undefined,
+    exercise_type: readNonEmptyString(parameters, 'exercise_type') ?? exercise?.id ?? undefined,
+    // The catalog is authoritative for new exercises; legacy protocol
+    // parameters may still carry the joint and camera view.
+    measured_joint: exercise?.measured_joint ?? readNonEmptyString(parameters, 'measured_joint'),
+    camera_view: (() => {
+      if (exercise?.camera_view) return exercise.camera_view;
+      const camera = readNonEmptyString(parameters, 'camera');
+      const view = readNonEmptyString(parameters, 'camera_view');
+      if (camera === 'side' || view === 'side') return 'side' as const;
+      if (view === 'front') return 'front' as const;
+      return undefined;
+    })(),
     follow_up_interval_days:
       intervalDays !== undefined && Number.isInteger(intervalDays) ? intervalDays : undefined,
   };
@@ -111,11 +167,22 @@ export function toProtocolView(protocol: Protocol): DemoProtocol {
 
 export async function loadProtocols(): Promise<DataResult<DemoProtocol[]>> {
   try {
-    const data = await api.myProtocols();
+    const [data, exercises] = await Promise.all([
+      api.myProtocols(),
+      api.getExercises().catch(() => [] as Exercise[]),
+    ]);
     if (!Array.isArray(data) || !data.every((p) => p && typeof p.id === 'string')) {
       throw new Error('Unexpected protocol payload');
     }
-    return { data: data.map(toProtocolView), source: 'live' };
+    const catalog = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+    return {
+      data: data.map((protocol) => {
+        const parameters = protocol.parameters ?? {};
+        const exerciseType = readNonEmptyString(parameters, 'exercise_type');
+        return toProtocolView(protocol, exerciseType ? (catalog.get(exerciseType) ?? null) : null);
+      }),
+      source: 'live',
+    };
   } catch (error) {
     if (!unavailable(error)) throw error;
     return { data: demoProtocols, source: 'simulated' };
@@ -173,6 +240,10 @@ export function toSessionRecord(item: SessionSummary): SessionRecord {
     projected_range_deg: finite(metrics.projected_range_deg),
     projected_knee_angle_min_deg: finite(metrics.projected_knee_angle_min_deg),
     projected_knee_angle_max_deg: finite(metrics.projected_knee_angle_max_deg),
+    projected_angle_min_deg: finite(metrics.projected_angle_min_deg),
+    projected_angle_max_deg: finite(metrics.projected_angle_max_deg),
+    exercise_type: metrics.exercise_type,
+    measured_joint: metrics.measured_joint,
     quality_flags: Array.isArray(item.quality_flags) ? item.quality_flags : [],
   };
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DemoProvider } from '../../app/DemoProvider';
@@ -47,6 +47,28 @@ describe('patient home clinical gate', () => {
     expect(await screen.findByText(/read-only demo mode/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /review protocol/i })).not.toBeInTheDocument();
     expect(screen.getByText(/no exercise is suggested/i)).toBeInTheDocument();
+  });
+
+  it('lets the patient choose between approved protocols and shows the exercise', async () => {
+    const elbow = {
+      ...protocol,
+      id: 'protocol-elbow',
+      name: 'Elbow flexion — demonstration protocol',
+      exercise_type: 'elbow_flexion',
+      measured_joint: 'elbow',
+      side: 'left' as const,
+    };
+    vi.mocked(loadProtocols).mockResolvedValue({
+      data: [protocol, elbow],
+      source: 'live',
+    });
+    renderHome();
+    const select = await screen.findByLabelText(/start with/i);
+    expect(select).toHaveValue(protocol.id);
+    const options = Array.from(select.querySelectorAll('option')).map((option) => option.value);
+    expect(options).toEqual([protocol.id, 'protocol-elbow']);
+    fireEvent.change(select, { target: { value: 'protocol-elbow' } });
+    await waitFor(() => expect(select).toHaveValue('protocol-elbow'));
   });
 
   it('shows the assigned protocol and a review link when approved', async () => {

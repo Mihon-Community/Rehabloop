@@ -2,6 +2,7 @@ import type {
   ApiErrorBody,
   AssignedPatientsResponse,
   FollowUpOverview,
+  Exercise,
   RepEventsResponse,
   ReviewRecord,
   SharedRecordsResponse,
@@ -139,6 +140,8 @@ export const api = {
   health: () => request<{ status: string; storage_mode?: 'memory' | 'supabase' }>('/api/v1/health'),
   me: () => request<Profile>('/api/v1/me'),
   myProtocols: () => request<Protocol[]>('/api/v1/patients/me/protocols'),
+  // PROPOSED: read-only exercise catalog (docs/api_contract.md, pending review).
+  getExercises: () => request<Exercise[]>('/api/v1/exercises'),
   // PROPOSED: a patient's active protocols, for the patient or an assigned clinician.
   patientProtocols: (patientId: string) =>
     request<Protocol[]>(`/api/v1/patients/${patientId}/protocols`),

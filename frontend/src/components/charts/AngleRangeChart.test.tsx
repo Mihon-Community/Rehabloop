@@ -35,6 +35,25 @@ const sessions: SessionRecord[] = [
 const cells = (row: HTMLElement) =>
   Array.from(row.querySelectorAll('th, td'), (c) => c.textContent);
 
+describe('AngleRangeChartTable — non-knee joints', () => {
+  it('labels the chart with the measured joint', () => {
+    const elbow: SessionRecord[] = [
+      {
+        ...base,
+        id: 'e1',
+        started_at: '2026-11-01T10:00:00Z',
+        projected_angle_min_deg: 95,
+        projected_angle_max_deg: 115,
+        exercise_type: 'elbow_flexion',
+        measured_joint: 'elbow',
+        quality_flags: [],
+      },
+    ];
+    render(<AngleRangeChartTable points={toSessionPoints(elbow)} />);
+    expect(screen.getByText(/Projected elbow angle range per session/)).toBeInTheDocument();
+  });
+});
+
 describe('AngleRangeChartTable', () => {
   it('lists one row per session, oldest first, with gaps as "Not recorded"', () => {
     render(<AngleRangeChartTable points={toSessionPoints(sessions)} />);

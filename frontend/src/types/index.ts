@@ -32,6 +32,12 @@ export interface MeasurementEvent {
   sequence: number;
   timestamp_ms: number;
   projected_knee_angle_deg: number;
+  /** Generic measured angle for non-knee exercises; null for knee rows. */
+  projected_angle_deg?: number | null;
+  exercise_type?: string;
+  measured_joint?: string;
+  side?: 'left' | 'right';
+  camera_view?: 'side' | 'front';
   rep_count: number;
   state: RepState;
   quality: Quality;
@@ -86,6 +92,21 @@ export interface Protocol {
   persisted?: boolean;
 }
 
+export interface Exercise {
+  id: string;
+  name: string;
+  measured_joint: string;
+  landmarks: Record<'left' | 'right', [string, string, string]>;
+  camera_view: 'side' | 'front';
+  direction: 'opens' | 'closes';
+  visibility: string;
+  cue_ids: string[];
+  mapping_version: string;
+  movenet_mapping_version: string;
+  analytics_version: string;
+  enabled: boolean;
+}
+
 export interface SessionSummary {
   session_id: string;
   protocol_id: string;
@@ -99,6 +120,13 @@ export interface SessionSummary {
     target_reps: number;
     projected_knee_angle_min_deg: number;
     projected_knee_angle_max_deg: number;
+    /** Generic measured-angle keys; present for non-knee sessions. */
+    projected_angle_min_deg?: number;
+    projected_angle_max_deg?: number;
+    exercise_type?: string;
+    measured_joint?: string;
+    side?: 'left' | 'right';
+    camera_view?: 'side' | 'front';
     projected_range_deg: number;
     target_range_hit_count: number;
     median_rep_duration_seconds: number;
@@ -110,6 +138,11 @@ export interface SessionSummary {
   stream_token?: string | null;
   /** First start time (UTC ISO-8601), or null before the session starts. */
   started_at?: string | null;
+  /** Exercise catalog id and measured joint, when the backend supplies them. */
+  exercise_type?: string;
+  measured_joint?: string;
+  side?: 'left' | 'right' | 'unknown';
+  camera_view?: 'side' | 'front';
 }
 
 export interface SummaryPayload {
@@ -200,7 +233,10 @@ export interface DemoProtocol {
   stop_instructions?: string;
   version: number;
   approved: boolean;
-  camera_view?: 'side';
+  camera_view?: 'side' | 'front';
+  /** Exercise catalog id; absent on legacy rows, which default to knee extension. */
+  exercise_type?: string;
+  measured_joint?: string;
   notes?: string;
   /** Optional clinician-set schedule interval (whole days, 1–365); never defaulted. */
   follow_up_interval_days?: number;
@@ -221,9 +257,14 @@ export interface SessionRecord {
   target_reps?: number;
   usable_frame_pct?: number;
   projected_range_deg?: number;
+  /** Generic measured-angle keys; present for non-knee sessions. */
+  projected_angle_min_deg?: number;
+  projected_angle_max_deg?: number;
   /** Rounded projected 2D estimates from one camera view. */
   projected_knee_angle_min_deg?: number;
   projected_knee_angle_max_deg?: number;
+  exercise_type?: string;
+  measured_joint?: string;
   quality_flags: string[];
 }
 
@@ -235,10 +276,7 @@ export interface AngleSample {
   state: 'REST' | 'EXTENDING' | 'RETURNING';
 }
 
-export type SessionEvent =
-  | MeasurementEvent
-  | QualityWarningEvent
-  | VoiceCueEvent;
+export type SessionEvent = MeasurementEvent | QualityWarningEvent | VoiceCueEvent;
 
 /** GET /sessions/{id} plus the recorded angle trace used by the Recovery Twin. */
 export interface SessionDetail extends SessionSummary {

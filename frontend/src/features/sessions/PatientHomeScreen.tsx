@@ -30,16 +30,17 @@ import '@/styles/dashboard.css';
 
 /** Screen 2 — assigned protocol, next guidance, recent status and read-only mode. */
 export function PatientHomeScreen() {
-  const { cameraMode, setCameraMode, setSelectedProtocolId } = useDemo();
+  const { cameraMode, setCameraMode, selectedProtocolId, setSelectedProtocolId } = useDemo();
   const resultPath = latestResultPath(useSessionLinks());
   const protocols = useAsync(() => loadProtocols(), []);
   const sessions = useAsync(async () => loadSessions(), []);
   const assigned: DemoProtocol[] = protocols.data ?? [];
   const approved = assigned.filter((p) => p.approved);
   const protocolsReady = protocols.status === 'ready';
-  // One prescribed session is the point of this screen; everything below the
-  // first card is supporting detail for it.
-  const next = approved[0];
+  // The patient can choose between any approved protocols. The selection is
+  // remembered across screens; if the remembered id is gone, fall back to the
+  // first approved protocol rather than showing an empty "next" card.
+  const next = approved.find((protocol) => protocol.id === selectedProtocolId) ?? approved[0];
   const recent = sessions.status === 'ready' ? (sessions.data ?? []) : [];
   // Oldest first, so the sparkline reads left to right like the charts below;
   // only the most recent sessions.
@@ -66,6 +67,25 @@ export function PatientHomeScreen() {
           approved session to open, or the honest reason there isn't one. */}
           {protocolsReady && next ? (
             <Card triage="stable" className="card-interactive">
+              {approved.length > 1 ? (
+                <div className="mb-4 flex max-w-md items-center gap-2">
+                  <label className="text-sm font-medium" htmlFor={`patient-protocol-${next.id}`}>
+                    Start with
+                  </label>
+                  <select
+                    id={`patient-protocol-${next.id}`}
+                    className="input-row flex-1"
+                    value={next.id}
+                    onChange={(event) => setSelectedProtocolId(event.target.value)}
+                  >
+                    {approved.map((protocol) => (
+                      <option key={protocol.id} value={protocol.id}>
+                        {protocol.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
                 <span className="icon-chip icon-chip-lg" aria-hidden="true">
                   <CalendarCheck2 className="size-5" />
@@ -92,6 +112,16 @@ export function PatientHomeScreen() {
               punctuation-separated run, so a value can be checked at a glance
               the way it would be off an obs chart. */}
               <dl className="vitals-strip mt-5">
+                <div>
+                  <dt className="vitals-label">Exercise</dt>
+                  <dd className="vitals-value">
+                    {next.exercise_type?.replace(/_/g, ' ') ?? 'Knee extension'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="vitals-label">Measured joint</dt>
+                  <dd className="vitals-value capitalize">{next.measured_joint ?? 'knee'}</dd>
+                </div>
                 <div>
                   <dt className="vitals-label">Side</dt>
                   <dd className="vitals-value capitalize">{next.side ?? 'Not configured'}</dd>
@@ -134,7 +164,9 @@ export function PatientHomeScreen() {
                 <div className="min-w-[14rem] flex-1">
                   <p className="section-kicker">Protocol status</p>
                   <h2 className="mt-0 mb-0 text-lg">
-                    {protocols.source === 'simulated' ? 'Read-only demo mode' : 'No approved protocol'}
+                    {protocols.source === 'simulated'
+                      ? 'Read-only demo mode'
+                      : 'No approved protocol'}
                   </h2>
                 </div>
                 <StatusPill tone="warn">
@@ -293,9 +325,7 @@ export function PatientHomeScreen() {
                             </Button>
                           ) : (
                             <Button asChild variant="outline">
-                              <Link to={resultPath}>
-                                Review latest result (no camera)
-                              </Link>
+                              <Link to={resultPath}>Review latest result (no camera)</Link>
                             </Button>
                           )}
                         </div>

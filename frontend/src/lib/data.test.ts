@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api';
-import type { Protocol } from '../types';
+import type { Exercise, Protocol } from '../types';
 
 vi.mock('./api', async () => {
   const actual = await vi.importActual<typeof import('./api')>('./api');
   return {
     ...actual,
-    api: { getSession: vi.fn(), myProtocols: vi.fn() },
+    api: { getSession: vi.fn(), myProtocols: vi.fn(), getExercises: vi.fn() },
   };
 });
 
 import { api } from './api';
-import { loadSession, toProtocolView } from './data';
+import { loadProtocols, loadSession, toProtocolView } from './data';
 
 const liveProtocol: Protocol = {
   id: '00000000-0000-0000-0000-000000000101',
@@ -73,6 +73,60 @@ describe('loadSession fallback', () => {
     const result = await loadSession('00000000-0000-0000-0000-0000000000ff');
 
     expect(result.source).toBe('simulated');
+  });
+});
+
+describe('toProtocolView with the exercise catalog', () => {
+  const elbow: Exercise = {
+    id: 'elbow_flexion',
+    name: 'Elbow flexion',
+    measured_joint: 'elbow',
+    landmarks: {
+      left: ['left_shoulder', 'left_elbow', 'left_wrist'],
+      right: ['right_shoulder', 'right_elbow', 'right_wrist'],
+    },
+    camera_view: 'side',
+    direction: 'closes',
+    visibility: 'arm',
+    cue_ids: ['start_position', 'bend_arm', 'hold', 'return_arm'],
+    mapping_version: 'rehabloop-multi-map-1.0',
+    movenet_mapping_version: 'rehabloop-movenet-multi-map-1.0',
+    analytics_version: 'elbow-flexion-engine-0.1.0',
+    enabled: true,
+  };
+
+  it('uses the catalog joint and camera view instead of knee defaults', () => {
+    const protocol: Protocol = {
+      ...liveProtocol,
+      protocol_name: 'Elbow flexion',
+      parameters: {
+        ...liveProtocol.parameters,
+        exercise_type: 'elbow_flexion',
+        side: 'left',
+      },
+    };
+    const view = toProtocolView(protocol, elbow);
+    expect(view.exercise_type).toBe('elbow_flexion');
+    expect(view.measured_joint).toBe('elbow');
+    expect(view.camera_view).toBe('side');
+  });
+
+  it('loads protocols and enriches them from the catalog', async () => {
+    vi.mocked(api.getExercises).mockResolvedValue([elbow]);
+    vi.mocked(api.myProtocols).mockResolvedValue([
+      {
+        ...liveProtocol,
+        protocol_name: 'Elbow flexion',
+        parameters: {
+          ...liveProtocol.parameters,
+          exercise_type: 'elbow_flexion',
+          side: 'left',
+        },
+      },
+    ]);
+    const result = await loadProtocols();
+    expect(result.source).toBe('live');
+    expect(result.data[0].measured_joint).toBe('elbow');
   });
 });
 

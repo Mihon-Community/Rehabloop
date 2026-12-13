@@ -117,6 +117,8 @@ export function ProtocolDetailScreen() {
               </p>
 
               <dl className="detail-list mt-4">
+                <dt>Measured joint</dt>
+                <dd>{protocol.measured_joint ?? 'Not configured'}</dd>
                 <dt>Hold duration</dt>
                 <dd>
                   {protocol.hold_duration_seconds != null
@@ -126,7 +128,7 @@ export function ProtocolDetailScreen() {
                 <dt>Camera view</dt>
                 <dd>
                   {protocol.camera_view
-                    ? `${protocol.camera_view} view; hip, knee and ankle visible`
+                    ? `${protocol.camera_view} view; the exercise's three required joints visible`
                     : 'Not configured'}
                 </dd>
                 {protocol.notes ? (
@@ -241,9 +243,11 @@ export function ProtocolDetailScreen() {
                 {protocol.approved ? (
                   <StatusPill tone="good">Clinician-approved protocol</StatusPill>
                 ) : (
-                <StatusPill tone="bad">
-                  {source === 'simulated' ? 'Read-only demo — not clinician-approved' : 'Not approved — read only'}
-                </StatusPill>
+                  <StatusPill tone="bad">
+                    {source === 'simulated'
+                      ? 'Read-only demo — not clinician-approved'
+                      : 'Not approved — read only'}
+                  </StatusPill>
                 )}
               </div>
               <label className="confirm-check">
@@ -268,9 +272,7 @@ export function ProtocolDetailScreen() {
                   Continue to camera setup
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <Link to={resultPath}>
-                    Review saved results without camera
-                  </Link>
+                  <Link to={resultPath}>Review saved results without camera</Link>
                 </Button>
               </div>
               {!protocol.approved ? (

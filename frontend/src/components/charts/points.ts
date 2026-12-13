@@ -31,6 +31,8 @@ export interface SessionPoint {
   target: number | null;
   angleMin: number | null;
   angleMax: number | null;
+  /** Measured joint for the chart label; knee is the legacy default. */
+  joint?: string;
   /** [min, max] for a floating range bar, or null when either end is missing. */
   angleBand: [number, number] | null;
   usable: number | null;
@@ -67,8 +69,8 @@ export function toSessionPoints(sessions: SessionRecord[]): SessionPoint[] {
     : sessions;
 
   return ordered.map((s, index) => {
-    const angleMin = num(s.projected_knee_angle_min_deg);
-    const angleMax = num(s.projected_knee_angle_max_deg);
+    const angleMin = num(s.projected_knee_angle_min_deg) ?? num(s.projected_angle_min_deg);
+    const angleMax = num(s.projected_knee_angle_max_deg) ?? num(s.projected_angle_max_deg);
     return {
       id: s.id,
       label: allDated ? formatSessionDate(s.started_at) : `Session ${index + 1}`,
@@ -78,6 +80,7 @@ export function toSessionPoints(sessions: SessionRecord[]): SessionPoint[] {
       target: num(s.target_reps),
       angleMin: angleMin === null ? null : oneDecimal(angleMin),
       angleMax: angleMax === null ? null : oneDecimal(angleMax),
+      joint: s.measured_joint,
       angleBand:
         angleMin === null || angleMax === null
           ? null

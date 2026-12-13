@@ -46,6 +46,8 @@ function targetRange(target?: ChartTarget): [number, number] | null {
   return [Math.min(target.angleMin, target.angleMax), Math.max(target.angleMin, target.angleMax)];
 }
 
+const jointOf = (point: SessionPoint): string => point.joint ?? 'knee';
+
 /** Padded y domain, rounded to 10 degrees, that always includes the target band. */
 function angleDomain(points: SessionPoint[], band: [number, number] | null): [number, number] {
   const values = points.flatMap((p) => (p.angleBand ? p.angleBand : []));
@@ -88,7 +90,7 @@ function AngleTooltip({
           }
           aria-hidden="true"
         />
-        Projected knee angle range: {rangeText(point)}
+        Projected {jointOf(point)} angle range: {rangeText(point)}
       </p>
       {point.flagged ? (
         <p className="chart-tooltip-row">Quality flags: {point.flags.join(', ')}</p>
@@ -171,7 +173,7 @@ export function AngleRangeChart({
             tickLine={false}
             tickFormatter={(value: number) => `${value}°`}
             label={{
-              value: 'Projected knee angle (estimate, degrees)',
+              value: `Projected ${points[0]?.joint ?? 'knee'} angle (estimate, degrees)`,
               angle: -90,
               position: 'insideLeft',
               style: { textAnchor: 'middle' },
@@ -200,7 +202,7 @@ export function AngleRangeChart({
           />
           <Bar
             dataKey="angleBand"
-            name="Projected knee angle range (estimate, degrees)"
+            name={`Projected ${points[0]?.joint ?? 'knee'} angle range (estimate, degrees)`}
             fill="var(--chart-1)"
             maxBarSize={18}
             minPointSize={3}
@@ -259,7 +261,8 @@ export function AngleRangeChartTable({
   return (
     <table className="data-table">
       <caption>
-        Projected knee angle range per session (estimate, degrees, one decimal)
+        Projected {points[0]?.joint ?? 'knee'} angle range per session (estimate, degrees, one
+        decimal)
         {band ? `. Configured target range: ${band[0]} to ${band[1]} degrees` : ''}
       </caption>
       <thead>
