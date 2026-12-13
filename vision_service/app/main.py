@@ -54,4 +54,10 @@ def mapping() -> MappingResponse:
 @app.post("/infer", response_model=InferenceResponse, responses={503: {"model": ErrorResponse}})
 def infer(frame: FrameRequest) -> InferenceResponse:
     """Infer named landmarks. Raw frames are processed transiently, never stored."""
-    return engine.infer(frame.sequence, frame.timestamp_ms, frame.image_b64)
+    return engine.infer(
+        frame.sequence,
+        frame.timestamp_ms,
+        frame.image_b64,
+        exercise_type=frame.exercise_type,
+        side=frame.side,
+    )

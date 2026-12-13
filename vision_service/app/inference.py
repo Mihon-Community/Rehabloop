@@ -19,6 +19,7 @@ from .fixture_replay import (
     FIXTURE_MODEL_NAME,
     FixtureReplay,
     load_fixture_replay,
+    load_fixture_replay_for_exercise,
 )
 from .keypoint_adapter import (
     MOVENET_MAPPING_PATH,
@@ -50,6 +51,10 @@ class InferenceEngine:
         self.fixture: FixtureReplay | None = None
         if settings.mode == "fixture":
             self.fixture = load_fixture_replay(settings.fixture_sequence_path)
+        # Exercise-specific fixture cursors. Knee uses the default sequence; new
+        # exercises use their own labelled files so /infer can select one by
+        # exercise without the backend knowing about fixture file layout.
+        self._fixture_replays: dict[tuple[str, str], FixtureReplay] = {}
         if settings.mode == "movenet" and settings.movenet_target_side not in ("left", "right"):
             raise VisionUnavailableError(
                 "vision service unavailable: MOVENET_TARGET_SIDE must be left or right"
@@ -69,7 +74,28 @@ class InferenceEngine:
             return FIXTURE_MAPPING_VERSION
         return self.mapping.version
 
-    def infer(self, sequence: int, timestamp_ms: int, image_b64: str) -> InferenceResponse:
+    def _fixture_replay(self, exercise_type: str, side: str) -> FixtureReplay:
+        if exercise_type == "knee_extension":
+            # Knee extension keeps the configured/default sequence, so the old
+            # single-fixture behaviour (including FIXTURE_SEQUENCE_PATH) is
+            # unchanged. Other exercises select their own labelled file.
+            assert self.fixture is not None
+            return self.fixture
+        key = (exercise_type, side)
+        replay = self._fixture_replays.get(key)
+        if replay is None:
+            replay = load_fixture_replay_for_exercise(exercise_type)
+            self._fixture_replays[key] = replay
+        return replay
+
+    def infer(
+        self,
+        sequence: int,
+        timestamp_ms: int,
+        image_b64: str,
+        exercise_type: str = "knee_extension",
+        side: str = "left",
+    ) -> InferenceResponse:
         started = time.perf_counter()
         # Decode only to validate that a frame was supplied; never persist bytes.
         try:
@@ -78,9 +104,12 @@ class InferenceEngine:
             raise VisionUnavailableError(
                 "vision service unavailable: invalid frame payload"
             ) from exc
+        mapping_version: str
         if self.simulated:
             assert self.fixture is not None
-            frame = self.fixture.next_frame(sequence, timestamp_ms)
+            replay = self._fixture_replay(exercise_type, side)
+            frame = replay.next_frame(sequence, timestamp_ms)
+            mapping_version = replay.sequence.mapping_version
             # person_detected is a boolean contract; only exactly one labelled
             # person counts as detected so multi-person fixtures stay rejectable.
             person = frame.person_count == 1
@@ -99,11 +128,13 @@ class InferenceEngine:
                 "source": "labelled_synthetic_fixture",
                 "person_detected": person,
                 "person_count": frame.person_count,
-                "fixture_id": self.fixture.sequence.fixture_id,
+                "fixture_id": replay.sequence.fixture_id,
                 "fixture_frame_index": frame.index,
+                "mapping_version": replay.sequence.mapping_version,
             }
         else:
             assert self.runner is not None
+            mapping_version = self.mapping.version
             try:
                 raw = self.runner.infer(image_b64)
                 side = self.settings.movenet_target_side
@@ -130,7 +161,7 @@ class InferenceEngine:
             timestamp_ms=timestamp_ms,
             sequence=sequence,
             model=self.model_name(),
-            mapping_version=self.mapping_version(),
+            mapping_version=mapping_version,
             landmarks=landmarks,
             inference_ms=round((time.perf_counter() - started) * 1000, 3),
             person_detected=person,

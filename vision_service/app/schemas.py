@@ -7,6 +7,12 @@ class FrameRequest(BaseModel):
     sequence: int
     timestamp_ms: int
     image_b64: str = Field(description="Compressed camera frame (base64 in the prototype)")
+    # PROPOSED (needs Steve's review): optional fixture hint. It only selects a
+    # labelled synthetic sequence in fixture mode; MoveNet mode ignores it and
+    # keeps using MOVENET_TARGET_SIDE. Old requests omit both and behave as
+    # knee_extension/left.
+    exercise_type: str = "knee_extension"
+    side: str = "left"
 
 
 class Landmark(BaseModel):

@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 # contract from the MoveNet YAML mapping and must be reported as such so the
 # backend's expected mapping_version for fixture sessions actually matches.
 FIXTURE_MAPPING_VERSION = "rehabloop-knee-map-1.0"
+FIXTURE_MAPPING_VERSIONS = (FIXTURE_MAPPING_VERSION, "rehabloop-multi-map-1.0")
 FIXTURE_MODEL_NAME = "fixture-simulated"
 REQUIRED_LANDMARKS = ("selected_hip", "selected_knee", "selected_ankle")
 
@@ -56,6 +57,18 @@ DEFAULT_FIXTURE_SEQUENCE_PATH = (
     / "synthetic_keypoint_sequences"
     / "clean_8_reps.json"
 )
+FIXTURE_SEQUENCE_DIR = DEFAULT_FIXTURE_SEQUENCE_PATH.parent
+
+
+def fixture_path_for(exercise_id: str) -> Path:
+    """The labelled fixture used for an exercise in fixture mode.
+
+    Knee extension keeps the original default path so old sessions and clients
+    see the same sequence. Every other exercise has its own labelled file.
+    """
+    if exercise_id == "knee_extension":
+        return DEFAULT_FIXTURE_SEQUENCE_PATH
+    return FIXTURE_SEQUENCE_DIR / f"{exercise_id}_clean.json"
 
 
 @dataclass(frozen=True)
@@ -78,6 +91,7 @@ class FixtureFrame:
 class FixtureSequence:
     fixture_id: str
     path: Path
+    mapping_version: str
     frames: tuple[FixtureFrame, ...]
     # steps_ms[i] is the authored time from frame i to frame i+1; the last
     # entry (wrap-around to frame 0) repeats the final authored step.
@@ -134,11 +148,12 @@ def load_fixture_sequence(path: Path) -> FixtureSequence:
         raise _fail(path, "is not labelled simulated: true and will not be replayed")
     if document.get("model") != FIXTURE_MODEL_NAME:
         raise _fail(path, f"is not labelled model {FIXTURE_MODEL_NAME!r}")
-    if document.get("mapping_version") != FIXTURE_MAPPING_VERSION:
+    mapping_version = document.get("mapping_version")
+    if mapping_version not in FIXTURE_MAPPING_VERSIONS:
         raise _fail(
             path,
-            f"has mapping_version {document.get('mapping_version')!r}, "
-            f"expected {FIXTURE_MAPPING_VERSION!r}",
+            f"has mapping_version {mapping_version!r}; expected one of "
+            f"{', '.join(FIXTURE_MAPPING_VERSIONS)}",
         )
     raw_frames = document.get("frames")
     if not isinstance(raw_frames, list) or len(raw_frames) < 2:
@@ -184,6 +199,7 @@ def load_fixture_sequence(path: Path) -> FixtureSequence:
     return FixtureSequence(
         fixture_id=fixture_id if isinstance(fixture_id, str) and fixture_id else path.stem,
         path=path,
+        mapping_version=mapping_version,
         frames=tuple(frames),
         steps_ms=tuple(steps),
     )
@@ -234,3 +250,8 @@ def load_fixture_replay(configured_path: str) -> FixtureReplay:
         path,
     )
     return FixtureReplay(sequence)
+
+
+def load_fixture_replay_for_exercise(exercise_id: str) -> FixtureReplay:
+    """Load the labelled sequence for an exercise, by its catalog id."""
+    return load_fixture_replay(str(fixture_path_for(exercise_id)))
