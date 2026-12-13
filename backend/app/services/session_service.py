@@ -7,7 +7,7 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 from math import isfinite
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -26,6 +26,12 @@ from ..schemas.session import (
 )
 from ..schemas.stream import FrameEvent, VisionResponse
 from ..schemas.summary import SummaryComparison, SummaryRequest, SummaryResult
+from .exercise_catalog import (
+    Exercise,
+    Side,
+    effective_side,
+    require_exercise,
+)
 from .movement_engine import EngineFrameResult, MovementEngine, ProjectedPoint, RepConfig
 from .nvidia_summary import generate_summary
 from .schemas_metrics import SessionMetrics
@@ -38,6 +44,14 @@ from .voice_guidance import (
 )
 
 _logger = logging.getLogger(__name__)
+
+
+class ResolvedProtocol(NamedTuple):
+    exercise: Exercise
+    side: Side
+    rep_config: RepConfig
+    target_reps: int
+
 
 # Quality flag for a session completed after its in-process movement engine was
 # lost (backend restart/reload). Its metrics are the last stored checkpoint, not
@@ -161,14 +175,16 @@ class SessionService:
         else:
             raise HTTPException(status_code=403, detail="Role cannot create sessions")
 
+        resolved = self._protocol_configuration(protocol["parameters"])
+        exercise = resolved.exercise
         if self.settings.vision_mode == "fixture":
             model_version = "fixture-simulated"
-            mapping_version = self.settings.keypoint_mapping_version
+            mapping_version = exercise.mapping_version
         else:
             model_version = self.settings.movenet_model_name
-            mapping_version = self.settings.movenet_keypoint_mapping_version
+            mapping_version = exercise.movenet_mapping_version
         session_id = str(uuid4())
-        engine = self._build_engine(protocol["parameters"], model_version, mapping_version)
+        engine = self._build_engine(resolved, model_version, mapping_version)
         self._engines[session_id] = engine
         self._last_activity[session_id] = time.monotonic()
         session = {
@@ -179,7 +195,11 @@ class SessionService:
             "clinician_id": protocol["clinician_id"],
             "model_version": model_version,
             "keypoint_mapping_version": mapping_version,
-            "analytics_version": self.settings.analytics_version,
+            "analytics_version": exercise.analytics_version,
+            "exercise_type": exercise.id,
+            "measured_joint": exercise.measured_joint,
+            "side": resolved.side,
+            "camera_view": exercise.camera_view,
             "status": "draft",
             "metrics": engine.metrics(),
             "quality_flags": engine.quality_flags,
@@ -219,8 +239,20 @@ class SessionService:
             protocol = await self.repository.get_protocol(session["protocol_id"])
             if protocol is None:
                 raise HTTPException(status_code=404, detail="Protocol not found")
+            resolved = self._protocol_configuration(protocol["parameters"])
+            session_exercise = session.get("exercise_type")
+            session_side = session.get("side")
+            if isinstance(session_exercise, str) and session_side in ("left", "right"):
+                try:
+                    exercise = require_exercise(session_exercise)
+                except KeyError:
+                    exercise = resolved.exercise
+                else:
+                    resolved = ResolvedProtocol(
+                        exercise, session_side, resolved.rep_config, resolved.target_reps
+                    )
             self._engines[session_id] = self._build_engine(
-                protocol["parameters"],
+                resolved,
                 session["model_version"],
                 session["keypoint_mapping_version"],
             )
@@ -349,7 +381,9 @@ class SessionService:
         if engine is None:
             raise HTTPException(status_code=409, detail="Session processing state is unavailable")
         try:
-            vision: VisionResponse = await vision_client.infer(frame)
+            vision: VisionResponse = await vision_client.infer_exercise(
+                frame, engine.exercise_type, engine.side
+            )
         except VisionUnavailableError as exc:
             raise HTTPException(status_code=503, detail="vision service unavailable") from exc
         if vision.sequence != frame.sequence or vision.timestamp_ms != frame.timestamp_ms:
@@ -391,15 +425,19 @@ class SessionService:
         confidence_values = [
             point.confidence
             for name, point in vision.landmarks.items()
-            if name in {"selected_hip", "selected_knee", "selected_ankle"}
+            if name in engine.landmark_names
         ]
         confidence = round(min(confidence_values), 2) if confidence_values else None
-        if result.usable and result.projected_knee_angle_deg is not None:
+        if result.usable and result.projected_angle_deg is not None:
             return {
                 "type": "measurement",
                 "sequence": frame.sequence,
                 "timestamp_ms": frame.timestamp_ms,
+                "projected_angle_deg": result.projected_angle_deg,
                 "projected_knee_angle_deg": result.projected_knee_angle_deg,
+                "exercise_type": result.exercise_type,
+                "measured_joint": result.measured_joint,
+                "side": result.side,
                 "rep_count": result.rep_count,
                 "state": result.state,
                 "quality": {"usable": True, "reason": None, "confidence": confidence},
@@ -418,6 +456,10 @@ class SessionService:
             "model_version": vision.model,
             "simulated": vision.simulated,
             "landmarks": landmark_payload,
+            "projected_angle_deg": result.projected_angle_deg,
+            "exercise_type": result.exercise_type,
+            "measured_joint": result.measured_joint,
+            "side": result.side,
         }
 
     def _voice_cue(self, session_id: str, result: EngineFrameResult) -> VoiceCue | None:
@@ -432,13 +474,16 @@ class SessionService:
             return None
         selector = self._voice_selectors.get(session_id)
         if selector is None:
+            exercise = require_exercise(result.exercise_type)
             selector = VoiceGuidanceSelector(
                 min_gap_ms=self.settings.voice_min_gap_ms,
                 cooldown_ms=self.settings.voice_cue_cooldown_ms,
                 confirm_frames=self.settings.voice_confirm_frames,
+                form_cues=exercise.form_cues,
+                visibility_cue_id=exercise.visibility_cue_id,
             )
             self._voice_selectors[session_id] = selector
-        return selector.advance(
+        cue = selector.advance(
             guidance_frame_from_result(
                 timestamp_ms=result.timestamp_ms,
                 rep_count=result.rep_count,
@@ -448,6 +493,7 @@ class SessionService:
                 simulated=result.simulated,
             )
         )
+        return cue
 
     def consume_voice_cues(self, session_id: str) -> list[VoiceCue]:
         """Cues selected since the last call, in order (the stream drains these)."""
@@ -587,6 +633,7 @@ class SessionService:
         current_start = _parse_timestamp(session.get("started_at"))
         if current_start is None:
             return None
+        current_exercise, current_side = await self._effective_provenance(session)
         identity = (
             "protocol_id",
             "protocol_version",
@@ -604,6 +651,13 @@ class SessionService:
                 or any(_unknown_version(record.get(key)) for key in identity)
             ):
                 continue
+            # Follow-up is only within one exercise and one side. Legacy rows
+            # have no stored provenance, so derive it from their protocol
+            # parameters (exercise_type defaults to knee; side is required for
+            # non-knee and recorded as unknown when absent).
+            record_exercise, record_side = await self._effective_provenance(record)
+            if (record_exercise, record_side) != (current_exercise, current_side):
+                continue
             started = _parse_timestamp(record.get("started_at"))
             if started is not None and started < current_start:
                 candidates.append((started, record))
@@ -615,8 +669,36 @@ class SessionService:
         except (TypeError, ValueError):
             return None
 
-    @staticmethod
-    def _comparison(record: dict[str, Any]) -> SummaryComparison:
+    async def _effective_provenance(self, record: dict[str, Any]) -> tuple[str, str]:
+        """Return (exercise_id, side), deriving legacy rows from their protocol.
+
+        New sessions store this provenance on the session/metrics. Old sessions
+        do not; their protocol parameters still carry ``side`` and implicitly
+        knee_extension. Missing side is ``unknown``, never guessed.
+        """
+        exercise_id = record.get("exercise_type")
+        side = record.get("side")
+        metrics = record.get("metrics") or {}
+        if not isinstance(exercise_id, str):
+            exercise_id = metrics.get("exercise_type")
+        if side not in ("left", "right"):
+            side = metrics.get("side")
+        if not isinstance(exercise_id, str) or side not in ("left", "right"):
+            protocol = await self.repository.get_protocol(record["protocol_id"])
+            parameters = (protocol or {}).get("parameters") or {}
+            exercise_id = parameters.get("exercise_type", "knee_extension")
+            side = parameters.get("side", "unknown")
+        if not isinstance(exercise_id, str):
+            exercise_id = "knee_extension"
+        if side not in ("left", "right"):
+            side = "unknown"
+        try:
+            require_exercise(exercise_id)
+        except KeyError:
+            exercise_id = "knee_extension"
+        return exercise_id, side
+
+    def _comparison(self, record: dict[str, Any]) -> SummaryComparison:
         return SummaryComparison(
             previous_session_id=record["session_id"],
             previous_started_at=record["started_at"],
@@ -663,23 +745,38 @@ class SessionService:
             persisted=session.get("persisted", self.repository.storage_mode == "supabase"),
             stream_token=stream_token,
             started_at=session.get("started_at"),
+            exercise_type=session.get("exercise_type", "knee_extension"),
+            measured_joint=session.get("measured_joint", "knee"),
+            side=session.get("side", "unknown"),
+            camera_view=session.get("camera_view"),
         )
 
     def _build_engine(
-        self, parameters: dict[str, Any], model_version: str, mapping_version: str
+        self,
+        resolved: ResolvedProtocol | dict[str, Any],
+        model_version: str,
+        mapping_version: str,
     ) -> MovementEngine:
-        config, target_reps = self._protocol_configuration(parameters)
+        if isinstance(resolved, dict):
+            resolved = self._protocol_configuration(resolved)
         return MovementEngine(
-            rep_config=config,
-            target_reps=target_reps,
+            rep_config=resolved.rep_config,
+            target_reps=resolved.target_reps,
             min_confidence=self.settings.landmark_min_confidence,
             smoothing_alpha=self.settings.knee_angle_smoothing_alpha,
             model_version=model_version,
             mapping_version=mapping_version,
+            exercise_type=resolved.exercise.id,
+            measured_joint=resolved.exercise.measured_joint,
+            side=resolved.side,
+            landmark_names=resolved.exercise.triplet(resolved.side),
+            angle_direction=resolved.exercise.direction,
+            mirror_angles=resolved.exercise.direction == "closes",
+            camera_view=resolved.exercise.camera_view,
         )
 
     @staticmethod
-    def _protocol_configuration(parameters: dict[str, Any]) -> tuple[RepConfig, int]:
+    def _protocol_configuration(parameters: dict[str, Any]) -> ResolvedProtocol:
         required = ("rest_min_deg", "rest_max_deg", "target_min_deg", "target_max_deg")
         missing = [name for name in required if name not in parameters]
         if "target_reps" not in parameters:
@@ -689,6 +786,29 @@ class SessionService:
                 status_code=422,
                 detail=f"Clinician protocol is missing required fields: {', '.join(missing)}",
             )
+
+        exercise_id = parameters.get("exercise_type", "knee_extension")
+        if not isinstance(exercise_id, str):
+            raise HTTPException(status_code=422, detail="exercise_type must be a string")
+        try:
+            exercise = require_exercise(exercise_id)
+        except KeyError as exc:
+            raise HTTPException(
+                status_code=422, detail=f"Unknown exercise_type: {exercise_id}"
+            ) from exc
+
+        side = effective_side(parameters)
+        if exercise.id != "knee_extension" and side is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"side must be left or right for {exercise.id}",
+            )
+        if side is None:
+            # Legacy knee protocols predate the side field. The old engine used
+            # the vision service's target side (default left); knee measurements
+            # are symmetric in the landmark triplet, so this preserves behavior.
+            side = "left"
+
         try:
             for name in required:
                 raw_value = parameters[name]
@@ -709,24 +829,49 @@ class SessionService:
                     raise ValueError(f"{name} must be an integer")
                 return int(raw_value)
 
-            config = RepConfig(
-                rest_min_deg=float(parameters["rest_min_deg"]),
-                rest_max_deg=float(parameters["rest_max_deg"]),
-                target_min_deg=float(parameters["target_min_deg"]),
-                target_max_deg=float(parameters["target_max_deg"]),
-                dwell_ms=integer_parameter("dwell_ms", 200),
-                hold_ms=integer_parameter("hold_ms", 400),
-                min_rep_duration_ms=integer_parameter("min_rep_duration_ms", 250),
-            )
+            rest_min = float(parameters["rest_min_deg"])
+            rest_max = float(parameters["rest_max_deg"])
+            target_min = float(parameters["target_min_deg"])
+            target_max = float(parameters["target_max_deg"])
+            dwell_ms = integer_parameter("dwell_ms", 200)
+            hold_ms = integer_parameter("hold_ms", 400)
+            min_rep_duration_ms = integer_parameter("min_rep_duration_ms", 250)
             target_reps = integer_parameter("target_reps")
             if target_reps < 1:
                 raise ValueError("target_reps must be positive")
+
+            if exercise.direction == "opens":
+                if target_min <= rest_max:
+                    raise ValueError("target range must be above the rest range")
+                config = RepConfig(
+                    rest_min_deg=rest_min,
+                    rest_max_deg=rest_max,
+                    target_min_deg=target_min,
+                    target_max_deg=target_max,
+                    dwell_ms=dwell_ms,
+                    hold_ms=hold_ms,
+                    min_rep_duration_ms=min_rep_duration_ms,
+                )
+            else:
+                if target_max >= rest_min:
+                    raise ValueError("target range must be below the rest range")
+                # Mirror the closing angle onto the state machine's opening
+                # axis. The engine reports the real angle from a parallel track.
+                config = RepConfig(
+                    rest_min_deg=180.0 - rest_max,
+                    rest_max_deg=180.0 - rest_min,
+                    target_min_deg=180.0 - target_max,
+                    target_max_deg=180.0 - target_min,
+                    dwell_ms=dwell_ms,
+                    hold_ms=hold_ms,
+                    min_rep_duration_ms=min_rep_duration_ms,
+                )
             follow_up_interval_days(parameters)
         except (TypeError, ValueError, OverflowError) as exc:
             raise HTTPException(
                 status_code=422, detail="Invalid clinician protocol parameters"
             ) from exc
-        return config, target_reps
+        return ResolvedProtocol(exercise, side, config, target_reps)
 
 
 # Accepted range for the optional clinician-set follow-up interval. These are

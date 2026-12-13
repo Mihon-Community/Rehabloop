@@ -52,7 +52,13 @@ class MeasurementEvent(BaseModel):
     type: Literal["measurement"] = "measurement"
     sequence: int
     timestamp_ms: int
-    projected_knee_angle_deg: float
+    projected_knee_angle_deg: float | None = None
+    # PROPOSED (needs Steve's review): generic measured angle and exercise
+    # provenance. Knee frames keep both the legacy knee key and these fields.
+    projected_angle_deg: float | None = None
+    exercise_type: str = "knee_extension"
+    measured_joint: str = "knee"
+    side: str = "left"
     rep_count: int
     state: str
     quality: MeasurementQuality
@@ -71,6 +77,12 @@ class QualityWarningEvent(BaseModel):
     model_version: str
     simulated: bool
     landmarks: dict[str, StreamLandmark] = Field(default_factory=dict)
+    # PROPOSED (needs Steve's review): provenance for warnings on non-knee
+    # sessions. Legacy warnings keep the knee/left defaults.
+    projected_angle_deg: float | None = None
+    exercise_type: str = "knee_extension"
+    measured_joint: str = "knee"
+    side: str = "left"
 
 
 class StreamErrorEvent(BaseModel):

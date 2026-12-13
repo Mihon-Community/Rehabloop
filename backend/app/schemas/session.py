@@ -34,6 +34,13 @@ class SessionSummaryResponse(BaseModel):
     raw_video_stored: bool = False
     persisted: bool = False
     stream_token: str | None = None
+    # PROPOSED (needs Steve's review): exercise/joint/side provenance. New
+    # sessions carry it; legacy sessions default to knee/unknown and the
+    # backend derives it from the protocol parameters where available.
+    exercise_type: str = "knee_extension"
+    measured_joint: str = "knee"
+    side: str = "unknown"
+    camera_view: str | None = None
     # PROPOSED (needs Steve's review): the session's existing start time, so the
     # UI can date current/previous values without parsing summary prose. None
     # until the session has been started.

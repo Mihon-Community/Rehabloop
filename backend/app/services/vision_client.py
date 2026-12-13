@@ -14,7 +14,19 @@ class VisionUnavailableError(RuntimeError):
 
 
 class VisionInferenceClient(Protocol):
-    async def infer(self, frame: FrameEvent) -> VisionResponse: ...
+    async def infer(
+        self,
+        frame: FrameEvent,
+        exercise_type: str = "knee_extension",
+        side: str = "left",
+    ) -> VisionResponse: ...
+
+    async def infer_exercise(
+        self,
+        frame: FrameEvent,
+        exercise_type: str,
+        side: str,
+    ) -> VisionResponse: ...
 
 
 class VisionClient:
@@ -29,7 +41,20 @@ class VisionClient:
         self.state: Literal["unknown", "available", "unavailable"] = "unknown"
         self._client: httpx.AsyncClient | None = None
 
-    async def infer(self, frame: FrameEvent) -> VisionResponse:
+    async def infer(
+        self,
+        frame: FrameEvent,
+        exercise_type: str = "knee_extension",
+        side: str = "left",
+    ) -> VisionResponse:
+        return await self.infer_exercise(frame, exercise_type, side)
+
+    async def infer_exercise(
+        self,
+        frame: FrameEvent,
+        exercise_type: str,
+        side: str,
+    ) -> VisionResponse:
         if self._client is None:
             timeout = httpx.Timeout(connect=3.0, read=10.0, write=5.0, pool=3.0)
             self._client = httpx.AsyncClient(
@@ -40,7 +65,11 @@ class VisionClient:
         try:
             response = await self._client.post(
                 "/infer",
-                json=frame.model_dump(exclude={"type", "session_id"}),
+                json={
+                    **frame.model_dump(exclude={"type", "session_id"}),
+                    "exercise_type": exercise_type,
+                    "side": side,
+                },
             )
             response.raise_for_status()
             result = VisionResponse.model_validate(response.json())

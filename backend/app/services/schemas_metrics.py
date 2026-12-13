@@ -10,6 +10,13 @@ class SessionMetrics(BaseModel):
     # session with no valid angle estimates is read back without these keys.
     projected_knee_angle_min_deg: float | None = None
     projected_knee_angle_max_deg: float | None = None
+    # Generic measured-angle fields, present for every exercise.
+    projected_angle_min_deg: float | None = None
+    projected_angle_max_deg: float | None = None
+    exercise_type: str | None = None
+    measured_joint: str | None = None
+    side: str | None = None
+    camera_view: str | None = None
     target_range_hit_count: int
     usable_frame_pct: float
     projected_range_deg: float | None = None

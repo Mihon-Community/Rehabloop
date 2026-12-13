@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from ...core.auth import AuthUser, StreamGrant, current_user
 from ...schemas.common import ErrorResponse, HealthResponse, ProfileResponse
+from ...schemas.exercise import ExerciseCatalogItem
 from ...schemas.protocol import CreateProtocolRequest, ProtocolResponse, UpdateProtocolRequest
 from ...schemas.session import (
     AssignedPatientsResponse,
@@ -30,6 +31,7 @@ from ...services.elevenlabs_tts import (
     cache_path,
     resolve_voice_ids,
 )
+from ...services.exercise_catalog import Side
 from ...services.session_service import SessionService
 from ...services.voice_dispatch import VoiceCueDispatcher
 from ...services.voice_guidance import VoiceCue, cue_text
@@ -58,6 +60,40 @@ def health(request: Request) -> HealthResponse:
 @router.get("/me", response_model=ProfileResponse, tags=["auth"])
 def me(user: Annotated[AuthUser, Depends(current_user)]) -> ProfileResponse:
     return ProfileResponse(id=user.user_id, role=user.role, display_name=user.display_name)
+
+
+@router.get(
+    "/exercises",
+    response_model=list[ExerciseCatalogItem],
+    tags=["exercises"],
+)
+def exercises() -> list[ExerciseCatalogItem]:
+    """PROPOSED (needs Steve's review): the read-only exercise catalog.
+
+    The backend is the single source of truth; the frontend must not duplicate
+    this list. The response is additive and does not change existing routes.
+    """
+    from ...services.exercise_catalog import enabled_exercises
+
+    return [
+        ExerciseCatalogItem(
+            id=exercise.id,
+            name=exercise.name,
+            measured_joint=exercise.measured_joint,
+            landmarks={
+                side: list(exercise.triplet(cast(Side, side))) for side in ("left", "right")
+            },
+            camera_view=exercise.camera_view,
+            direction=exercise.direction,
+            visibility=exercise.visibility,
+            cue_ids=list(exercise.cue_ids),
+            visibility_cue_id=exercise.visibility_cue_id,
+            mapping_version=exercise.mapping_version,
+            movenet_mapping_version=exercise.movenet_mapping_version,
+            analytics_version=exercise.analytics_version,
+        )
+        for exercise in enabled_exercises()
+    ]
 
 
 @router.get(

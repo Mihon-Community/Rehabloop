@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from math import acos, degrees, hypot, isfinite
 from statistics import median
@@ -112,8 +112,16 @@ class RepConfig:
 class RepStateMachine:
     """Rep counter with explicit re-arming after invalid data or temporal gaps."""
 
-    def __init__(self, config: RepConfig) -> None:
+    def __init__(
+        self,
+        config: RepConfig,
+        display_angle: Callable[[float], float] | None = None,
+    ) -> None:
         self.config = config
+        # Closing exercises run the state machine on a mirrored axis; this
+        # converts a cycle angle back to the real angle before a rep event is
+        # stored. Identity for opening exercises.
+        self._display_angle = display_angle or (lambda angle: angle)
         self.state: RepState = "PAUSED"
         self.rep_count = 0
         self.target_range_hit_count = 0
@@ -188,14 +196,15 @@ class RepStateMachine:
             and self._cycle_angles
         ):
             self.rep_count += 1
+            real_angles = [self._display_angle(angle) for angle in self._cycle_angles]
             self.events.append(
                 RepEvent(
                     rep_index=self.rep_count,
                     started_at_ms=started,
                     completed_at_ms=timestamp_ms,
                     duration_ms=duration,
-                    projected_angle_min_deg=round(min(self._cycle_angles), 1),
-                    projected_angle_max_deg=round(max(self._cycle_angles), 1),
+                    projected_angle_min_deg=round(min(real_angles), 1),
+                    projected_angle_max_deg=round(max(real_angles), 1),
                 )
             )
         self._reset_to_rest(timestamp_ms)
@@ -224,12 +233,18 @@ class RepStateMachine:
 @dataclass(frozen=True)
 class EngineFrameResult:
     timestamp_ms: int
+    # Knee keeps the legacy key for knee extension only. New exercises use
+    # projected_angle_deg and never populate the knee key.
     projected_knee_angle_deg: float | None
     rep_count: int
     state: RepState
     usable: bool
     quality_flags: tuple[str, ...]
     simulated: bool
+    projected_angle_deg: float | None = None
+    exercise_type: str = "knee_extension"
+    measured_joint: str = "knee"
+    side: str = "left"
 
 
 @dataclass
@@ -245,12 +260,23 @@ class MovementEngine:
     model_version: str = "fixture-simulated"
     mapping_version: str = "rehabloop-knee-map-1.0"
     side_view_confirmed: bool = False
+    # Multi-exercise support: the catalog triplet and side select the points,
+    # and closing exercises mirror internally while reporting real angles.
+    exercise_type: str = "knee_extension"
+    measured_joint: str = "knee"
+    side: str = "left"
+    landmark_names: tuple[str, ...] = REQUIRED_LANDMARKS
+    angle_direction: str = "opens"
+    mirror_angles: bool = False
+    camera_view: str = "side"
+    view_confirmed: bool = False
     _machine: RepStateMachine = field(init=False, repr=False)
     _smoother: ExponentialSmoother = field(init=False, repr=False)
     _last_timestamp_ms: int | None = field(init=False, default=None, repr=False)
     _previous_landmarks: dict[str, ProjectedPoint] | None = field(
         init=False, default=None, repr=False
     )
+    _last_valid_timestamp_ms: int | None = field(init=False, default=None, repr=False)
     _frame_count: int = field(init=False, default=0, repr=False)
     _usable_frame_count: int = field(init=False, default=0, repr=False)
     _angles: list[float] = field(init=False, default_factory=list, repr=False)
@@ -267,10 +293,24 @@ class MovementEngine:
             raise ValueError("min_confidence must be within 0..1")
         if self.max_landmark_speed_per_second <= 0:
             raise ValueError("maximum landmark speed must be positive")
-        self._machine = RepStateMachine(self.rep_config)
+        if self.side not in ("left", "right"):
+            raise ValueError("side must be left or right")
+        if self.angle_direction not in ("opens", "closes"):
+            raise ValueError("angle_direction must be opens or closes")
+        if len(self.landmark_names) != 3 or len(set(self.landmark_names)) != 3:
+            raise ValueError("landmark_names must be three distinct landmark names")
+        display_angle = (
+            (lambda angle: 180.0 - angle) if self.mirror_angles else (lambda angle: angle)
+        )
+        self._machine = RepStateMachine(self.rep_config, display_angle=display_angle)
         self._smoother = ExponentialSmoother(self.smoothing_alpha)
-        if not self.side_view_confirmed:
-            self._quality_flags.add("CAMERA_SIDE_VIEW_ASSUMED")
+        if self.exercise_type == "knee_extension":
+            if not self.side_view_confirmed:
+                self._quality_flags.add("CAMERA_SIDE_VIEW_ASSUMED")
+        elif not self.view_confirmed:
+            # Non-knee sessions do not claim a side-on view; the actual camera
+            # orientation is asserted by the clinician/client checklist.
+            self._quality_flags.add("CAMERA_VIEW_ASSUMED")
 
     def process(
         self,
@@ -310,9 +350,9 @@ class MovementEngine:
             flags.add("MAPPING_VERSION_MISMATCH")
         if not landmarks:
             flags.add("LANDMARKS_MISSING")
-        elif any(name not in landmarks for name in REQUIRED_LANDMARKS):
+        elif any(name not in landmarks for name in self.landmark_names):
             flags.add("REQUIRED_LANDMARK_MISSING")
-        elif not landmarks_usable(landmarks, self.min_confidence, REQUIRED_LANDMARKS):
+        elif not landmarks_usable(landmarks, self.min_confidence, self.landmark_names):
             flags.add("LANDMARK_CONFIDENCE_LOW")
 
         if not flags and self._previous_landmarks is not None:
@@ -324,30 +364,35 @@ class MovementEngine:
         if flags:
             return self._invalid_frame(timestamp_ms, flags, simulated)
 
-        hip, knee, ankle = (landmarks[name] for name in REQUIRED_LANDMARKS)
-        angle = projected_joint_angle(hip, knee, ankle)
-        if angle is None:
+        real_angle = projected_joint_angle(*(landmarks[name] for name in self.landmark_names))
+        if real_angle is None:
             flags.add("PROJECTED_ANGLE_UNAVAILABLE")
             return self._invalid_frame(timestamp_ms, flags, simulated)
 
-        smoothed = self._smoother.update(angle)
-        assert smoothed is not None
-        self._machine.process(smoothed, timestamp_ms, True)
+        analysis_angle = 180.0 - real_angle if self.mirror_angles else real_angle
+        smoothed_analysis = self._smoother.update(analysis_angle)
+        assert smoothed_analysis is not None
+        smoothed_real = 180.0 - smoothed_analysis if self.mirror_angles else smoothed_analysis
+        self._machine.process(smoothed_analysis, timestamp_ms, True)
         self._previous_landmarks = dict(landmarks)
         self._last_valid_timestamp_ms = timestamp_ms
         self._usable_frame_count += 1
-        self._angles.append(smoothed)
+        self._angles.append(smoothed_real)
         return EngineFrameResult(
             timestamp_ms=timestamp_ms,
-            projected_knee_angle_deg=round(smoothed, 1),
+            projected_knee_angle_deg=(
+                round(smoothed_real, 1) if self.exercise_type == "knee_extension" else None
+            ),
+            projected_angle_deg=round(smoothed_real, 1),
             rep_count=self._machine.rep_count,
             state=self._machine.state,
             usable=True,
             quality_flags=tuple(),
             simulated=simulated,
+            exercise_type=self.exercise_type,
+            measured_joint=self.measured_joint,
+            side=self.side,
         )
-
-    _last_valid_timestamp_ms: int | None = field(init=False, default=None, repr=False)
 
     @property
     def rep_count(self) -> int:
@@ -367,11 +412,15 @@ class MovementEngine:
         return EngineFrameResult(
             timestamp_ms=timestamp_ms,
             projected_knee_angle_deg=None,
+            projected_angle_deg=None,
             rep_count=self._machine.rep_count,
             state=self._machine.state,
             usable=False,
             quality_flags=tuple(sorted(flags)),
             simulated=simulated,
+            exercise_type=self.exercise_type,
+            measured_joint=self.measured_joint,
+            side=self.side,
         )
 
     def _has_landmark_jump(
@@ -386,7 +435,7 @@ class MovementEngine:
                 landmarks[name].y - self._previous_landmarks[name].y,
             )
             > max_distance
-            for name in REQUIRED_LANDMARKS
+            for name in self.landmark_names
         )
 
     @property
@@ -404,11 +453,12 @@ class MovementEngine:
             if self._last_timestamp_ms is not None and self._first_timestamp_ms is not None
             else 0.0
         )
-        return {
+        result: dict[str, Any] = {
             "completed_reps": self._machine.rep_count,
             "target_reps": self.target_reps,
-            "projected_knee_angle_min_deg": angle_min,
-            "projected_knee_angle_max_deg": angle_max,
+            # Generic measured angle, present for every exercise.
+            "projected_angle_min_deg": angle_min,
+            "projected_angle_max_deg": angle_max,
             "projected_range_deg": round(angle_max - angle_min, 1)
             if angle_min is not None and angle_max is not None
             else None,
@@ -418,4 +468,13 @@ class MovementEngine:
             if self._frame_count
             else 0.0,
             "session_duration_seconds": round(duration, 1),
+            "exercise_type": self.exercise_type,
+            "measured_joint": self.measured_joint,
+            "side": self.side,
+            "camera_view": self.camera_view,
         }
+        if self.exercise_type == "knee_extension":
+            # Legacy knee keys, kept identical for knee sessions and old clients.
+            result["projected_knee_angle_min_deg"] = angle_min
+            result["projected_knee_angle_max_deg"] = angle_max
+        return result

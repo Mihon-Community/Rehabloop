@@ -139,7 +139,20 @@ def test_every_phrase_is_non_empty_and_safe(cue_id: str) -> None:
 def test_whitelist_is_bounded_and_deterministic() -> None:
     ids = all_cue_ids()
     assert len(ids) == len(set(ids))
-    assert len(ids) == 7 + MAX_REP_CUE
+    # 14 fixed ids: the original 7 knee cues plus 7 arm/stretch ids added for
+    # the generalized exercises. The count is deliberate, not a cap.
+    assert len(ids) == 14 + MAX_REP_CUE
+    for cue_id in (
+        "bend_arm",
+        "raise_arm",
+        "return_arm",
+        "visibility_camera_arm",
+        "bend_leg",
+        "return_leg",
+        "visibility_camera_leg",
+    ):
+        assert cue_id in ids
+        assert is_valid_cue_id(cue_id)
     assert is_valid_cue_id(rep_cue_id(1))
     assert is_valid_cue_id(rep_cue_id(MAX_REP_CUE))
     assert not is_valid_cue_id(rep_cue_id(MAX_REP_CUE + 1))

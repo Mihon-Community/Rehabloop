@@ -40,6 +40,14 @@ CUE_LOWER = "lower_slowly"
 CUE_VISIBILITY = "visibility_camera"
 CUE_ONE_PERSON = "one_person"
 CUE_COMPLETE = "session_complete"
+# Arm and stretch cue ids. The catalog owns which ids each exercise uses.
+CUE_BEND_ARM = "bend_arm"
+CUE_RAISE_ARM = "raise_arm"
+CUE_RETURN_ARM = "return_arm"
+CUE_VISIBILITY_ARM = "visibility_camera_arm"
+CUE_BEND_LEG = "bend_leg"
+CUE_RETURN_LEG = "return_leg"
+CUE_VISIBILITY_LEG = "visibility_camera_leg"
 
 REP_CUE_PREFIX = "rep_"
 MAX_REP_CUE = 12
@@ -52,6 +60,13 @@ PHRASES: dict[str, str] = {
     CUE_VISIBILITY: "I can't see your leg clearly, please adjust the camera.",
     CUE_ONE_PERSON: "Please keep only one person in the camera.",
     CUE_COMPLETE: "Session complete.",
+    CUE_BEND_ARM: "Slowly bend your elbow.",
+    CUE_RAISE_ARM: "Slowly raise your arm.",
+    CUE_RETURN_ARM: "Slowly lower your arm.",
+    CUE_VISIBILITY_ARM: "I can't see your arm clearly, please adjust the camera.",
+    CUE_BEND_LEG: "Slowly bend your leg.",
+    CUE_RETURN_LEG: "Slowly lower your leg.",
+    CUE_VISIBILITY_LEG: "I can't see your leg clearly, please adjust the camera.",
 }
 
 # One form cue per rep, rotated by rep number so straighten/hold/lower are all
@@ -59,6 +74,14 @@ PHRASES: dict[str, str] = {
 # out the other two. The state the rep reached still gates it: a rep that never
 # held cannot be told to hold.
 _FORM_PRIORITY: tuple[str, ...] = (CUE_STRAIGHTEN, CUE_HOLD, CUE_LOWER)
+_FORM_STATES: tuple[str, ...] = ("EXTENDING", "TARGET_HOLD", "RETURNING")
+_FORM_CUE_IDS: tuple[str, ...] = _FORM_PRIORITY + (
+    CUE_BEND_ARM,
+    CUE_RAISE_ARM,
+    CUE_RETURN_ARM,
+    CUE_BEND_LEG,
+    CUE_RETURN_LEG,
+)
 
 _STATE_FORM_CUE: dict[str, str] = {
     "EXTENDING": CUE_STRAIGHTEN,
@@ -119,6 +142,13 @@ def all_cue_ids() -> tuple[str, ...]:
         CUE_VISIBILITY,
         CUE_ONE_PERSON,
         CUE_COMPLETE,
+        CUE_BEND_ARM,
+        CUE_RAISE_ARM,
+        CUE_RETURN_ARM,
+        CUE_VISIBILITY_ARM,
+        CUE_BEND_LEG,
+        CUE_RETURN_LEG,
+        CUE_VISIBILITY_LEG,
     )
     return tuple([*base, *[rep_cue_id(index) for index in range(1, MAX_REP_CUE + 1)]])
 
@@ -153,7 +183,7 @@ class VoiceCue:
 
     @property
     def is_form(self) -> bool:
-        return self.cue_id in _FORM_PRIORITY
+        return self.cue_id in _FORM_CUE_IDS
 
     @property
     def is_advice(self) -> bool:
@@ -186,6 +216,8 @@ class VoiceGuidanceSelector:
         cooldown_ms: int = 20000,
         confirm_frames: int = 2,
         max_rep_cue: int = MAX_REP_CUE,
+        form_cues: dict[str, str] | None = None,
+        visibility_cue_id: str | None = None,
     ) -> None:
         if min_gap_ms < 0 or cooldown_ms < 0:
             raise ValueError("debounce timings must be non-negative")
@@ -197,6 +229,8 @@ class VoiceGuidanceSelector:
         self._cooldown_ms = cooldown_ms
         self._confirm = confirm_frames
         self._max_rep_cue = max_rep_cue
+        self._form_cues = form_cues or _STATE_FORM_CUE
+        self._visibility_cue_id = visibility_cue_id or CUE_VISIBILITY
         self._frames: deque[GuidanceFrame] = deque(maxlen=confirm_frames)
         self._last: VoiceCue | None = None
         self._last_advice_ms: int | None = None
@@ -266,7 +300,7 @@ class VoiceGuidanceSelector:
         if _PERSON_COUNT_FLAGS & flags:
             return self._make(CUE_ONE_PERSON, frame)
         if not frame.usable or _VISIBILITY_FLAGS & flags:
-            return self._make(CUE_VISIBILITY, frame)
+            return self._make(self._visibility_cue_id, frame)
 
         # At most one form cue per rep, and only for the phase the rep is
         # currently in, rotated by rep number so straighten/hold/lower are all
@@ -275,10 +309,10 @@ class VoiceGuidanceSelector:
         # told to hold, and RETURNING is never told to straighten.
         if self._form_cue_for_rep == frame.rep_count:
             return None
-        current = _STATE_FORM_CUE.get(frame.state)
+        current = self._form_cues.get(frame.state)
         if current is None:
             return None
-        if current != _FORM_PRIORITY[frame.rep_count % len(_FORM_PRIORITY)]:
+        if current != self._form_cues.get(_FORM_STATES[frame.rep_count % len(_FORM_STATES)]):
             return None
         return self._make(current, frame)
 

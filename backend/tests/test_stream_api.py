@@ -33,7 +33,20 @@ class SyntheticVisionClient:
         self.mapping = mapping
         self.calls = 0
 
-    async def infer(self, frame: FrameEvent) -> VisionResponse:
+    async def infer(
+        self,
+        frame: FrameEvent,
+        exercise_type: str = "knee_extension",
+        side: str = "left",
+    ) -> VisionResponse:
+        return await self.infer_exercise(frame, exercise_type, side)
+
+    async def infer_exercise(
+        self,
+        frame: FrameEvent,
+        exercise_type: str,
+        side: str,
+    ) -> VisionResponse:
         source = self.frames[self.calls]
         self.calls += 1
         return VisionResponse(
