@@ -17,9 +17,7 @@ export function RouteRemountProvider({ children }: { children: ReactNode }) {
   const [key, setKey] = useState(0);
   const bump = useCallback(() => setKey((value) => value + 1), []);
   return (
-    <RouteRemountContext.Provider value={{ key, bump }}>
-      {children}
-    </RouteRemountContext.Provider>
+    <RouteRemountContext.Provider value={{ key, bump }}>{children}</RouteRemountContext.Provider>
   );
 }
 
