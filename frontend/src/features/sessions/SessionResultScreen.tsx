@@ -129,7 +129,17 @@ export function SessionResultScreen() {
       setSharing(false);
     }
   }
-  const peakAngle = session?.metrics.projected_knee_angle_max_deg;
+  const isKnee = session?.exercise_type === 'knee_extension';
+  const jointLabel = session?.measured_joint ?? (isKnee ? 'knee' : 'joint');
+  const exerciseLabel = session?.exercise_type?.replace(/_/g, ' ') ?? 'Knee extension';
+  const kneeMax = session?.metrics.projected_knee_angle_max_deg;
+  const kneeMin = session?.metrics.projected_knee_angle_min_deg;
+  const genericMax = session?.metrics.projected_angle_max_deg;
+  const genericMin = session?.metrics.projected_angle_min_deg;
+  // Knee sessions keep the historical keys; non-knee sessions use the generic
+  // keys, which the backend omits for knee extension rather than zero-filling.
+  const peakAngle = isKnee ? (kneeMax ?? genericMax) : (genericMax ?? kneeMax);
+  const minAngle = isKnee ? (kneeMin ?? genericMin) : (genericMin ?? kneeMin);
 
   return (
     <div className="screen-stack">
@@ -187,6 +197,15 @@ export function SessionResultScreen() {
               {session.status}
             </StatusPill>
             <span className="patient-banner-field">
+              Exercise <strong>{exerciseLabel}</strong>
+            </span>
+            <span className="patient-banner-field">
+              Measured joint <strong>{jointLabel}</strong>
+            </span>
+            <span className="patient-banner-field">
+              Side <strong>{session.side ?? 'unknown'}</strong>
+            </span>
+            <span className="patient-banner-field">
               Model <Badge variant="record">{session.model_version}</Badge>
             </span>
             <span className="patient-banner-field">
@@ -202,102 +221,102 @@ export function SessionResultScreen() {
           title="Session measurements"
           lead="These stored values are shown before any plain-language explanation. Angles are projected estimates from one camera view."
         >
-        {/* The canonical numbers, on the ECG-paper surface reserved for panels
+          {/* The canonical numbers, on the ECG-paper surface reserved for panels
             whose subject is a measurement — and ahead of any explanation. */}
-        <Card surface="paper">
-          <div className="card-chart-head">
-            <span className="icon-chip" aria-hidden="true">
-              <Gauge className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="section-kicker mb-0">Stored values, first</p>
-              <h2 className="card-chart-title">Recorded measurements</h2>
-              <p className="card-chart-meta">
-                These are the canonical stored values. All angles are projected knee angle estimates
-                from one camera view, not validated anatomical measurements.
-              </p>
+          <Card surface="paper">
+            <div className="card-chart-head">
+              <span className="icon-chip" aria-hidden="true">
+                <Gauge className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="section-kicker mb-0">Stored values, first</p>
+                <h2 className="card-chart-title">Recorded measurements</h2>
+                <p className="card-chart-meta">
+                  These are the canonical stored values. All angles are projected {jointLabel}
+                  angle estimates from one camera view, not validated anatomical measurements.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="metric-grid motion-stagger">
-            <MetricCard
-              label="Completed repetitions"
-              value={metricValue(session.metrics.completed_reps)}
-              unit={
-                session.metrics.target_reps == null
-                  ? undefined
-                  : `of ${session.metrics.target_reps}`
-              }
-              hint={
-                session.metrics.target_reps == null
-                  ? 'Target not recorded'
-                  : 'Against the configured target'
-              }
-              icon={<Repeat className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Projected knee angle estimate — min"
-              value={metricValue(session.metrics.projected_knee_angle_min_deg)}
-              unit="°"
-              icon={<Gauge className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Projected knee angle estimate — max"
-              value={metricValue(session.metrics.projected_knee_angle_max_deg)}
-              unit="°"
-              icon={<Gauge className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Projected range estimate"
-              value={metricValue(session.metrics.projected_range_deg)}
-              unit="°"
-              icon={<ArrowLeftRight className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Target range hits"
-              value={metricValue(session.metrics.target_range_hit_count)}
-              unit="times"
-              icon={<CheckCircle2 className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Median repetition duration"
-              value={metricValue(session.metrics.median_rep_duration_seconds)}
-              unit="s"
-              hint="Timing cue only, not clinical tempo"
-              icon={<Timer className="size-4" aria-hidden="true" />}
-            />
-            <MetricCard
-              label="Usable frames"
-              value={metricValue(session.metrics.usable_frame_pct)}
-              unit="%"
-              icon={<Video className="size-4" aria-hidden="true" />}
-            />
-          </div>
+            <div className="metric-grid motion-stagger">
+              <MetricCard
+                label="Completed repetitions"
+                value={metricValue(session.metrics.completed_reps)}
+                unit={
+                  session.metrics.target_reps == null
+                    ? undefined
+                    : `of ${session.metrics.target_reps}`
+                }
+                hint={
+                  session.metrics.target_reps == null
+                    ? 'Target not recorded'
+                    : 'Against the configured target'
+                }
+                icon={<Repeat className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label={`Projected ${jointLabel} angle estimate — min`}
+                value={metricValue(minAngle)}
+                unit="°"
+                icon={<Gauge className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label={`Projected ${jointLabel} angle estimate — max`}
+                value={metricValue(peakAngle)}
+                unit="°"
+                icon={<Gauge className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label="Projected range estimate"
+                value={metricValue(session.metrics.projected_range_deg)}
+                unit="°"
+                icon={<ArrowLeftRight className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label="Target range hits"
+                value={metricValue(session.metrics.target_range_hit_count)}
+                unit="times"
+                icon={<CheckCircle2 className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label="Median repetition duration"
+                value={metricValue(session.metrics.median_rep_duration_seconds)}
+                unit="s"
+                hint="Timing cue only, not clinical tempo"
+                icon={<Timer className="size-4" aria-hidden="true" />}
+              />
+              <MetricCard
+                label="Usable frames"
+                value={metricValue(session.metrics.usable_frame_pct)}
+                unit="%"
+                icon={<Video className="size-4" aria-hidden="true" />}
+              />
+            </div>
 
-          {/* Provenance of the readings above, as record fields: a flag is a
+            {/* Provenance of the readings above, as record fields: a flag is a
               stated condition of the data, not a footnote. */}
-          <dl className="detail-list mt-4">
-            <dt>Data-quality flags</dt>
-            <dd className="flex flex-wrap gap-1">
-              {session.quality_flags.length ? (
-                session.quality_flags.map((flag) => (
-                  <StatusPill key={flag} tone="warn">
-                    {flag}
-                  </StatusPill>
-                ))
-              ) : (
-                <StatusPill tone="good">No quality flags recorded</StatusPill>
-              )}
-            </dd>
-            <dt>Record storage</dt>
-            <dd>
-              <StatusPill tone={storageLabel(session).tone}>
-                {storageLabel(session).text}
-              </StatusPill>
-            </dd>
-            <dt>Raw video stored</dt>
-            <dd>no ({String(session.raw_video_stored)})</dd>
-          </dl>
-        </Card>
+            <dl className="detail-list mt-4">
+              <dt>Data-quality flags</dt>
+              <dd className="flex flex-wrap gap-1">
+                {session.quality_flags.length ? (
+                  session.quality_flags.map((flag) => (
+                    <StatusPill key={flag} tone="warn">
+                      {flag}
+                    </StatusPill>
+                  ))
+                ) : (
+                  <StatusPill tone="good">No quality flags recorded</StatusPill>
+                )}
+              </dd>
+              <dt>Record storage</dt>
+              <dd>
+                <StatusPill tone={storageLabel(session).tone}>
+                  {storageLabel(session).text}
+                </StatusPill>
+              </dd>
+              <dt>Raw video stored</dt>
+              <dd>no ({String(session.raw_video_stored)})</dd>
+            </dl>
+          </Card>
         </PageSection>
       ) : null}
 
@@ -344,42 +363,42 @@ export function SessionResultScreen() {
           title="View the recorded angle"
           lead="This drawing uses a measurement already shown above; it is not a second reading."
         >
-        <section className="card">
-          <div className="card-chart-head">
-            <span className="icon-chip" aria-hidden="true">
-              <Box className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="card-chart-title">Schematic replay</h2>
-              <p className="card-chart-meta">
-                A drawing of one number already recorded above — not a second reading.
-              </p>
+          <section className="card">
+            <div className="card-chart-head">
+              <span className="icon-chip" aria-hidden="true">
+                <Box className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="card-chart-title">Schematic replay</h2>
+                <p className="card-chart-meta">
+                  A drawing of one number already recorded above — not a second reading.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="twin-preview">
-            <Suspense
-              fallback={
-                <p className="meta" role="status">
-                  Loading schematic preview…
+            <div className="twin-preview">
+              <Suspense
+                fallback={
+                  <p className="meta" role="status">
+                    Loading schematic preview…
+                  </p>
+                }
+              >
+                {peakAngle == null ? (
+                  <p className="meta">
+                    A schematic preview is unavailable because no valid angle was recorded.
+                  </p>
+                ) : (
+                  <TwinAvatar angle={peakAngle} variant="primary" />
+                )}
+              </Suspense>
+              {peakAngle != null ? (
+                <p className="meta" style={{ marginTop: 0 }}>
+                  Schematic replay at this session&rsquo;s peak projected {jointLabel} angle
+                  estimate — the same number shown above, not an additional measurement.
                 </p>
-              }
-            >
-              {peakAngle == null ? (
-                <p className="meta">
-                  A schematic preview is unavailable because no valid angle was recorded.
-                </p>
-              ) : (
-                <TwinAvatar angle={peakAngle} variant="primary" />
-              )}
-            </Suspense>
-            {peakAngle != null ? (
-              <p className="meta" style={{ marginTop: 0 }}>
-                Schematic replay at this session&rsquo;s peak projected knee angle estimate — the
-                same number shown above, not an additional measurement.
-              </p>
-            ) : null}
-          </div>
-        </section>
+              ) : null}
+            </div>
+          </section>
         </PageSection>
       ) : null}
 
@@ -390,74 +409,74 @@ export function SessionResultScreen() {
           title="Plain-language explanation"
           lead="A constrained explanation of stored values. It does not diagnose, prescribe, or assess recovery."
         >
-        <section className="card" aria-labelledby="explanation-heading">
-          <div className="card-chart-head">
-            <span className="icon-chip" aria-hidden="true">
-              <MessageCircle className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="section-kicker mb-0">Written report, second</p>
-              <h2 id="explanation-heading" className="card-chart-title">
-                Session report
-              </h2>
-              <p className="card-chart-meta">
-                The headline, measurement lines and data-quality note are written by RehabLoop from
-                the stored values above.
-              </p>
-            </div>
-            <SimulatedBadge source={summary?.source ?? sessionState.source ?? 'simulated'} />
-          </div>
-          {summaryState.phase === 'loading' ? (
-            <StateMessage kind="loading" title="Preparing written report…">
-              Requesting a constrained summary; numbers below come only from the stored session.
-            </StateMessage>
-          ) : null}
-          {summaryState.phase === 'error' ? (
-            <StateMessage kind="error" title="No written report available">
-              {summaryState.message} The stored measurements above are unaffected.
-            </StateMessage>
-          ) : null}
-          {summary ? (
-            <>
-              {summary.fallback ? (
-                <StateMessage
-                  kind="empty"
-                  title="Language model unavailable — deterministic fallback used"
-                >
-                  {summary.reason ?? 'Unavailable'}. The text below is generated from the stored
-                  numbers by a fixed template, not by a language model.
-                </StateMessage>
-              ) : null}
-              <h3>{summary.data.headline}</h3>
-              <div className="mt-2">
-                {summary.data.source === 'nvidia' ? (
-                  <p className="meta mb-1 flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">AI-written overview</Badge>
-                    Only this overview paragraph was written by a language model, from the stored
-                    numbers.
-                  </p>
-                ) : null}
-                <p>{summary.data.what_was_measured}</p>
+          <section className="card" aria-labelledby="explanation-heading">
+            <div className="card-chart-head">
+              <span className="icon-chip" aria-hidden="true">
+                <MessageCircle className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="section-kicker mb-0">Written report, second</p>
+                <h2 id="explanation-heading" className="card-chart-title">
+                  Session report
+                </h2>
+                <p className="card-chart-meta">
+                  The headline, measurement lines and data-quality note are written by RehabLoop
+                  from the stored values above.
+                </p>
               </div>
-              <h4 className="mt-4 mb-2">Measurements</h4>
-              <ul className="mb-4 list-disc space-y-2 pl-5">
-                {summary.data.observed_values.map((value) => (
-                  <li key={value}>{value}</li>
-                ))}
-              </ul>
-              <p className="meta">Data quality: {summary.data.data_quality_note}</p>
-              <p className="meta">Clinician review: {summary.data.clinician_review_note}</p>
-              {summary.data.disclaimer ? <p className="meta">{summary.data.disclaimer}</p> : null}
-              {summary.data.persisted === false ? (
-                <p className="meta">This report was generated for this view and was not saved.</p>
-              ) : null}
-              <p className="meta">
-                <StatusPill tone="warn">No clinical advice</StatusPill> This report does not
-                diagnose, prescribe or say whether an exercise is safe.
-              </p>
-            </>
-          ) : null}
-        </section>
+              <SimulatedBadge source={summary?.source ?? sessionState.source ?? 'simulated'} />
+            </div>
+            {summaryState.phase === 'loading' ? (
+              <StateMessage kind="loading" title="Preparing written report…">
+                Requesting a constrained summary; numbers below come only from the stored session.
+              </StateMessage>
+            ) : null}
+            {summaryState.phase === 'error' ? (
+              <StateMessage kind="error" title="No written report available">
+                {summaryState.message} The stored measurements above are unaffected.
+              </StateMessage>
+            ) : null}
+            {summary ? (
+              <>
+                {summary.fallback ? (
+                  <StateMessage
+                    kind="empty"
+                    title="Language model unavailable — deterministic fallback used"
+                  >
+                    {summary.reason ?? 'Unavailable'}. The text below is generated from the stored
+                    numbers by a fixed template, not by a language model.
+                  </StateMessage>
+                ) : null}
+                <h3>{summary.data.headline}</h3>
+                <div className="mt-2">
+                  {summary.data.source === 'nvidia' ? (
+                    <p className="meta mb-1 flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">AI-written overview</Badge>
+                      Only this overview paragraph was written by a language model, from the stored
+                      numbers.
+                    </p>
+                  ) : null}
+                  <p>{summary.data.what_was_measured}</p>
+                </div>
+                <h4 className="mt-4 mb-2">Measurements</h4>
+                <ul className="mb-4 list-disc space-y-2 pl-5">
+                  {summary.data.observed_values.map((value) => (
+                    <li key={value}>{value}</li>
+                  ))}
+                </ul>
+                <p className="meta">Data quality: {summary.data.data_quality_note}</p>
+                <p className="meta">Clinician review: {summary.data.clinician_review_note}</p>
+                {summary.data.disclaimer ? <p className="meta">{summary.data.disclaimer}</p> : null}
+                {summary.data.persisted === false ? (
+                  <p className="meta">This report was generated for this view and was not saved.</p>
+                ) : null}
+                <p className="meta">
+                  <StatusPill tone="warn">No clinical advice</StatusPill> This report does not
+                  diagnose, prescribe or say whether an exercise is safe.
+                </p>
+              </>
+            ) : null}
+          </section>
         </PageSection>
       ) : null}
 
@@ -467,55 +486,61 @@ export function SessionResultScreen() {
           title="Recorded events"
           lead="Measurement and quality-warning events from this session, in sequence order."
         >
-        <section className="card" aria-labelledby="events-heading">
-          <div className="card-chart-head">
-            <span className="icon-chip" aria-hidden="true">
-              <TableProperties className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 id="events-heading" className="card-chart-title">
-                Recorded events
-              </h2>
-              <p className="card-chart-meta">
-                {session.events.length} stored events, in sequence order
-              </p>
+          <section className="card" aria-labelledby="events-heading">
+            <div className="card-chart-head">
+              <span className="icon-chip" aria-hidden="true">
+                <TableProperties className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="events-heading" className="card-chart-title">
+                  Recorded events
+                </h2>
+                <p className="card-chart-meta">
+                  {session.events.length} stored events, in sequence order
+                </p>
+              </div>
+              <SimulatedBadge source="simulated" />
             </div>
-            <SimulatedBadge source="simulated" />
-          </div>
-          {/* Four columns of readings cannot be squeezed onto a phone without
+            {/* Four columns of readings cannot be squeezed onto a phone without
               becoming unreadable, so the table scrolls sideways in the card. */}
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <caption>
-                Measurement and quality-warning events stored for this session, oldest first.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Sequence</th>
-                  <th scope="col">Time (ms)</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {session.events.map((event) => (
-                  <tr key={`${event.type}-${event.sequence}`}>
-                    <td>{event.sequence}</td>
-                    <td>{event.type === 'measurement' ? event.timestamp_ms : '—'}</td>
-                    <td>{event.type === 'measurement' ? 'measurement' : event.type === 'voice_cue' ? 'voice_cue' : 'quality_warning'}</td>
-                    <td>
-                      {event.type === 'measurement'
-                        ? `${event.state} · ${Math.round(event.projected_knee_angle_deg * 10) / 10}° projected · ${event.quality.usable ? 'usable' : 'not usable'}`
-                        : event.type === 'voice_cue'
-                          ? event.text
-                          : event.message}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="data-table">
+                <caption>
+                  Measurement and quality-warning events stored for this session, oldest first.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Sequence</th>
+                    <th scope="col">Time (ms)</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Detail</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {session.events.map((event) => (
+                    <tr key={`${event.type}-${event.sequence}`}>
+                      <td>{event.sequence}</td>
+                      <td>{event.type === 'measurement' ? event.timestamp_ms : '—'}</td>
+                      <td>
+                        {event.type === 'measurement'
+                          ? 'measurement'
+                          : event.type === 'voice_cue'
+                            ? 'voice_cue'
+                            : 'quality_warning'}
+                      </td>
+                      <td>
+                        {event.type === 'measurement'
+                          ? `${event.state} · ${Math.round((event.projected_knee_angle_deg ?? event.projected_angle_deg ?? 0) * 10) / 10}° projected ${jointLabel} · ${event.quality.usable ? 'usable' : 'not usable'}`
+                          : event.type === 'voice_cue'
+                            ? event.text
+                            : event.message}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </PageSection>
       ) : null}
 

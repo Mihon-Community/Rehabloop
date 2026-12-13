@@ -60,6 +60,34 @@ describe('session result report', () => {
     vi.mocked(loadRepEvents).mockResolvedValue({ data: [], source: 'simulated' });
   });
 
+  it('labels arm measurements with the measured joint instead of knee', async () => {
+    const armSession = {
+      ...demoSessionDetail,
+      exercise_type: 'elbow_flexion',
+      measured_joint: 'elbow',
+      side: 'left' as const,
+      metrics: {
+        ...demoSessionDetail.metrics,
+        projected_knee_angle_min_deg: 0,
+        projected_knee_angle_max_deg: 0,
+        projected_angle_min_deg: 65,
+        projected_angle_max_deg: 180,
+        projected_range_deg: 115,
+      },
+    };
+    vi.mocked(loadSession).mockResolvedValue({ data: armSession, source: 'live' });
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: deterministicSummary(armSession),
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(await screen.findByText('Projected elbow angle estimate — min')).toBeInTheDocument();
+    expect(screen.getByText('Projected elbow angle estimate — max')).toBeInTheDocument();
+    expect(screen.queryByText(/Projected knee angle estimate/)).not.toBeInTheDocument();
+  });
+
   it('reports a refused explanation instead of loading forever', async () => {
     // Regression: a rejected summary used to reset state to "no summary yet",
     // which renders identically to a request still in flight, so the screen

@@ -29,7 +29,7 @@ const sample = (overrides: Partial<AngleSample> = {}): AngleSample => ({
   ...overrides,
 });
 
-function sessionWith(trace: AngleSample[]): SessionDetail {
+function sessionWith(trace: AngleSample[], exerciseType?: string): SessionDetail {
   return {
     session_id: 'session-demo-1',
     protocol_version: 2,
@@ -38,13 +38,14 @@ function sessionWith(trace: AngleSample[]): SessionDetail {
     quality_flags: [],
     angle_trace: trace,
     events: [],
+    metrics: exerciseType ? { exercise_type: exerciseType, measured_joint: 'elbow' } : undefined,
   } as unknown as SessionDetail;
 }
 
-async function renderScreen(trace: AngleSample[]) {
+async function renderScreen(trace: AngleSample[], exerciseType?: string) {
   avatarAngles.length = 0;
   vi.mocked(loadSession).mockResolvedValue({
-    data: sessionWith(trace),
+    data: sessionWith(trace, exerciseType),
     source: 'simulated',
   } as never);
   render(
@@ -52,10 +53,25 @@ async function renderScreen(trace: AngleSample[]) {
       <RecoveryTwinScreen />
     </MemoryRouter>,
   );
-  await waitFor(() => expect(screen.getByLabelText(/timeline/i)).toBeInTheDocument());
+  await waitFor(() => {
+    expect(
+      screen.queryByLabelText(/timeline/i) ??
+        screen.queryByText('3D view is available for knee extension only'),
+    ).not.toBeNull();
+  });
 }
 
 const timeline = () => screen.getByLabelText(/timeline/i);
+
+describe('Recovery Twin — non-knee sessions', () => {
+  it('shows the non-knee state instead of a knee rig', async () => {
+    await renderScreen([sample({ timestamp_ms: 0, angle_deg: 112.5 })], 'elbow_flexion');
+    expect(
+      await screen.findByText('3D view is available for knee extension only'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-this session')).not.toBeInTheDocument();
+  });
+});
 
 describe('Recovery Twin — frame selection', () => {
   it('shows the measured angle of the selected frame', async () => {
