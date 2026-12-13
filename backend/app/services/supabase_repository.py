@@ -10,6 +10,7 @@ from typing import Any, Literal
 import httpx
 
 from ..core.config import Settings
+from .exercise_catalog import require_exercise
 
 CAMERA_CONSENT_VERSION = "camera-processing-v1"
 CAMERA_CONSENT_PURPOSE = "camera_processing"
@@ -349,7 +350,10 @@ class SupabaseRepository:
             self._request(
                 "GET",
                 "exercise_protocols",
-                params={"select": "id,version,clinician_id", "id": f"in.({protocol_ids})"},
+                params={
+                    "select": "id,version,clinician_id,parameters",
+                    "id": f"in.({protocol_ids})",
+                },
             ),
             self._request(
                 "GET",
@@ -393,6 +397,30 @@ class SupabaseRepository:
         metrics: dict[str, Any],
         flags: list[str],
     ) -> dict[str, Any]:
+        # Session rows do not carry provenance columns. Derive it from the
+        # stored metrics and protocol so rehydrated sessions keep the same
+        # exercise/joint/side as the in-memory create response (and legacy knee
+        # sessions still resolve to knee/unknown rather than guessing).
+        parameters = (protocol or {}).get("parameters") or {}
+        exercise_type = metrics.get("exercise_type") or parameters.get("exercise_type")
+        if not isinstance(exercise_type, str) or not exercise_type:
+            exercise_type = "knee_extension"
+        # Legacy rows predate side provenance: do not infer it from their
+        # protocol, even when a side is present. Explicit knee protocols and
+        # new exercises carry an exercise_type, so their protocol side is a
+        # valid source; metrics win when they are available.
+        side = metrics.get("side")
+        if side not in ("left", "right"):
+            explicit = parameters.get("exercise_type") is not None
+            side = parameters.get("side") if explicit else "unknown"
+        if side not in ("left", "right"):
+            side = "unknown"
+        try:
+            exercise = require_exercise(exercise_type)
+        except KeyError:
+            exercise = require_exercise("knee_extension")
+        measured_joint = metrics.get("measured_joint") or exercise.measured_joint
+        camera_view = metrics.get("camera_view") or exercise.camera_view
         return {
             "session_id": row["id"],
             "protocol_id": row["protocol_id"],
@@ -409,6 +437,10 @@ class SupabaseRepository:
             "persisted": True,
             "started_at": row.get("started_at"),
             "ended_at": row.get("ended_at"),
+            "exercise_type": exercise_type,
+            "measured_joint": measured_joint,
+            "side": side,
+            "camera_view": camera_view,
         }
 
     async def update_session(

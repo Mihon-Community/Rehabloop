@@ -14,6 +14,7 @@ from app.services.exercise_catalog import require_exercise
 from app.services.in_memory_repository import DEMO_CONSENT_ID, InMemoryRepository
 from app.services.movement_engine import MovementEngine, ProjectedPoint, RepConfig
 from app.services.session_service import SessionService
+from app.services.supabase_repository import SupabaseRepository
 from app.services.voice_guidance import cue_text
 from fastapi.testclient import TestClient
 from scripts.generate_synthetic_fixtures import generated_fixtures
@@ -494,6 +495,61 @@ def test_arm_summary_names_the_measured_joint() -> None:
     ).lower()
     assert "elbow" in text
     assert "knee" not in text
+
+
+def test_session_record_restores_provenance_from_protocol_parameters():
+    """A rehydrated session must not fall back to knee/unknown for arm work."""
+    protocol = {
+        "id": "00000000-0000-0000-0000-000000000102",
+        "version": 1,
+        "clinician_id": "00000000-0000-0000-0000-000000000002",
+        "parameters": {
+            "exercise_type": "elbow_flexion",
+            "side": "left",
+        },
+    }
+    row = {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "protocol_id": protocol["id"],
+        "patient_id": "00000000-0000-0000-0000-000000000001",
+        "status": "draft",
+        "model_version": "fixture-simulated",
+        "mapping_version": "rehabloop-multi-map-1.0",
+        "analytics_version": "elbow-flexion-engine-0.1.0",
+        "started_at": None,
+        "ended_at": None,
+    }
+    record = SupabaseRepository._session_record(row, protocol, {}, [])
+    assert record["exercise_type"] == "elbow_flexion"
+    assert record["measured_joint"] == "elbow"
+    assert record["side"] == "left"
+    assert record["camera_view"] == "side"
+
+
+def test_session_record_legacy_session_defaults_to_knee_unknown():
+    protocol = {
+        "id": "00000000-0000-0000-0000-000000000101",
+        "version": 1,
+        "clinician_id": "00000000-0000-0000-0000-000000000002",
+        "parameters": {"side": "right"},
+    }
+    row = {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "protocol_id": protocol["id"],
+        "patient_id": "00000000-0000-0000-0000-000000000001",
+        "status": "completed",
+        "model_version": "fixture-simulated",
+        "mapping_version": "rehabloop-knee-map-1.0",
+        "analytics_version": "knee-extension-engine-0.1.0",
+        "started_at": None,
+        "ended_at": None,
+    }
+    record = SupabaseRepository._session_record(row, protocol, {}, [])
+    assert record["exercise_type"] == "knee_extension"
+    assert record["measured_joint"] == "knee"
+    # Legacy rows predate side provenance and must not guess one.
+    assert record["side"] == "unknown"
+    assert record["camera_view"] == "side"
 
 
 def test_arm_review_record_uses_generic_angle_keys_and_joint_label() -> None:
