@@ -29,14 +29,25 @@ patient home and leaves non-camera routes available.
   ankle on the selected side visible. The checklist is user-confirmed; the UI
   cannot validate the camera angle by itself.
 - The live screen displays repetition counts, rounded projected 2D knee-angle
-  estimates, quality feedback, and simulated-fixture labels. Invalid quality
-  events do not display an angle.
+  estimates, quality feedback, and a landmark overlay when all three selected
+  hip/knee/ankle landmarks are valid and usable. It shows a SIMULATED badge
+  only for fixture; movenet is real CPU inference. Invalid quality events do
+  not display an angle.
 - Pause closes the stream and stops camera tracks. Resume obtains camera access
   again and requests a fresh session stream token. End closes the session and
   stops the camera.
-- The current WebSocket contract does not send landmarks to the browser, so a
-  skeleton overlay is not available. Adding one requires a shared API contract
-  change and Steve's review.
+- The live stream includes transient landmarks; the screen renders them over
+  the camera (handling mirroring). They are live-only and never persisted.
+  Optional `voice_cue` events carry fixed text and an `audio_url`; the client
+  fetches the MP3 with the session bearer token and falls back to the caption
+  on failure. Voice is optional, backend-only, and not persisted.
 
 Fixture mode is labelled simulated and checks plumbing only. A generated
 synthetic image or browser fake-camera pattern does not test clinical accuracy.
+Movenet is the real CPU path; use the CPU overlay and keep the backend/vision
+`VISION_MODE` equal. `sapien`/Meta Sapiens2 is not a mode.
+
+Setup→live routing (2026-12-13): setup navigates to
+`/sessions/{id}/live?start=1` and remounts the live screen. A fake-camera
+fixture browser run reached live but received 0 WebSocket messages, so event
+reception was not browser-verified.

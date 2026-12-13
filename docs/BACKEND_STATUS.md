@@ -1,6 +1,6 @@
 # Backend integration status
 
-Updated: 2026-11-26
+Updated: 2026-12-13 (status log appended; original 2026-11-25/26 sections retained)
 Branch: `feature/lennox`
 
 ## Implemented
@@ -167,10 +167,37 @@ Branch: `feature/lennox`
   a `grep` on `.env` accidentally printed `SUPABASE_SERVICE_ROLE_KEY` and
   `NVIDIA_API_KEY` into a local tool-output transcript (not git — `.env`
   stayed gitignored throughout). Rotate both credentials.
-- `frontend/`, `docker-compose*.yml`, `docs/api_contract.md`, and
-  `supabase/migrations/*` were not touched by any of the above.
+- At the time of the 2026-11-26 entry, `frontend/`,
+  `docker-compose*.yml`, `docs/api_contract.md`, and `supabase/migrations/*`
+  were not touched by the fixes in that section. Later 2026-12-13 changes are
+  listed below.
 - Everything in this "2026-11-26" section is in the local working tree only
-  and is **not yet committed or pushed**.
+  and is **not yet committed or pushed** (as of that entry).
+
+## 2026-12-13 — current state (landmarks, voice, routing, docs)
+
+- Measurement/quality_warning events now include optional transient
+  `landmarks` (selected hip/knee/ankle, normalized 0–1). The frontend renders
+  them in a `PoseOverlay`; they are live-only and never persisted. Voice cues
+  are backend-only: `voice_cue` carries fixed text plus an `audio_url` the
+  client fetches with the session bearer token; captions are the fallback, and
+  no cue data is persisted.
+- Setup→live navigates to `/sessions/{id}/live?start=1` and remounts the live
+  screen via `RouteRemountProvider`. A fake-camera fixture browser run reached
+  `/live`, rendered the overlay, and opened the WebSocket with 86 frames sent,
+  but received 0 messages; no `voice_cue` or audio was observed. MoveNet was
+  not browser-verified in that run. Full frontend suite: 203/203, typecheck/
+  build clean; backend/vision suites green at the last full gate.
+- Vision modes are only `fixture` and `movenet`; `sapien`/Meta Sapiens2 is not
+  a mode. The default/dev stack is fixture; the CPU overlay sets both backend
+  and vision to movenet. The backend/vision `VISION_MODE` must match.
+- Docs updated here and in root `README.md`, `ARCHITECTURE.md`,
+  `api_contract.md` (PROPOSED pending Steve), `backend_guide.md`,
+  `frontend_guide.md`, `camera-setup.md`, `model-smoke-test.md`,
+  `vision_service/README.md`, `demo-runbook.md`, `TASK_TRACKER.md`, and
+  `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED API
+  details still need Steve's review per AGENTS.md. No code was changed in this
+  doc pass.
 
 The "Implemented"/"Validation"/"Limits and follow-up" sections above describe
 the 2026-11-25 work, which is already committed and pushed to

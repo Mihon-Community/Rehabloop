@@ -5,6 +5,10 @@ synthetic keypoints and marks **every** response `simulated: true`. Real
 `VISION_MODE=movenet` uses the locally mounted MoveNet SinglePose Lightning
 model on CPU. See `../docs/model-smoke-test.md` for setup, licence, and limits.
 
+Supported modes are `fixture` and `movenet` only; `sapien`/Meta Sapiens2 is
+not a mode. The backend's `VISION_MODE` must match this service's mode (the CPU
+overlay sets both).
+
 ```powershell
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
@@ -36,3 +40,9 @@ first frame (that is a new stream). `/infer` carries no session ID, so two
 fixture streams running at once share one cursor and restart each other.
 Fixture mode is for single-user demos and tests. Fixture angles and bands are
 engineering fixtures, not clinical values.
+
+The `/infer` response includes the selected hip/knee/ankle landmarks with
+confidence/valid flags; the backend forwards them in
+measurement/quality_warning events. Landmarks are transient, live-only, and
+never persisted. Voice cues are backend-only; this service does not synthesize
+or stream audio.

@@ -6,6 +6,11 @@ specifies a 192×192 RGB input, 17 COCO keypoints, and confidence scores. The
 model is licensed under Apache 2.0. See also
 [TensorFlow's MoveNet guide](https://www.tensorflow.org/hub/tutorials/movenet).
 
+Supported vision modes are `fixture` and `movenet` only; `sapien`/Meta Sapiens2
+is not a mode. `fixture` is the default/dev deterministic path; `movenet` is
+the real CPU path. The backend's `VISION_MODE` must match the vision service;
+the CPU overlay sets both.
+
 ## Fixture path
 
 The normal local workflow defaults to `VISION_MODE=fixture`; fixture responses
@@ -55,6 +60,13 @@ validated anatomical measurements.
    seated figure held in memory. Expected output includes
    `valid_landmarks=3/3` and `Smoke test passed`. This verifies wiring only;
    it does not measure pose accuracy.
+
+The `/infer` response includes the selected hip/knee/ankle landmarks. The
+backend adds these to `measurement`/`quality_warning` events, and the frontend
+renders them over the live camera. They are transient, live-only, and never
+persisted; they are not clinical measurements. Voice cues are backend-only;
+this smoke test does not cover them. A `voice_cue.audio_url` must be fetched
+with the session bearer token, and captions are the fallback.
 
 5. You can also open `http://localhost:8001/health` in a browser. It should
    report `mode=movenet`, `model=movenet-singlepose-lightning`, and

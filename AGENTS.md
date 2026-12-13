@@ -13,7 +13,9 @@
 - Backend: cd backend; activate .venv; run ruff check ., ruff format --check .,
   mypy app, and pytest.
 - Vision: cd vision_service; activate .venv; run ruff check ., mypy app, pytest.
-- Fixture stack: docker compose up --build; check /api/v1/health and /health.
+ - Fixture/dev stack: docker compose up --build; check /api/v1/health and /health.
+  Use the CPU overlay (`docker-compose.cpu.yml`) for real MoveNet; set
+  `VISION_MODE=movenet` consistently in the backend and vision service.
 - Synthetic fixtures: python backend/scripts/generate_synthetic_fixtures.py.
 
 ## Safety and data handling

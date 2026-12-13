@@ -11,6 +11,14 @@ export interface Quality {
   confidence: number | null;
 }
 
+/** Additive optional live landmark; normalized 0-1, transient, not persisted. */
+export interface StreamLandmark {
+  x: number;
+  y: number;
+  confidence: number;
+  valid: boolean;
+}
+
 export interface FrameEvent {
   type: 'frame';
   session_id: string;
@@ -29,6 +37,7 @@ export interface MeasurementEvent {
   quality: Quality;
   model_version: string;
   simulated?: boolean;
+  landmarks?: Record<string, StreamLandmark>;
 }
 
 export interface QualityWarningEvent {
@@ -40,6 +49,7 @@ export interface QualityWarningEvent {
   rep_count: number;
   model_version?: string;
   simulated?: boolean;
+  landmarks?: Record<string, StreamLandmark>;
 }
 
 export interface VoiceCueEvent {

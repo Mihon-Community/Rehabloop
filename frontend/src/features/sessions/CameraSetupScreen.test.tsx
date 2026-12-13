@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CameraSetupScreen } from './CameraSetupScreen';
 import { DemoProvider } from '../../app/DemoProvider';
+import { RouteRemountProvider } from '../../app/RouteRemountContext';
 import { api } from '../../lib/api';
 import { createCameraConsent, setActiveCameraStream } from '../../lib/camera';
 import type { SessionSummary } from '../../types';
@@ -98,10 +99,12 @@ describe('CameraSetupScreen', () => {
         initialEntries={['/setup']}
       >
         <DemoProvider>
-          <Routes>
-            <Route path="/setup" element={<CameraSetupScreen />} />
-            <Route path="/sessions/:id/live" element={<p>Live stream route</p>} />
-          </Routes>
+          <RouteRemountProvider>
+            <Routes>
+              <Route path="/setup" element={<CameraSetupScreen />} />
+              <Route path="/sessions/:id/live" element={<p>Live stream route</p>} />
+            </Routes>
+          </RouteRemountProvider>
         </DemoProvider>
       </MemoryRouter>,
     );

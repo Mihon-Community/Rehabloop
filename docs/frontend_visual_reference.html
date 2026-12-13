@@ -192,7 +192,7 @@
               <div style="display:flex; gap:2mm; margin-top:3mm"><span class="btn">Pause session</span><span class="btn">End session</span></div>
             </div>
           </div>
-          <p class="small" style="text-align:center; margin-top:5mm">Illustrative screen values are synthetic. The unconditional shell badge does not indicate which vision mode is active.</p>
+          <p class="small" style="text-align:center; margin-top:5mm">Illustrative screen values are synthetic. The unconditional shell badge does not indicate which vision mode is active; the live screen shows SIMULATED only for fixture, and movenet is real CPU inference. The landmark overlay appears when all three landmarks are valid/usable.</p>
         </div>
       </div>
       <div class="tiles">
@@ -299,7 +299,7 @@
     <section class="page" id="page4">
       <div class="eyebrow">03 · Live session</div>
       <div class="topline"><h2>Keep the camera and measurements in one stable view.</h2><span class="tag done">Current screen implemented</span></div>
-      <p class="muted">The browser samples JPEG frames and opens a session-specific WebSocket. Unusable frames clear the measurement instead of leaving stale numbers visible.</p>
+      <p class="muted">The browser samples JPEG frames and opens a session-specific WebSocket. Unusable frames clear the measurement instead of leaving stale numbers visible. The stream includes transient landmarks and optional voice cues; the live screen overlays landmarks when valid, and voice audio is fetched with the session bearer token.</p>
       <div class="row" style="margin-top:4mm">
         <div class="col" style="flex:1.45">
           <div class="shell">
@@ -309,21 +309,22 @@
               <div class="topline"><div><div class="screen-title">Live session</div><div class="small">Seated knee movement · version 2</div></div><span class="status">● Streaming</span></div>
               <div class="safety"><b>Prototype, not a medical device.</b> Estimated movement from one camera view. A clinician interprets the result.</div>
               <div class="row">
-                <div class="col" style="flex:1.4"><div class="preview tall"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Live preview · no skeleton overlay is available</span></div><p class="small" style="margin-top:1.5mm">Camera frames are sent for processing. Raw video is not stored.</p></div>
-                <div class="col" style="flex:.8"><div class="metric-grid"><div class="metric"><span>Repetitions</span><strong>4</strong></div><div class="metric"><span>Movement state</span><strong class="sm">EXTENDING</strong></div><div class="metric" style="grid-column:span 2"><span>Projected 2D knee-angle estimate</span><strong>86°</strong></div></div><div class="notice" style="margin-top:2mm"><b>Movement quality</b><br />Landmarks usable · confidence 94%</div><div style="margin-top:2mm"><span class="tag sim">SIMULATED fixture inference</span></div><div style="display:flex; gap:2mm; margin-top:3mm"><span class="btn">Pause session</span><span class="btn danger">End session</span></div></div>
+                <div class="col" style="flex:1.4"><div class="preview tall"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Live preview · landmark/skeleton overlay when all three landmarks are valid</span></div><p class="small" style="margin-top:1.5mm">Camera frames are sent for processing. Raw video is not stored.</p></div>
+                <div class="col" style="flex:.8"><div class="metric-grid"><div class="metric"><span>Repetitions</span><strong>4</strong></div><div class="metric"><span>Movement state</span><strong class="sm">EXTENDING</strong></div><div class="metric" style="grid-column:span 2"><span>Projected 2D knee-angle estimate</span><strong>86°</strong></div></div><div class="notice" style="margin-top:2mm"><b>Movement quality</b><br />Landmarks usable · confidence 94%</div><div style="margin-top:2mm"><span class="tag sim">SIMULATED fixture example</span></div><p class="small" style="margin-top:1.5mm">Optional voice cue: audio fetched with the session bearer token; caption fallback.</p><div style="display:flex; gap:2mm; margin-top:3mm"><span class="btn">Pause session</span><span class="btn danger">End session</span></div></div>
               </div>
             </div>
           </div>
-          <div class="plannotice" style="margin-top:2mm">All displayed measurement values and the camera illustration on this page are invented examples. Fixture events must be visibly marked as simulated.</div>
+          <div class="plannotice" style="margin-top:2mm">All displayed measurement values and the camera illustration on this page are invented examples. Fixture events must be visibly marked as simulated. The live stream includes transient landmarks; voice cues are optional and use bearer-token audio.</div>
         </div>
         <div class="col" style="flex:.72">
           <div class="card">
             <div class="eyebrow">What the UI receives</div>
             <div class="subcard"><b style="font-size:8pt">measurement</b><p class="small" style="margin:1mm 0">Sequence, time, projected angle, rep count, state, quality, model version, optional simulated flag.</p></div>
             <div class="subcard" style="margin-top:2mm"><b style="font-size:8pt">quality_warning</b><p class="small" style="margin:1mm 0">Reason and plain-language guidance. Clear the displayed angle until a usable measurement arrives.</p></div>
+            <div class="subcard" style="margin-top:2mm"><b style="font-size:8pt">voice_cue (optional)</b><p class="small" style="margin:1mm 0">Fixed text plus audio_url. Fetch the MP3 with the session bearer token; fall back to the caption on any failure.</p></div>
             <div class="subcard" style="margin-top:2mm"><b style="font-size:8pt">error / socket close</b><p class="small" style="margin:1mm 0">Show a recoverable message, pause, and stop camera tracks. Resume requests camera access and a fresh stream token.</p></div>
             <div class="rule"></div>
-            <ul class="mini-list"><li>5–8 fps in frontend; backend default cap 8 fps</li><li>JPEG, max image width 640 px, quality 0.65</li><li>Short-lived stream token, not user JWT</li><li>No audio capture or browser landmark overlay</li></ul>
+            <ul class="mini-list"><li>5–8 fps in frontend; backend default cap 8 fps</li><li>JPEG, max image width 640 px, quality 0.65</li><li>Short-lived stream token, not user JWT</li><li>No microphone capture; voice cue audio is fetched with the session bearer token, and the browser landmark overlay is shown when landmarks are valid</li></ul>
           </div>
           <div class="callout" style="margin-top:3mm"><b>Pause and end</b><br />Pause closes the stream and camera. End completes the session, stops camera tracks, and opens canonical results.</div>
         </div>
@@ -354,7 +355,7 @@
               <span class="btn primary">Return to patient home</span>
             </div>
           </div>
-          <div class="plannotice" style="margin-top:2.5mm">Invented example values. The current result UI does not display a simulated badge, event list, AI summary, or chart. Add clear fixture labeling before presenting fixture results as user data.</div>
+          <div class="plannotice" style="margin-top:2.5mm">Invented example values. The current result UI does not display a simulated badge, event list, AI summary, or chart. The live stream does include transient landmarks and optional voice cues, but result aggregates remain aggregate-only. Add clear fixture labeling before presenting fixture results as user data.</div>
         </div>
         <div class="col" style="flex:.9">
           <div class="card">
@@ -409,7 +410,7 @@
           <h3>Recovery Twin · optional future concept</h3>
           <div class="shell">
             <div class="shell-head"><div><span class="brand">RehabLoop</span><span class="brand-note">Projected movement view</span></div><span class="tag plan">Not implemented</span></div>
-            <div class="screen"><div class="row"><div class="col"><div class="preview" style="min-height:41mm"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Projected-plane illustration only</span></div></div><div class="col"><div class="metric"><span>Projected angle estimate</span><strong>—</strong></div><p class="small" style="margin-top:2mm">No landmark trace is available in the current API, so a skeleton replay is not possible yet.</p></div></div><div class="callout" style="margin-top:2mm">Missing or low-quality frames must remain visible gaps. Do not claim true 3D biomechanics.</div></div>
+            <div class="screen"><div class="row"><div class="col"><div class="preview" style="min-height:41mm"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Projected-plane illustration only</span></div></div><div class="col"><div class="metric"><span>Projected angle estimate</span><strong>—</strong></div><p class="small" style="margin-top:2mm">The live stream carries transient landmarks for an overlay; this Recovery Twin is a concept and does not replay the live trace yet.</p></div></div><div class="callout" style="margin-top:2mm">Missing or low-quality frames must remain visible gaps. Do not claim true 3D biomechanics.</div></div>
           </div>
         </div>
         <div class="col callout" style="align-self:center"><b>Concept rules</b><br /><br />Use server-approved records only.<br /><br />Keep patient data scoped to clinician assignments.<br /><br />Show labels in addition to color.<br /><br />No automatic treatment changes, diagnosis, or progression claims.</div>
@@ -456,7 +457,7 @@
           </div>
           <div class="card" style="margin-top:3mm">
             <h3>Safety rules to preserve</h3>
-            <ul class="mini-list"><li>Keep all media tracks stopped on pause, end, and route exit.</li><li>No raw video storage; don't send frames or keypoints to summary provider.</li><li>Only a usable measurement gets an angle.</li><li>Fixture-generated events need a visible SIMULATED label.</li><li>Use the API's canonical numbers; never trust generated numbers.</li><li>Clinician owns protocol and interpretation.</li></ul>
+            <ul class="mini-list"><li>Keep all media tracks stopped on pause, end, and route exit.</li><li>No raw video storage; don't send frames or landmarks to summary provider.</li><li>Only a usable measurement gets an angle.</li><li>Fixture-generated events need a visible SIMULATED label.</li><li>Use the API's canonical numbers; never trust generated numbers.</li><li>Clinician owns protocol and interpretation.</li></ul>
           </div>
           <div class="plannotice" style="margin-top:3mm"><b>Current source:</b> `frontend/src/index.css` · route status: `frontend/src/app/routes.tsx` · backend status: `docs/BACKEND_STATUS.md`.</div>
         </div>

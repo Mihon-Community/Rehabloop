@@ -20,7 +20,9 @@ out of scope here).
 - **Pose estimation**: Google MoveNet SinglePose Lightning (Apache-2.0,
   pretrained, run via LiteRT on CPU). `vision_service/app/movenet_runner.py`.
   Not fine-tuned, not trained in this repo. `VISION_MODE=fixture` (default)
-  replays labelled synthetic keypoints instead, always marked `simulated`.
+  replays labelled synthetic keypoints instead, always marked `simulated`;
+  `VISION_MODE=movenet` runs the real CPU MoveNet model with the model outside
+  Git. Only these two modes exist; `sapien`/Meta Sapiens2 is not a mode.
 - **Movement analysis**: deterministic geometry and a rep-counting state
   machine, no ML — `backend/app/services/movement_engine.py`. Angle bands
   are clinician-supplied protocol parameters, never invented defaults.

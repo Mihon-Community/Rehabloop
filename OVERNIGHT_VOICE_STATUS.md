@@ -206,11 +206,10 @@ never staged.
    not prove real MoveNet latency, real 10 fps timing with the 2.5 s gap, or
    how a person's movement pattern maps to cues in a real room.
 2. **Browser playback not proven end to end.** The frontend unit test covers
-   the caption/mute/audio-queue logic with a mocked socket, but no real browser
-   session was driven: the live route requires a signed-in account (Supabase
-   password sign-in) and there is no demo account to sign in as overnight, so
-   the Playwright run could not reach `/live`. Lint, the full unit suite and
-   the build pass. **Audio playback in a real browser is therefore unverified.**
+   the caption/mute/audio-queue logic with a mocked socket. A demo sign-in now
+   exists, and a fixture browser run reached `/live` and sent 86 frames, but it
+   received 0 `voice_cue` messages, so audio playback in a real browser remains
+   unverified. Lint, the full unit suite and the build pass.
 3. **Playwright E2E not run** for that same reason (see 2). Screenshots/assertions
    of captions and audio responses in a real browser remain to be done.
 4. **`prewarm_voice_cues.py` is not type-clean** (it calls a sync attribute and
@@ -246,12 +245,15 @@ never staged.
 1. Make sure the stack is up: `docker compose up -d` (backend, vision,
    frontend) and confirm `http://localhost:8000/api/v1/health`,
    `http://localhost:8001/health`, `http://localhost:5173` respond.
-2. Sign in to the web app with your own account (the app uses real Supabase
-   sign-in; there is no demo account).
+2. Sign in with a synthetic demo account (`synthetic-patient@example.invalid`
+   or `synthetic-clinician@example.invalid`; see docs/backend_guide.md) or your
+   own account. A demo account now exists; the earlier “no demo account” note
+   was from the overnight run.
 3. Start a knee-extension session as usual and allow the camera. With
    `VISION_MODE=fixture` the vision service replays a labelled synthetic
-   sequence; for a real session set `VISION_MODE=movenet` (and point it at the
-   real camera) before starting.
+   sequence; for a real session use `movenet` via the CPU overlay (or set both
+   backend and vision to `movenet`) and point it at the real camera before
+   starting. Only these two modes exist; `sapien`/Meta Sapiens2 is not a mode.
 4. Speak nothing — the system speaks. You should see the cue text under the
    video and hear it through the device speakers; the "Mute voice" button
    silences it, and the caption remains. If you hear nothing but see captions,
@@ -266,3 +268,22 @@ never staged.
    disk cache means repeat phrases cost nothing. If the cap is ever hit, cues
    still appear as text with no audio — restart the backend to reset the
    counter (the cache keeps the synthesized phrases).
+
+## 2026-12-13 — current status
+
+- The bearer-token audio fetch and caption fallback are implemented in the
+  frontend; the backend cue selector, TTS cache/cap and audio route are
+  unit-tested. Backend/vision/frontend suites were green at the last full gate
+  (frontend 203/203).
+- A fake-camera fixture browser run reached `/live` and sent 86 frames, but
+  received 0 `voice_cue` messages; no audio playback was observed. MoveNet was
+  not browser-verified. The cause of the 0 received messages was not
+  established.
+- Docs updated: `docs/api_contract.md` (PROPOSED pending Steve),
+  `docs/frontend_guide.md`, `docs/camera-setup.md`,
+  `frontend/README.md`, `TASK_TRACKER.md`, `docs/BACKEND_STATUS.md`,
+  `docs/movenet_pipeline_status.md`, `README.md`, `ARCHITECTURE.md`,
+  `docs/backend_guide.md`, `docs/model-smoke-test.md`,
+  `vision_service/README.md`, and `docs/demo-runbook.md`.
+  `frontend/README.md` and the PROPOSED API details still need Steve's review
+  per AGENTS.md. No code was changed in this doc pass.

@@ -19,8 +19,7 @@ change. The physiotherapist sets the protocol and interprets the evidence. All
 angles are 2D projected estimates from one camera view, not validated anatomical
 measurements. Raw video is **not** stored by default. MoveNet is an Apache-2.0
 licensed general pose model; patient-facing use still requires consent, privacy
-review, clinical validation and manual quality review. Fixture mode replays labelled synthetic keypoints
-and is **always** marked simulated — it is never presented as real inference.
+review, clinical validation and manual quality review. `fixture` replays labelled synthetic keypoints and is **always** marked simulated — it is never presented as real inference. `movenet` is the real CPU inference path and requires the model outside Git. Only these two modes exist; `sapien`/Meta Sapiens2 is not a mode.
 
 See `docs/ARCHITECTURE.md`, `docs/backend_guide.md`, and
 `docs/api_contract.md` for the current architecture and implementation details.
@@ -43,7 +42,7 @@ backend `:8000`, vision `:8001`. Supabase stays hosted.
 
 ```bash
 copy .env.example .env        # then fill in the values you need
-docker compose up --build     # whole stack in fixture mode, no GPU/weights
+docker compose up --build     # default/dev stack in fixture mode, no GPU/weights; use the CPU overlay for real MoveNet
 ```
 
 Health endpoints: `http://localhost:8000/api/v1/health`,
@@ -52,8 +51,13 @@ Health endpoints: `http://localhost:8000/api/v1/health`,
 Real pose inference uses the CPU-only MoveNet setup and a local model file
 outside the repo. See `docs/model-smoke-test.md` for setup and limitations.
 
-CPU MoveNet:
+Vision modes are `fixture` and `movenet` only; there is no `sapien`/Meta Sapiens2 mode. The default/dev Compose stack is fixture (deterministic synthetic keypoints, no model or camera needed). For real pose inference use the CPU overlay, which sets both the vision service and backend to `movenet`:
+
 `docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build`
+
+The backend's `VISION_MODE` labels the session/model version, so it must match the vision service's mode. The vision service fails closed if the model is missing or invalid; it does not fall back to fixture. Fixture is always `simulated: true`; movenet is real (`simulated: false`, model `movenet-singlepose-lightning`). MoveNet is single-person, confidence below 0.6 marks landmarks invalid, and its mapping is not clinically validated.
+
+The live WebSocket carries `measurement`/`quality_warning` events with optional transient `landmarks` (selected hip/knee/ankle, normalized 0–1) and optional `voice_cue` events (fixed text plus a bearer-token `audio_url`). Landmarks are live-only and never persisted; voice audio is fetched with the session token, and captions are the fallback.
 
 ## Team and ownership
 
@@ -74,6 +78,9 @@ developers. See `docs/api_contract.md` and `docs/GIT_WORKFLOW.md`.
 - `docs/backend_guide.md` — Lennox's day-one guide
 - `docs/GIT_WORKFLOW.md` — branches, PRs, definition of done
 - `docs/model-smoke-test.md`, `docs/camera-setup.md`, `docs/demo-runbook.md`
+- `docs/movenet_pipeline_status.md`, `docs/BACKEND_STATUS.md` — measured status and remaining limits
+- `TASK_TRACKER.md` — implementation/validation log
+- `docs/RehabLoop_Full_Product_and_Technical_Blueprint.pdf` — current product/technical summary; the `_HISTORICAL_sapiens2` PDF is the superseded pre-switch design
 
 ## Branch / PR workflow
 

@@ -20,6 +20,15 @@ class VisionLandmark(BaseModel):
     valid: bool
 
 
+class StreamLandmark(BaseModel):
+    """A named 2D landmark in frame coordinates, normalised to 0-1."""
+
+    x: float
+    y: float
+    confidence: float
+    valid: bool
+
+
 class VisionResponse(BaseModel):
     frame_id: str
     timestamp_ms: int
@@ -49,6 +58,7 @@ class MeasurementEvent(BaseModel):
     quality: MeasurementQuality
     model_version: str
     simulated: bool
+    landmarks: dict[str, StreamLandmark] = Field(default_factory=dict)
 
 
 class QualityWarningEvent(BaseModel):
@@ -60,6 +70,7 @@ class QualityWarningEvent(BaseModel):
     rep_count: int
     model_version: str
     simulated: bool
+    landmarks: dict[str, StreamLandmark] = Field(default_factory=dict)
 
 
 class StreamErrorEvent(BaseModel):

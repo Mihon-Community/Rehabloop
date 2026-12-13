@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LiveSessionScreen } from './LiveSessionScreen';
-import { api, sessionStreamUrl } from '../../lib/api';
+import { api, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
 import {
   getActiveCameraStream,
   setActiveCameraStream,
@@ -16,6 +16,7 @@ vi.mock('../../lib/api', () => ({
     completeSession: vi.fn(),
     abortSession: vi.fn(),
   },
+  fetchCueAudioObjectUrl: vi.fn(),
   sessionStreamUrl: vi.fn(() => 'ws://localhost:8000/test-stream'),
 }));
 
@@ -95,6 +96,7 @@ describe('LiveSessionScreen', () => {
     vi.mocked(getActiveCameraStream).mockReturnValue(cameraStream);
     vi.mocked(api.startSession).mockResolvedValue(sessionResponse);
     vi.mocked(api.completeSession).mockResolvedValue(sessionResponse);
+    vi.mocked(fetchCueAudioObjectUrl).mockResolvedValue(null);
     getUserMedia.mockResolvedValue(resumedStream);
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
@@ -118,6 +120,29 @@ describe('LiveSessionScreen', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+
+  function renderLive() {
+    return render(
+      <MemoryRouter
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+        initialEntries={[
+          {
+            pathname: '/sessions/session-1/live',
+            state: {
+              streamToken: 'token-1',
+              consentRecordId: 'consent-1',
+              protocolName: 'Synthetic protocol',
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/sessions/:id/live" element={<LiveSessionScreen />} />
+          <Route path="/sessions/:id/result" element={<p>Session result route</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
 
   it('streams frames and metrics, then stops and resumes the camera on controls', async () => {
     render(
@@ -274,5 +299,71 @@ describe('LiveSessionScreen', () => {
     expect(mute).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(mute);
     expect(mute).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('draws live hip/knee/ankle landmarks when the stream provides them', async () => {
+    renderLive();
+
+    expect(await screen.findByText('Streaming')).toBeInTheDocument();
+    expect(screen.queryByTestId('pose-overlay')).not.toBeInTheDocument();
+
+    MockWebSocket.instances[0].emit({
+      type: 'measurement',
+      sequence: 1,
+      timestamp_ms: 100,
+      projected_knee_angle_deg: 67.8,
+      rep_count: 0,
+      state: 'REST',
+      quality: { usable: true, reason: null, confidence: 0.9 },
+      model_version: 'fixture-simulated',
+      simulated: true,
+      landmarks: {
+        selected_hip: { x: 0.2, y: 0.5, confidence: 0.95, valid: true },
+        selected_knee: { x: 0.5, y: 0.5, confidence: 0.95, valid: true },
+        selected_ankle: { x: 0.42, y: 0.8, confidence: 0.95, valid: true },
+      },
+    });
+
+    const overlay = await screen.findByTestId('pose-overlay');
+    expect(overlay).toBeInTheDocument();
+    expect(overlay.querySelector('[data-joint="selected_hip"]')).toHaveAttribute('cx', '0.8');
+    expect(overlay.querySelector('[data-joint="selected_knee"]')).toHaveAttribute('cy', '1.5');
+    expect(overlay.querySelector('[data-joint="selected_ankle"]')).toHaveAttribute('cx', '1.68');
+    expect(overlay.querySelector('[data-segment="thigh"]')).toHaveAttribute('x2', '2');
+  });
+
+  it('plays a voice cue by fetching its authenticated MP3', async () => {
+    const audioPlay = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(() => ({
+        play: audioPlay,
+        pause: vi.fn(),
+        onended: null,
+        onerror: null,
+      })),
+    );
+    vi.mocked(fetchCueAudioObjectUrl).mockResolvedValue('blob:voice-cue');
+
+    renderLive();
+    expect(await screen.findByText('Streaming')).toBeInTheDocument();
+
+    MockWebSocket.instances[0].emit({
+      type: 'voice_cue',
+      cue_id: 'straighten_knee',
+      text: 'Slowly straighten your knee.',
+      audio_url: '/api/v1/sessions/session-1/voice/straighten_knee/audio',
+      sequence: 901,
+      timestamp_ms: 500,
+      simulated: true,
+    });
+
+    expect(await screen.findByText('Slowly straighten your knee.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchCueAudioObjectUrl).toHaveBeenCalledWith(
+        '/api/v1/sessions/session-1/voice/straighten_knee/audio',
+      ),
+    );
+    await waitFor(() => expect(audioPlay).toHaveBeenCalled());
   });
 });

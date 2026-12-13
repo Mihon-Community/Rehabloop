@@ -672,8 +672,49 @@ protocol/threshold changes, no persistence of cues, no real patient data,
   MP3s. No key printed/logged/staged.
 - Commits: cb26baf, be0a0af, 46f2501, a5a5222, 9f5974f, da04a7b, 574ff51
   (backend), fbcf84b, 99079ab (frontend). Nothing pushed; no merges.
-- Still untested by design: a real person moving a real leg in MoveNet mode,
-  and real-browser audio playback (the live route needs a real Supabase sign-in;
-  there is no demo account overnight). `prewarm_voice_cues.py` is not
-  type-clean (cosmetic; not in the suite).
+- Still unverified: a real person moving a real leg in MoveNet mode, and
+  real-browser audio playback. Demo sign-in accounts now exist and a fixture
+  browser run reached `/live`, but that run received 0 `voice_cue` messages, so
+  audio playback remains unverified. `prewarm_voice_cues.py` is not type-clean
+  (cosmetic; not in the suite).
 - Report: `OVERNIGHT_VOICE_STATUS.md`.
+
+## Demo sign-in accounts — 2026-12-13
+
+- Set passwords on the two synthetic Supabase users (user-requested) through
+  the GoTrue admin API: `synthetic-patient@example.invalid` / `patient123`,
+  `synthetic-clinician@example.invalid` / `clinician123`. Password sign-in
+  verified for both (HTTP 200, expected user IDs). Credentials and re-seed
+  notes live in `docs/backend_guide.md` → "Demo sign-in accounts". This closes
+  the "no demo account" gap that blocked the browser/Playwright checks above.
+- "Your session has expired" on every sign-in: the backend container had been
+  created on 2026-12-08 with `AUTH_MODE=dev` (compose defaults to `dev` when
+  unset), so it 401'd every real Supabase token. `.env` already said
+  `supabase`; recreated only the backend container
+  (`docker compose up -d --no-deps --force-recreate backend`). `/api/v1/me` now
+  returns 200 with the right role for both accounts. No code change.
+
+## 2026-12-13 — current state (landmarks, voice, routing, docs)
+
+- Measurement/quality_warning events now include optional transient
+  `landmarks` (selected hip/knee/ankle, normalized 0–1). The frontend renders
+  them in a `PoseOverlay`; they are live-only and never persisted. Voice cues
+  are backend-only: `voice_cue` carries fixed text plus an `audio_url` the
+  client fetches with the session bearer token; captions are the fallback, and
+  no cue data is persisted.
+- Setup→live navigates to `/sessions/{id}/live?start=1` and remounts the live
+  screen via `RouteRemountProvider`. A fake-camera fixture browser run reached
+  `/live`, rendered the overlay, and opened the WebSocket with 86 frames sent,
+  but received 0 messages; no `voice_cue` or audio was observed. MoveNet was
+  not browser-verified in that run. Full frontend suite: 203/203, typecheck/
+  build clean; backend/vision suites green at the last full gate.
+- Vision modes are only `fixture` and `movenet`; `sapien`/Meta Sapiens2 is not
+  a mode. The default/dev stack is fixture; the CPU overlay sets both backend
+  and vision to movenet. The backend/vision `VISION_MODE` must match.
+- Docs updated here and in root `README.md`, `ARCHITECTURE.md`,
+  `api_contract.md` (PROPOSED pending Steve), `backend_guide.md`,
+  `frontend_guide.md`, `camera-setup.md`, `model-smoke-test.md`,
+  `vision_service/README.md`, `demo-runbook.md`, `BACKEND_STATUS.md`, and
+  `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED API
+  details still need Steve's review per AGENTS.md. No code was changed in this
+  doc pass.

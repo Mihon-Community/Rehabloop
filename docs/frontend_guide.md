@@ -1,14 +1,16 @@
 # Frontend guide
 
-Owner: **Steve** (`frontend/`). This guide describes the frontend as merged
-into `develop` from `feature/jess` (PR #33) and updated on 2026-11-29. It
-separates live API behavior from demo-only UI and lists the remaining
+Owner: **Steve** (`frontend/`). This guide describes the frontend on
+`feature/lennox` as of 2026-12-13; frontend changes still need Steve's review.
+It separates live API behavior from demo-only UI and lists the remaining
 integration gaps. Source code and the API schemas are the source of truth when
 behavior changes.
 
 For a visual reference, open the [frontend screen reference](frontend_visual_reference.pdf)
 or its [HTML source](frontend_visual_reference.html). That reference predates
-the current visual system (section 3); use it for screen content, not styling.
+the current visual system (section 3); its screen content was updated on
+2026-12-13 for landmarks/voice, but its styling is older — use it for content,
+not styling.
 
 Read alongside [the API contract](api_contract.md),
 [the architecture overview](ARCHITECTURE.md),
@@ -213,8 +215,14 @@ Layout, frame capture and event handling are as before: sampled frames capped at
 `640px`, JPEG quality `0.65`, `VITE_FRAME_SAMPLE_RATE` clamped to 5–8 fps
 (default 8); `measurement` events update repetitions, state, angle and quality;
 `quality_warning` clears the stale angle; errors and socket closure pause the
-screen and stop the camera. There is no skeleton overlay because the API sends
-no landmarks.
+screen and stop the camera. The live stream now carries transient selected landmarks
+(`selected_hip`, `selected_knee`, `selected_ankle`); the screen renders a
+`PoseOverlay` when all three are valid and usable. Fixture mode is still
+labelled simulated; movenet is real CPU inference. Landmarks are live-only and
+never persisted. Optional `voice_cue` events carry fixed text and an
+`audio_url`; the screen fetches the MP3 with the session bearer token, queues
+it, and falls back to the caption when fetch/play fails. The mute toggle
+silences audio but keeps captions.
 
 **End session** now opens an "End capture?" confirmation; confirming runs the
 unchanged completion call. The live angle is displayed rounded to whole degrees
@@ -389,7 +397,10 @@ the SIMULATED label for them. A synthetic camera pattern verifies wiring only.
   and never sent to NVIDIA. Ask for consent before camera access and stop
   tracks on pause/end/unmount.
 - **Vision:** CPU MoveNet SinglePose Lightning or labelled fixture mode. The
-  frontend receives estimates and quality events, not keypoints.
+  frontend receives estimates, quality events, transient landmarks and optional
+  voice cues; it does not send keypoints or landmarks to the summary provider.
+  Only validated numeric metrics go to NVIDIA. It fetches cue audio with the
+  session bearer token and captions any fetch/play failure.
 - **Summaries:** only validated numeric metrics go to the provider; the backend
   may return its deterministic fallback, which the UI now labels as such.
 - **Operational state:** read health and configuration through approved
@@ -542,6 +553,11 @@ These need Steve's contract review and a merge to `develop` first.
   or a date.
 - Mark all fixtures as simulated; a passing wiring test is not evidence of pose
   accuracy or patient readiness.
+- Rendering transient landmarks is allowed, but they are live-only and never
+  persisted; do not treat them as clinical measurements or send them to NVIDIA.
+- Voice cue audio requires the session bearer token; the `<audio>` element
+  cannot attach that header, so fetch the MP3 and fall back to captions on any
+  failure. No cue data is persisted.
 - Never present a comparison as better, worse, improvement, decline or
   recovery; show recorded values only.
 - Keep service-role, NVIDIA and other backend credentials out of frontend code,
@@ -559,3 +575,18 @@ These need Steve's contract review and a merge to `develop` first.
 - [Model smoke test](model-smoke-test.md) — fixture and CPU MoveNet wiring checks.
 - [Git workflow](GIT_WORKFLOW.md) — PR and shared review practices.
 - [Visual screen reference (PDF)](frontend_visual_reference.pdf) — earlier screen mockups.
+- [Product and technical blueprint (PDF)](RehabLoop_Full_Product_and_Technical_Blueprint.pdf) — current summary; the `_HISTORICAL_sapiens2` PDF is the superseded pre-switch design.
+
+## 2026-12-13 — routing and verification status
+
+- Setup→live now navigates to `/sessions/{id}/live?start=1` and remounts the
+  live screen via `RouteRemountProvider`. A fake-camera fixture browser run
+  reached `/live`, rendered the overlay, and opened the WebSocket with 86
+  frames sent, but received 0 messages; no `voice_cue` or audio was observed.
+  MoveNet was not browser-verified in that run.
+- Full frontend suite: 203/203, typecheck/build clean. Backend/vision suites
+  were green at the last full gate. Known gap: the cause of the 0 received
+  messages was not established; this is a verification gap, not a claim that
+  event reception is proven.
+- `frontend/README.md`, `docs/camera-setup.md`, and this guide had stale
+  “no landmarks” wording; those were corrected in this doc pass.

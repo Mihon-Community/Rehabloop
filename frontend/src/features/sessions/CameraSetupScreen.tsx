@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import '../../styles/session.css';
 import { useDemo } from '../../app/demoStore';
+import { useRouteRemount } from '../../app/RouteRemountContext';
 import { SimulatedBadge } from '../../components/SimulatedBadge';
 import { PageHeader } from '../../components/PageHeader';
 import { PageSection } from '../../components/PageSection';
@@ -53,6 +54,12 @@ export function CameraSetupScreen() {
   const { setConsentGiven, setSessionId, setCameraMode } = useDemo();
   const videoRef = useRef<HTMLVideoElement>(null);
   const keepStreamOnUnmount = useRef(false);
+  const { bump: bumpRouteRemount } = useRouteRemount();
+  const remountTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (remountTimerRef.current !== null) window.clearTimeout(remountTimerRef.current);
+  }, []);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
@@ -220,7 +227,16 @@ export function CameraSetupScreen() {
           protocolName: selectedProtocol.protocol_name,
         },
       });
+      // Fallback: if the setup route is still mounted after the live route
+      // should have committed, remount the route tree. The camera stream lives
+      // in the camera module singleton, so the live screen reuses it and gets
+      // the same stream token from the location state.
+      remountTimerRef.current = window.setTimeout(() => {
+        remountTimerRef.current = null;
+        bumpRouteRemount();
+      }, 1200);
     } catch (cause) {
+      setBusy(false);
       setCameraError(cause instanceof Error ? cause.message : 'Could not start the session.');
     } finally {
       setBusy(false);

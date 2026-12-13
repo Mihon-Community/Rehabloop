@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
-import { api, sessionStreamUrl } from '../../lib/api';
+import { api, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
 import { isUuid } from '../../lib/data';
 import {
   getActiveCameraStream,
@@ -40,6 +40,7 @@ import type {
   MeasurementEvent,
   QualityWarningEvent,
   StreamErrorEvent,
+  StreamLandmark,
   VoiceCueEvent,
 } from '../../types';
 import { useSessionLinks } from './sessionLinks';
@@ -49,6 +50,51 @@ type LiveRouteState = {
   consentRecordId?: string;
   protocolName?: string;
 };
+
+function PoseOverlay({
+  landmarks,
+  usable,
+}: {
+  landmarks?: Record<string, StreamLandmark>;
+  usable: boolean;
+}) {
+  const hip = landmarks?.selected_hip;
+  const knee = landmarks?.selected_knee;
+  const ankle = landmarks?.selected_ankle;
+  if (!usable || !hip?.valid || !knee?.valid || !ankle?.valid) return null;
+  // The camera is 4:3 and the overlay matches that box; coordinates are the
+  // backend's normalized 0-1 frame points.
+  const x = (point: StreamLandmark) => point.x * 4;
+  const y = (point: StreamLandmark) => point.y * 3;
+  return (
+    <svg
+      className="pose-overlay"
+      viewBox="0 0 4 3"
+      aria-hidden="true"
+      data-testid="pose-overlay"
+    >
+      <line
+        data-segment="thigh"
+        x1={x(hip)}
+        y1={y(hip)}
+        x2={x(knee)}
+        y2={y(knee)}
+        strokeWidth={0.06}
+      />
+      <line
+        data-segment="shin"
+        x1={x(knee)}
+        y1={y(knee)}
+        x2={x(ankle)}
+        y2={y(ankle)}
+        strokeWidth={0.06}
+      />
+      <circle data-joint="selected_hip" cx={x(hip)} cy={y(hip)} r={0.12} />
+      <circle data-joint="selected_knee" cx={x(knee)} cy={y(knee)} r={0.12} />
+      <circle data-joint="selected_ankle" cx={x(ankle)} cy={y(ankle)} r={0.12} />
+    </svg>
+  );
+}
 
 type SessionEvent = MeasurementEvent | QualityWarningEvent | StreamErrorEvent;
 
@@ -97,39 +143,63 @@ export function LiveSessionScreen() {
   const [voiceMuted, setVoiceMuted] = useState(false);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const voiceQueueRef = useRef<string[]>([]);
+  const voiceBusyRef = useRef(false);
+  const voiceStopRef = useRef<(() => void) | null>(null);
 
   const stopVoiceCueAudio = useCallback(() => {
-    voiceAudioRef.current?.pause();
+    const audio = voiceAudioRef.current;
+    voiceStopRef.current?.();
     voiceAudioRef.current = null;
+    voiceStopRef.current = null;
+    audio?.pause();
   }, []);
 
   const drainVoiceCueQueue = useCallback(() => {
-    if (voiceMuted) return;
-    const next = voiceQueueRef.current.shift();
-    if (!next) return;
-    const audio = new Audio(next);
-    voiceAudioRef.current = audio;
-    audio.onended = () => {
-      voiceAudioRef.current = null;
-      drainVoiceCueQueue();
+    if (voiceMuted || voiceBusyRef.current) return;
+    // The backend requires the bearer token, so the cue URL is fetched as a
+    // normal request and played from a blob URL; <audio> cannot send it.
+    const pump = (): void => {
+      if (voiceMuted || voiceBusyRef.current) return;
+      const next = voiceQueueRef.current.shift();
+      if (!next) return;
+      voiceBusyRef.current = true;
+      const playFetchedAudio = (objectUrl: string | null) => {
+        if (!objectUrl) {
+          // Missing, unauthorized or non-MP3: captions remain authoritative,
+          // and the queue advances instead of stalling.
+          voiceBusyRef.current = false;
+          pump();
+          return;
+        }
+        const audio = new Audio(objectUrl);
+        voiceAudioRef.current = audio;
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          voiceStopRef.current = null;
+          voiceAudioRef.current = null;
+          if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl);
+          voiceBusyRef.current = false;
+          pump();
+        };
+        voiceStopRef.current = finish;
+        audio.onended = finish;
+        audio.onerror = finish;
+        // Autoplay can be blocked before a user gesture; the caption is the
+        // fallback. Advancing on rejection avoids a silent, stuck queue.
+        void audio.play().catch(() => finish());
+      };
+      void fetchCueAudioObjectUrl(next).then(playFetchedAudio, () => playFetchedAudio(null));
     };
-    audio.onerror = () => {
-      voiceAudioRef.current = null;
-      drainVoiceCueQueue();
-    };
-    // Autoplay can be blocked (no gesture yet) or unavailable in non-browser
-    // environments such as jsdom; the caption is still the fallback.
-    try {
-      void Promise.resolve(audio.play()).catch(() => undefined);
-    } catch {
-      /* autoplay blocked or not implemented — captions only */
-    }
+    pump();
   }, [voiceMuted]);
 
   const handleVoiceCue = useCallback(
     (cue: VoiceCueEvent) => {
       setVoiceCue({ cue_id: cue.cue_id, text: cue.text, audio_url: cue.audio_url });
-      if (voiceMuted || !cue.audio_url) return;
+      if (voiceMuted) return;
+      if (!cue.audio_url) return;
       if (cue.cue_id.startsWith('rep_')) {
         voiceQueueRef.current = [];
         stopVoiceCueAudio();
@@ -488,16 +558,10 @@ export function LiveSessionScreen() {
                 </div>
               )}
               {showOverlay && latest ? (
-                <svg className="pose-overlay" viewBox="0 0 200 200" aria-hidden="true">
-                  <circle cx="60" cy="45" r="9" />
-                  <line x1="60" y1="54" x2="65" y2="110" />
-                  <circle cx="65" cy="110" r="8" />
-                  <line x1="65" y1="110" x2={70 + (angle ?? 72) / 3} y2={165 - (angle ?? 72) / 8} />
-                  <circle cx={70 + (angle ?? 72) / 3} cy={165 - (angle ?? 72) / 8} r="7" />
-                  <text x="6" y="194">
-                    schematic overlay
-                  </text>
-                </svg>
+                <PoseOverlay
+                  landmarks={latest.landmarks}
+                  usable={latest.quality.usable}
+                />
               ) : null}
             </div>
             <div className="sess-legend" aria-label="Pose overlay legend">
@@ -505,13 +569,14 @@ export function LiveSessionScreen() {
                 <i aria-hidden="true" /> Joint marker
               </span>
               <span>
-                <i className="line" aria-hidden="true" /> Limb segment (schematic)
+                <i className="line" aria-hidden="true" /> Limb segment
               </span>
             </div>
           </div>
           <p className="meta">
-            Live preview only. The current API does not return pose landmarks, so this overlay is a
-            schematic approximation driven by the projected angle, not a real skeleton trace.
+            Live preview only. The overlay draws the selected hip/knee/ankle landmarks from the
+            live stream when the engine has a usable frame, and stays hidden until then. Angles
+            are projected 2D estimates — not a clinical measurement.
           </p>
           <div className="button-row">
             <Button
@@ -564,7 +629,10 @@ export function LiveSessionScreen() {
             variant="ghost"
             size="sm"
             type="button"
-            onClick={() => setVoiceMuted((muted) => !muted)}
+            onClick={() => {
+              if (!voiceMuted) stopVoiceCueAudio();
+              setVoiceMuted((muted) => !muted);
+            }}
             aria-pressed={voiceMuted}
           >
             {voiceMuted ? 'Unmute voice' : 'Mute voice'}

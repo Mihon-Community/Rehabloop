@@ -83,7 +83,7 @@ async function requestText(path: string, init?: RequestInit): Promise<string> {
   return response.text();
 }
 
-async function currentToken(): Promise<string | null> {
+export async function currentToken(): Promise<string | null> {
   const supabase = await getSupabase();
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
   return data.session?.access_token ?? getLocalDemoToken() ?? null;
@@ -113,6 +113,26 @@ async function send(path: string, init?: RequestInit, token?: string | null): Pr
     throw new ApiError(response.status, body);
   }
   return response;
+}
+
+/**
+ * Fetch a cached cue MP3 with the session bearer token and return a local
+ * object URL. The backend requires that header, so a bare <audio> element
+ * (which cannot send it) would receive the HTML error page instead.
+ */
+export async function fetchCueAudioObjectUrl(audioUrl: string): Promise<string | null> {
+  const token = await currentToken();
+  if (!token) return null;
+  const url = new URL(audioUrl, BASE_URL).toString();
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'include',
+  });
+  if (!response.ok) return null;
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.startsWith('audio/')) return null;
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
 }
 
 export const api = {

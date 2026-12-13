@@ -36,11 +36,15 @@ appear here.
    for camera access again. **End session** asks for confirmation, then closes
    the stream and opens the result route.
 
-The fixture vision mode is for plumbing tests only. A simulated event is
-labelled in the live screen and is not real movement measurement. The stream API
-returns numeric estimates and quality events, but no pose landmarks, so the live
-screen does not draw a skeleton. Camera frames are sent transiently for
-processing; raw video is not stored.
+The `fixture` vision mode replays labelled synthetic keypoints, is always
+labelled `SIMULATED`, and is not real movement measurement. The stream API
+returns numeric estimates, quality events, transient selected-landmark data
+(for the live overlay) and optional voice cues; it never persists landmarks or
+cue audio. Camera frames are sent transiently for processing; raw video is not
+stored. For real pose inference use `movenet` (CPU overlay/model outside Git);
+`fixture` remains the default/dev path. Only these two modes exist — there is
+no `sapien`/Meta Sapiens2 mode. Voice cue audio is fetched with the session
+bearer token; captions are the fallback.
 
 The Recovery Twin's 3D model (`public/models/twin-rig.glb`) is not in Git; the
 view falls back to a 2D schematic until it is added.

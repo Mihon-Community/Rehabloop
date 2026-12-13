@@ -38,13 +38,18 @@ this repo's code and against the running containers, not assumed.
    repo is the pretrained, frozen MoveNet `.tflite` file (mounted from
    outside Git) — see `CLAUDE.md` for why that's deliberate, not a gap.
 7. **Frontend API contracts** (`docs/api_contract.md`): the WebSocket stream
-   contract (`FrameEvent` in, `MeasurementEvent`/`QualityWarningEvent` out),
-   the session lifecycle state machine, and the fixed non-clinical summary
-   schema are all load-bearing — any change here needs Steve's review per
-   `AGENTS.md`, and nothing in this document proposes changing them.
-8. **Docs vs. code discrepancies found**: none currently open. One real one
-   existed and was fixed this session (not just a doc mismatch — an actual
-   runtime bug): `vision_service/app/inference.py` reported the MoveNet
+   contract (`FrameEvent` in; `MeasurementEvent`/`QualityWarningEvent` out with
+   optional transient `landmarks`; optional `voice_cue` with a bearer-token
+   `audio_url`), the session lifecycle state machine, and the fixed
+   non-clinical summary schema are all load-bearing — any change here needs
+   Steve's review per `AGENTS.md`, and nothing in this document proposes
+   changing them.
+8. **Docs vs. code discrepancies found**: none currently open as of 2026-12-13.
+   The stale “no landmarks” notes in `frontend/README.md`,
+   `docs/camera-setup.md` and `docs/frontend_guide.md` have been corrected; the
+   live stream now carries transient landmarks and optional voice cues. The
+   earlier real discrepancy existed and was fixed this session (not just a doc
+   mismatch — an actual runtime bug): `vision_service/app/inference.py` reported the MoveNet
    YAML's mapping version even in fixture/simulated mode, while the backend
    expected a distinct value for fixture sessions, causing every fixture-mode
    frame to fail `MAPPING_VERSION_MISMATCH`. See `docs/BACKEND_STATUS.md`'s
@@ -108,3 +113,20 @@ otherwise need new tests: `dropout.json` (temporary landmark/person loss),
 `noisy.json` (coordinate/angle jitter). This already covers most of what a
 "robust testing" pass would otherwise need to build from scratch for the
 *measurement* pipeline (as opposed to a classifier, which doesn't exist).
+
+## 2026-12-13 — doc sync
+
+- Live stream now carries transient selected landmarks and optional
+  `voice_cue`; landmarks are not persisted; voice audio requires the session
+  bearer token. Only `fixture`/`movenet` are vision modes; `sapien`/Meta Sapiens2
+  is not a mode.
+- Docs updated: root `README.md`, `ARCHITECTURE.md`, `api_contract.md`
+  (PROPOSED pending Steve), `backend_guide.md`, `frontend_guide.md`,
+  `camera-setup.md`, `model-smoke-test.md`, `vision_service/README.md`,
+  `BACKEND_STATUS.md`, `TASK_TRACKER.md`, `OVERNIGHT_VOICE_STATUS.md`, and the
+  visual reference. `frontend/README.md` and the PROPOSED API details still
+  need Steve's review per AGENTS.md.
+- Browser verification: setup→live reached `/live` with a fake camera/fixture;
+  86 frames sent, 0 received; no voice cue/audio observed; MoveNet not
+  browser-verified. Frontend 203/203; backend/vision suites green at the last
+  full gate.

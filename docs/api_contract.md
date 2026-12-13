@@ -14,12 +14,22 @@ patient-clinician assignment on the server. The UI may hide controls but is
 ## Current implementation status (feature/lennox; pending Steve review)
 
 The `feature/lennox` branch implements the documented HTTP handlers and the
-session WebSocket flow. Fixture-derived measurement and quality events carry
-`simulated: true`, and session summaries identify the fixture model version;
-there is no placeholder success response. The branch also contains additive
-contract details under **PROPOSED** below; Steve must review those shared API
-changes before merge. This status describes branch implementation and does not
-replace that review.
+session WebSocket flow, including the transient `landmarks` on measurement and
+quality_warning events and the optional `voice_cue` event. Fixture-derived
+events carry `simulated: true`, and session summaries identify the fixture
+model version; there is no placeholder success response. The live stream also
+uses `movenet` for real CPU inference when both the backend and vision service
+are set to that mode; `sapien`/Meta Sapiens2 is not a supported vision mode.
+The branch contains additive contract details under **PROPOSED** below (the
+landmark/audio details and the newer `started_at`/`comparison` fields); Steve
+must review those shared API changes before merge. This status describes branch
+implementation and does not replace that review.
+
+## Vision modes and stream payload
+
+- `VISION_MODE` is `fixture` or `movenet` only. `fixture` replays labelled synthetic keypoints (`simulated: true`, model version `fixture-*`); `movenet` runs real MoveNet SinglePose Lightning on CPU (`simulated: false`, model `movenet-singlepose-lightning`). `sapien`/Meta Sapiens2 is not a mode; the backend literal and vision service reject it.
+- The backend's `VISION_MODE` labels the session/model version and must match the vision service. The default/dev stack is fixture; the CPU overlay sets both to movenet. The vision service fails closed if the model is missing/invalid; there is no fixture fallback.
+- Measurement/quality_warning events add optional transient `landmarks` (selected hip/knee/ankle, normalized 0–1, `{x, y, confidence, valid}`) and optional `voice_cue` (fixed text plus `audio_url`). Landmarks are live-only and never persisted. Clients render landmarks over the live camera and must fetch `audio_url` with the session bearer token; captions are the fallback.
 
 ## HTTP endpoints
 
@@ -256,6 +266,13 @@ and need review before integration:
   non-clinical disclaimer, and persisted metadata.
 - Measurement and quality_warning events add simulated. Fixture-generated
   events set it to true, with a fixture model version.
+- Measurement and quality_warning events add landmarks: a map of named 2D
+  points `{x, y, confidence, valid}` in normalized frame coordinates (0-1).
+  The current stream carries the selected hip/knee/ankle points. Landmarks are
+  transient live-only data and are never persisted in session aggregates.
+  Clients should render them over the live camera (handling mirrored video if
+  the camera is mirrored) and must not treat them as clinical measurements.
+  The field is optional and additive; older clients can ignore it.
 - The current stream implementation accepts JSON frame events with a maximum
   encoded frame length of 2,000,000 characters. It drops frames that exceed the
   configured server-side rate, rejects non-increasing sequence/timestamps, and
@@ -399,7 +416,10 @@ and need review before integration:
     `text` is that id's fixed phrase. `audio_url` is a same-session,
     same-authorization GET on the cue audio (below) or null when synthesis is
     disabled, uncached, capped off, or failed; the text is authoritative and
-    clients must caption it regardless. `simulated` mirrors the engine frame
+    clients must caption it regardless. The client must fetch `audio_url` with
+    the session bearer token in the Authorization header and play the returned
+    MP3 (an `<audio>` element cannot attach that header); on any fetch or play
+    failure, keep the caption. `simulated` mirrors the engine frame
     (true in fixture mode). Cues are debounced (minimum gap, per-cue cooldown,
     consecutive-frame confirmation) and rep-count cues win over form cues.
     Whitelisted phrases are neutral movement instructions only; they contain

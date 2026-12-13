@@ -39,9 +39,11 @@ flowchart LR
   N -->|validated text or deterministic fallback| API
 ```
 
-The stream response is not a stored frame trace. Session reads return aggregate
-metrics and provenance; they do not currently return frame-by-frame angles,
-events, or landmarks for replay.
+The live stream response is not a stored frame trace. Measurement and
+quality_warning events include transient `landmarks` (selected hip/knee/ankle)
+and optional `voice_cue` events; landmarks are live-only and never persisted.
+Session reads return aggregate metrics and provenance; they do not return
+frame-by-frame angles, events, or landmarks for replay.
 
 Vision starts first, then API, then frontend (Compose `depends_on` health ordering).
 
@@ -187,6 +189,29 @@ math only, not MoveNet accuracy or clinical performance.
   key on the backend only; never in the frontend or a Vite variable. Private
   storage only if an approved asset is needed; no public patient bucket.
 
+### Demo sign-in accounts (synthetic only)
+
+The two seeded synthetic users in the live demo Supabase project can sign in
+through the frontend (Supabase email/password):
+
+| Role      | Email                                 | Password       |
+|-----------|---------------------------------------|----------------|
+| Patient   | `synthetic-patient@example.invalid`   | `patient123`   |
+| Clinician | `synthetic-clinician@example.invalid` | `clinician123` |
+
+- Passwords were set on 2026-12-13 through the GoTrue admin API (service-role
+  key, backend side) and verified with a password sign-in for each account.
+  The seed file itself still inserts an empty `encrypted_password`, so
+  re-seeding a fresh project gives accounts that cannot sign in until the
+  passwords are set again (Supabase dashboard → Authentication → Users, or
+  `PUT /auth/v1/admin/users/{id}` with `{"password": "..."}`).
+- These are deliberately weak, publicly documented demo credentials for fake
+  accounts. Never reuse them for any account that holds real data, and rotate
+  or delete them before any real-patient pilot.
+- With `AUTH_MODE=dev` + `APP_ENV=local` the backend skips Supabase entirely
+  and accepts the bearer tokens `demo-patient-token` / `demo-clinician-token`
+  (`backend/app/core/auth.py`) instead.
+
 ### Supabase MCP
 
 Configure and authenticate the remote Supabase MCP server for the intended
@@ -245,7 +270,12 @@ passed in a transaction that was rolled back.
 
 - `VISION_MODE=movenet` runs Google's MoveNet SinglePose Lightning model on CPU
   through LiteRT. The model is Apache-2.0 licensed and should be mounted from a
-  local directory outside Git.
+  local directory outside Git. Only `fixture` and `movenet` are supported;
+  `sapien`/Meta Sapiens2 is not a mode. `movenet` is the real path and
+  `fixture` is the default/dev deterministic replay. The backend's
+  `VISION_MODE` labels the session and must match the vision service; the CPU
+  overlay sets both to movenet. The vision service fails closed if the model is
+  missing/invalid; it does not fall back to fixture.
 - The COCO-17 landmark mapping is `vision_service/config/movenet_keypoint_mapping.yaml`.
   Left hip/knee/ankle are 11/13/15; right are 12/14/16, as published in Google's
   model card. A synthetic seated-figure overlay was visually reviewed;
@@ -256,7 +286,9 @@ passed in a transaction that was rolled back.
 - `VISION_MODE=fixture` (default) replays labelled synthetic keypoints. Every
   response has `simulated: true` and `model: fixture-simulated`. Never present
   it as real inference. Fixtures live in `fixtures/synthetic_keypoint_sequences/`;
-  `fixtures/approved_test_frames/` stays empty in Git.
+  `fixtures/approved_test_frames/` stays empty in Git. Fixture mode is not a
+  prerequisite for movenet; it is the deterministic path for tests/CI/demos
+  without camera images or weights.
 - Smoke test: see `docs/model-smoke-test.md`. Record model ID, file hash,
   runtime, image size and inference time; report pose quality separately from
   movement-engine math accuracy and end-to-end reliability.
@@ -333,7 +365,7 @@ The following gaps explain why some frontend views remain simulated or partial:
 | Patient session history | `GET /api/v1/patients/{id}/progress` returns `patient_id`, `sessions[]`, and `persisted`. Each session item is a `SessionSummaryResponse` with `session_id`, nested `metrics`, and (PROPOSED, pending Steve's review) `started_at`. | The frontend's history view expects `id` and flattened metric fields; the frontend adapter must map the wire shape. |
 | Clinician patient list | PROPOSED (pending Steve's review): `GET /api/v1/clinicians/me/patients` returns the calling clinician's active assignments as `{patient_id, display_name}`. Progress is readable for a patient by that patient or an assigned clinician. | The frontend patient selector does not call it yet. |
 | Protocol editor | `POST /api/v1/protocols` and `PATCH /api/v1/protocols/{id}` support authorized create/version updates. | The frontend editor does not call these endpoints. Protocol `parameters` is a flexible map; coordinate the UI's field names with `_protocol_configuration` and validate requests server-side. |
-| Session replay | `GET /api/v1/sessions/{id}` returns aggregate metrics, quality flags, status, and provenance. WebSocket events are delivered during the active stream. | There is no response field or endpoint for stored frame-by-frame angle/event history or landmarks. A real Recovery Twin trace cannot be loaded from current session reads. Any trace exposure needs a reviewed contract and data-handling decision. |
+| Session replay | `GET /api/v1/sessions/{id}` returns aggregate metrics, quality flags, status, and provenance. WebSocket events are delivered during the active stream. | The live stream includes transient landmarks, but there is no response field or endpoint for stored frame-by-frame angle/event history or landmarks. A real Recovery Twin trace cannot be loaded from current session reads. Any trace exposure needs a reviewed contract and data-handling decision. |
 | Prior-session comparison | `_previous_comparable_session()` selects the latest completed session for the same patient that started strictly earlier (compared as parsed instants), with the same `protocol_id`, `protocol_version`, `model_version`, `keypoint_mapping_version` and `analytics_version`. Both the NVIDIA prompt and the deterministic fallback list the two sessions' values side by side without computing a difference. The summary response's PROPOSED `comparison` object carries the prior session ID, start time, identity, canonical metrics and quality flags, or `null`. | The UI cannot choose a different comparison session (by design). A cached summary keeps the comparison it was generated with; summaries cached before this field return `comparison: null`. |
 
 For the currently intended user-facing record, prefer the existing session
@@ -407,8 +439,10 @@ the same narrow integration using the existing movement-session records.
    after mapping request parameters, approval/version behavior, and validation
    errors. The current UI's local “save” is not a backend write.
 4. Keep replay fixture-only until an approved contract and persistence policy
-   support returning real per-frame measurements. Do not add raw video
-   retention; `STORE_RAW_VIDEO` must remain false.
+   support returning real per-frame measurements. The live stream may include
+   transient landmarks and voice cues, but they are not persisted; aggregate
+   session reads remain aggregate-only. Do not add raw video retention;
+   `STORE_RAW_VIDEO` must remain false.
 5. Complete clinical, privacy, and legal review before any patient-facing use
    of MoveNet measurements or generated summaries. Projected angles remain
    unvalidated estimates.
@@ -489,3 +523,29 @@ HTTP/PostgREST behavior are covered by mocks at the HTTP/JWT layer. Separately,
 the corrective migrations, table grants, RLS policies, and atomic RPCs were
 checked against the connected Supabase project with synthetic records in a
 rollback-only transaction. No real patient data was used.
+
+## 2026-12-13 — current state (landmarks, voice, routing, docs)
+
+- Measurement and quality_warning events now include optional transient
+  `landmarks` (selected hip/knee/ankle, normalized 0–1). The frontend renders
+  them in a `PoseOverlay`; they are live-only and never persisted. Voice cues
+  are backend-only: `voice_cue` carries fixed text plus an `audio_url` that the
+  client fetches with the session bearer token; captions are the fallback, and
+  no cue data is persisted.
+- Setup→live now navigates to `/sessions/{id}/live?start=1` and remounts the
+  live screen via `RouteRemountProvider`, so the live screen mounts reliably.
+  A fake-camera fixture browser run reached `/live`, rendered the overlay, and
+  opened the WebSocket with 86 frames sent, but received 0 messages; no
+  `voice_cue` or audio was observed. MoveNet was not browser-verified in that
+  run. Full frontend suite: 203/203, typecheck/build clean; backend/vision
+  suites green at the last full gate.
+- Vision modes are only `fixture` and `movenet`; `sapien`/Meta Sapiens2 is not
+  a mode. The default/dev stack is fixture; the CPU overlay sets both backend
+  and vision to movenet. The backend/vision `VISION_MODE` must match.
+- Docs updated here and in `frontend/README.md`, `docs/camera-setup.md`,
+  `docs/frontend_guide.md`, `docs/model-smoke-test.md`,
+  `vision_service/README.md`, `docs/movenet_pipeline_status.md`,
+  `docs/demo-runbook.md`, `docs/BACKEND_STATUS.md`, `TASK_TRACKER.md`, and
+  `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED details in
+  `docs/api_contract.md` still need Steve's review per AGENTS.md. No code was
+  changed in this doc pass.

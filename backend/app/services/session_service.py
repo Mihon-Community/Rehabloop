@@ -366,6 +366,16 @@ class SessionService:
             )
             for name, point in vision.landmarks.items()
         }
+        # Landmarks are transient live-only data; aggregates store metrics only.
+        landmark_payload = {
+            name: {
+                "x": point.x,
+                "y": point.y,
+                "confidence": point.confidence,
+                "valid": point.valid,
+            }
+            for name, point in landmarks.items()
+        }
         result = engine.process(
             landmarks,
             vision.timestamp_ms,
@@ -395,6 +405,7 @@ class SessionService:
                 "quality": {"usable": True, "reason": None, "confidence": confidence},
                 "model_version": vision.model,
                 "simulated": vision.simulated,
+                "landmarks": landmark_payload,
             }
         reason = result.quality_flags[0] if result.quality_flags else "MEASUREMENT_UNAVAILABLE"
         return {
@@ -406,6 +417,7 @@ class SessionService:
             "rep_count": result.rep_count,
             "model_version": vision.model,
             "simulated": vision.simulated,
+            "landmarks": landmark_payload,
         }
 
     def _voice_cue(self, session_id: str, result: EngineFrameResult) -> VoiceCue | None:

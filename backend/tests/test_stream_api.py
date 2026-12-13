@@ -183,6 +183,33 @@ def test_session_runs_through_real_routes_and_fixture_stream() -> None:
         assert summary.json()["persisted"] is False
 
 
+def test_stream_includes_pose_landmarks_in_measurement_events() -> None:
+    data, vision = _fixture_frames()
+    with _make_client(vision) as client:
+        session_id, token = _create_and_start(client)
+        with client.websocket_connect(
+            f"/api/v1/sessions/{session_id}/stream?token={token}"
+        ) as websocket:
+            source = data["frames"][0]
+            websocket.send_json(
+                {
+                    "type": "frame",
+                    "session_id": session_id,
+                    "sequence": source["sequence"],
+                    "timestamp_ms": source["timestamp_ms"],
+                    "image_b64": "c3ludGhldGlj",
+                }
+            )
+            event = _next_event(websocket, "measurement")
+            landmarks = event["landmarks"]
+            assert {"selected_hip", "selected_knee", "selected_ankle"} <= landmarks.keys()
+            for point in landmarks.values():
+                assert set(point) == {"x", "y", "confidence", "valid"}
+                assert 0.0 <= point["x"] <= 1.0
+                assert 0.0 <= point["y"] <= 1.0
+            assert event["landmarks"]["selected_hip"]["valid"] is True
+
+
 def test_stream_requires_valid_session_bound_token() -> None:
     _data, vision = _fixture_frames()
     with _make_client(vision) as client:
