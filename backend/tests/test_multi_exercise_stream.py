@@ -473,6 +473,55 @@ def test_new_exercise_stream_emits_arm_voice_cues(tmp_path) -> None:
     assert all(cue["text"] == cue_text(cue["cue_id"]) for cue in cues)
 
 
+def test_arm_summary_names_the_measured_joint() -> None:
+    from app.services.nvidia_summary import deterministic_summary
+    from app.services.schemas_metrics import SessionMetrics
+
+    metrics = SessionMetrics(
+        completed_reps=6,
+        target_reps=8,
+        projected_angle_min_deg=95.0,
+        projected_angle_max_deg=115.0,
+        exercise_type="elbow_flexion",
+        measured_joint="elbow",
+        side="left",
+        target_range_hit_count=8,
+        usable_frame_pct=95.0,
+    )
+    result = deterministic_summary(metrics)
+    text = " ".join(
+        [result.what_was_measured, *result.observed_values, result.data_quality_note]
+    ).lower()
+    assert "elbow" in text
+    assert "knee" not in text
+
+
+def test_arm_review_record_uses_generic_angle_keys_and_joint_label() -> None:
+    from app.services.review_record import _active_measures, _quality_notes
+
+    metrics = {
+        "exercise_type": "elbow_flexion",
+        "measured_joint": "elbow",
+        "projected_angle_min_deg": 95.0,
+        "projected_angle_max_deg": 115.0,
+        "usable_frame_pct": 95.0,
+    }
+    measures = _active_measures(metrics)
+    assert [m.key for m in measures] == [
+        "completed_reps",
+        "target_reps",
+        "projected_angle_min_deg",
+        "projected_angle_max_deg",
+        "usable_frame_pct",
+        "median_rep_duration_seconds",
+        "session_duration_seconds",
+    ]
+    assert "elbow" in measures[2].label.lower()
+    notes = " ".join(_quality_notes(metrics, [])).lower()
+    assert "elbow" in notes
+    assert "knee" not in notes
+
+
 def test_follow_up_refuses_different_side() -> None:
     service = SessionService(_settings(), InMemoryRepository(), SessionTokenStore())
     current = {

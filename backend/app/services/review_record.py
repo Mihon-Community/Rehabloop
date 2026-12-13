@@ -34,8 +34,8 @@ from ..schemas.review_record import (
     ReviewQuality,
     ReviewRecordResponse,
 )
+from .exercise_catalog import require_exercise
 from .nvidia_summary import (
-    ANGLE_NOTE,
     ANGLE_UNAVAILABLE,
     CLINICIAN_REVIEW_NOTE,
     NON_CLINICAL_DISCLAIMER,
@@ -152,6 +152,47 @@ MEASURES: tuple[_Measure, ...] = (
 _ANGLE_KEYS = ("projected_knee_angle_min_deg", "projected_knee_angle_max_deg")
 
 
+def _active_measures(metrics: dict[str, Any]) -> tuple[_Measure, ...]:
+    """The measure definitions for a session's exercise.
+
+    Knee sessions keep the exact historical keys and labels. Other exercises
+    use the generic projected-angle keys and name their measured joint.
+    """
+    exercise_type = metrics.get("exercise_type") or "knee_extension"
+    if exercise_type == "knee_extension":
+        return MEASURES
+    exercise = require_exercise(exercise_type)
+    joint = exercise.measured_joint
+    angle = (
+        _Measure(
+            "projected_angle_min_deg",
+            f"Lowest projected {joint} angle (estimate)",
+            "degrees",
+            "Rounded 2D estimate from one camera view.",
+            _with_unit(" degrees"),
+            ANGLE_UNAVAILABLE,
+        ),
+        _Measure(
+            "projected_angle_max_deg",
+            f"Highest projected {joint} angle (estimate)",
+            "degrees",
+            "Rounded 2D estimate from one camera view.",
+            _with_unit(" degrees"),
+            ANGLE_UNAVAILABLE,
+        ),
+    )
+    return (MEASURES[0], MEASURES[1], *angle, *MEASURES[4:])
+
+
+def _angle_note(metrics: dict[str, Any]) -> str:
+    exercise_type = metrics.get("exercise_type") or "knee_extension"
+    joint = require_exercise(exercise_type).measured_joint
+    return (
+        f"{joint.capitalize()} angles are rounded 2D estimates projected from a "
+        "single camera view, not clinical measurements."
+    )
+
+
 def _stored_number(metrics: dict[str, Any], key: str) -> float | int | None:
     """The stored value as-is if it is a finite number, else None (never coerced)."""
     value = metrics.get(key)
@@ -172,13 +213,19 @@ def _quality_notes(metrics: dict[str, Any], flags: list[str]) -> list[str]:
     usable = _stored_number(metrics, "usable_frame_pct")
     notes = [
         usable_frames_note(usable) if usable is not None else USABLE_FRAMES_MISSING_NOTE,
-        *flag_notes(flags),
+        *flag_notes(flags, metrics.get("exercise_type") or "knee_extension"),
     ]
-    missing = [m.label for m in MEASURES if _stored_number(metrics, m.key) is None]
+    measures = _active_measures(metrics)
+    missing = [m.label for m in measures if _stored_number(metrics, m.key) is None]
     if missing:
         notes.append("No value was recorded for: " + ", ".join(missing) + ".")
-    if any(_stored_number(metrics, key) is not None for key in _ANGLE_KEYS):
-        notes.append(ANGLE_NOTE)
+    angle_keys = (
+        _ANGLE_KEYS
+        if metrics.get("exercise_type") in (None, "knee_extension")
+        else ("projected_angle_min_deg", "projected_angle_max_deg")
+    )
+    if any(_stored_number(metrics, key) is not None for key in angle_keys):
+        notes.append(_angle_note(metrics))
     return notes
 
 
@@ -279,7 +326,7 @@ class ReviewRecordService:
                 if previous_metrics is not None
                 else None,
             )
-            for measure in MEASURES
+            for measure in _active_measures(current_metrics)
         ]
         previous_ref = None
         if previous_record is not None:

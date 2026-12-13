@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict
 
 from ..core.config import Settings
 from ..schemas.summary import SummaryResult
+from .exercise_catalog import Exercise, require_exercise
 from .schemas_metrics import SessionMetrics
 
 _logger = logging.getLogger(__name__)
@@ -91,7 +92,7 @@ FLAG_NOTES: tuple[tuple[frozenset[str], str], ...] = (
     ),
     (
         frozenset({"LANDMARK_CONFIDENCE_LOW", "LANDMARKS_MISSING", "REQUIRED_LANDMARK_MISSING"}),
-        "Some frames were left out because the hip, knee or ankle could not be located reliably.",
+        "Some frames were left out because the {joints} could not be located reliably.",
     ),
     (
         frozenset({"LANDMARK_DISCONTINUITY"}),
@@ -121,12 +122,64 @@ FLAG_NOTES: tuple[tuple[frozenset[str], str], ...] = (
         frozenset({"CAMERA_SIDE_VIEW_ASSUMED"}),
         "The measurements assume a side-on camera view.",
     ),
+    (
+        frozenset({"CAMERA_VIEW_ASSUMED"}),
+        "The measurements assume the camera view recorded in the protocol.",
+    ),
 )
 _KNOWN_FLAGS = frozenset().union(*(codes for codes, _ in FLAG_NOTES))
+
+
+# Kept as a module constant for existing importers/tests: the knee-specific
+# wording. Reports for other exercises use _angle_note instead.
 ANGLE_NOTE = (
     "Knee angles are rounded 2D estimates projected from a single camera view, not "
     "clinical measurements."
 )
+
+
+def _exercise(metrics: SessionMetrics) -> Exercise:
+    try:
+        return require_exercise(metrics.exercise_type or "knee_extension")
+    except KeyError:
+        return require_exercise("knee_extension")
+
+
+def _joint_label(metrics: SessionMetrics) -> str:
+    return _exercise(metrics).measured_joint or "knee"
+
+
+def _joint_title(metrics: SessionMetrics) -> str:
+    return _joint_label(metrics).capitalize()
+
+
+def _angle_note(metrics: SessionMetrics) -> str:
+    return (
+        f"{_joint_title(metrics)} angles are rounded 2D estimates projected from a "
+        "single camera view, not clinical measurements."
+    )
+
+
+def _default_overview(metrics: SessionMetrics, comparing: bool) -> str:
+    exercise_id = metrics.exercise_type or "knee_extension"
+    if exercise_id == "knee_extension":
+        base = DEFAULT_OVERVIEW
+    else:
+        exercise = _exercise(metrics)
+        name = exercise.name.lower()
+        joint = _joint_label(metrics).lower()
+        base = (
+            f"RehabLoop counted completed {name} repetitions against the target set in "
+            f"the protocol and estimated the {joint} angle in each usable video frame. "
+            "Only frames that passed the landmark quality checks were used."
+        )
+    if comparing:
+        return base + (
+            " Each value is listed next to the same measure from the previous session "
+            "on the same protocol, exactly as recorded; no difference has been calculated."
+        )
+    return base
+
 
 DEFAULT_OVERVIEW = (
     "RehabLoop counted completed knee-extension repetitions against the target set in "
@@ -166,7 +219,16 @@ UNKNOWN_FLAGS_NOTE = "Additional quality flags were recorded for this session."
 
 
 def _angle_range(metrics: SessionMetrics) -> str | None:
-    low, high = metrics.projected_knee_angle_min_deg, metrics.projected_knee_angle_max_deg
+    low = (
+        metrics.projected_angle_min_deg
+        if metrics.projected_angle_min_deg is not None
+        else metrics.projected_knee_angle_min_deg
+    )
+    high = (
+        metrics.projected_angle_max_deg
+        if metrics.projected_angle_max_deg is not None
+        else metrics.projected_knee_angle_max_deg
+    )
     if low is None or high is None:
         return None
     return f"{_value(low)} to {_value(high)} degrees"
@@ -194,7 +256,7 @@ def report_values(metrics: SessionMetrics, previous: SessionMetrics | None = Non
             comparing,
         ),
         _row(
-            "Projected knee-angle range",
+            f"Projected {_joint_label(metrics).lower()}-angle range",
             _angle_range(metrics) or unavailable,
             (_angle_range(previous) or "not available") if previous else None,
             comparing,
@@ -244,20 +306,27 @@ def usable_frames_note(usable_frame_pct: float) -> str:
     return f"{_value(usable_frame_pct)}% of sampled frames passed the landmark quality checks."
 
 
-def flag_notes(quality_flags: Iterable[str]) -> list[str]:
+def flag_notes(quality_flags: Iterable[str], exercise_type: str = "knee_extension") -> list[str]:
     """Plain-English sentences for quality flags, in FLAG_NOTES order; unknown
     flags get one generic sentence rather than being hidden or shown raw."""
     flags = set(quality_flags)
-    notes = [note for codes, note in FLAG_NOTES if flags & codes]
+    joints = "hip, knee or ankle" if exercise_type == "knee_extension" else "the required joints"
+    notes = [note.format(joints=joints) for codes, note in FLAG_NOTES if flags & codes]
     if flags - _KNOWN_FLAGS:
         notes.append(UNKNOWN_FLAGS_NOTE)
     return notes
 
 
 def quality_note(metrics: SessionMetrics, quality_flags: Iterable[str] = ()) -> str:
-    sentences = [usable_frames_note(metrics.usable_frame_pct), *flag_notes(quality_flags)]
-    if metrics.projected_knee_angle_min_deg is not None:
-        sentences.append(ANGLE_NOTE)
+    sentences = [
+        usable_frames_note(metrics.usable_frame_pct),
+        *flag_notes(quality_flags, metrics.exercise_type or "knee_extension"),
+    ]
+    if (
+        metrics.projected_angle_min_deg is not None
+        or metrics.projected_knee_angle_min_deg is not None
+    ):
+        sentences.append(_angle_note(metrics))
     return " ".join(sentences)
 
 
@@ -270,7 +339,7 @@ def build_report(
     model_id: str | None,
 ) -> SummaryResult:
     from_model = overview is not None
-    fallback = DEFAULT_COMPARISON_OVERVIEW if previous_metrics else DEFAULT_OVERVIEW
+    fallback = _default_overview(metrics, comparing=previous_metrics is not None)
     return SummaryResult(
         headline=report_headline(metrics, previous_metrics),
         what_was_measured=overview if overview is not None else fallback,
@@ -297,24 +366,46 @@ def build_prompt(
     metrics: SessionMetrics, previous_metrics: SessionMetrics | None = None
 ) -> tuple[str, str]:
     """Prompt for the overview only. The user message holds numeric metrics only."""
-    system = (
-        "You write the overview paragraph of a movement-measurement report from a home "
-        "knee-extension exercise app. The report already lists every measured value, so "
-        "do not repeat them. In two or three short, plain-English sentences (60 words at "
-        "most), explain "
-        "what was measured and how to read the values: completed repetitions are counted "
-        "against the target set in the exercise protocol, the knee angle is a projected "
-        "estimate from a single camera view rather than a clinical measurement, and only "
-        "video frames that passed quality checks are used. You may say in words how much of "
-        "the recording was usable, for example most of it or about half of it. "
-        "Do not write any numbers, digits or number words. Do not judge or rank the "
-        "values, and do not describe them as good, bad, normal or abnormal. Do not "
-        "diagnose, give advice, or mention treatment, medication, recovery, safety or "
-        "injury. Write in a neutral third person for a patient and their physiotherapist, "
-        "and describe the report as a record of measurements, not as a performance. "
-        "Never use the snake_case field names. Return a JSON object with a single key, "
-        "overview, whose value is the paragraph."
-    )
+    if metrics.exercise_type == "knee_extension":
+        system = (
+            "You write the overview paragraph of a movement-measurement report from a home "
+            "knee-extension exercise app. The report already lists every measured value, so "
+            "do not repeat them. In two or three short, plain-English sentences (60 words at "
+            "most), explain "
+            "what was measured and how to read the values: completed repetitions are counted "
+            "against the target set in the exercise protocol, the knee angle is a projected "
+            "estimate from a single camera view rather than a clinical measurement, and only "
+            "video frames that passed quality checks are used. You may say in words how much of "
+            "the recording was usable, for example most of it or about half of it. "
+            "Do not write any numbers, digits or number words. Do not judge or rank the "
+            "values, and do not describe them as good, bad, normal or abnormal. Do not "
+            "diagnose, give advice, or mention treatment, medication, recovery, safety or "
+            "injury. Write in a neutral third person for a patient and their physiotherapist, "
+            "and describe the report as a record of measurements, not as a performance. "
+            "Never use the snake_case field names. Return a JSON object with a single key, "
+            "overview, whose value is the paragraph."
+        )
+    else:
+        exercise = _exercise(metrics)
+        joint = _joint_label(metrics)
+        system = (
+            "You write the overview paragraph of a movement-measurement report from a home "
+            f"{exercise.name.lower()} exercise app. The report already lists every measured "
+            "value, so do not repeat them. In two or three short, plain-English sentences "
+            "(60 words at most), explain what was measured and how to read the values: "
+            "completed repetitions are counted against the target set in the exercise "
+            f"protocol, the {joint.lower()} angle is a projected estimate from a single "
+            "camera view rather than a clinical measurement, and only video frames that "
+            "passed quality checks are used. You may say in words how much of the recording "
+            "was usable, for example most of it or about half of it. Do not write any "
+            "numbers, digits or number words. Do not judge or rank the values, and do not "
+            "describe them as good, bad, normal or abnormal. Do not diagnose, give advice, "
+            "or mention treatment, medication, recovery, safety or injury. Write in a "
+            "neutral third person for a patient and their physiotherapist, and describe the "
+            "report as a record of measurements, not as a performance. Never use the "
+            "snake_case field names. Return a JSON object with a single key, overview, "
+            "whose value is the paragraph."
+        )
     payload: dict[str, Any] = {"current": metrics.model_dump(mode="json", exclude_none=True)}
     if previous_metrics is not None:
         system += (
