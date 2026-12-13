@@ -47,6 +47,48 @@ values (
   now(), true
 ) on conflict (id) do update set parameters = excluded.parameters;
 
+-- Demonstration protocols for the generalized single-joint exercises. The
+-- band values are synthetic geometry matched to the fixture sequences, not
+-- medical thresholds; clinicians must supply their own protocol parameters.
+insert into public.exercise_protocols
+  (id, patient_id, clinician_id, protocol_name, version, parameters, approved_at, active)
+values (
+  '00000000-0000-0000-0000-000000000102',
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  'Elbow flexion — demonstration protocol', 1,
+  '{"exercise_type":"elbow_flexion","side":"left","target_reps":8,
+    "target_min_deg":95,"target_max_deg":115,
+    "rest_min_deg":150,"rest_max_deg":175,"hold_ms":400}'::jsonb,
+  now(), true
+) on conflict (id) do update set parameters = excluded.parameters;
+
+insert into public.exercise_protocols
+  (id, patient_id, clinician_id, protocol_name, version, parameters, approved_at, active)
+values (
+  '00000000-0000-0000-0000-000000000103',
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  'Shoulder abduction — demonstration protocol', 1,
+  '{"exercise_type":"shoulder_abduction","side":"right","target_reps":8,
+    "target_min_deg":95,"target_max_deg":115,
+    "rest_min_deg":150,"rest_max_deg":175,"hold_ms":400}'::jsonb,
+  now(), true
+) on conflict (id) do update set parameters = excluded.parameters;
+
+insert into public.exercise_protocols
+  (id, patient_id, clinician_id, protocol_name, version, parameters, approved_at, active)
+values (
+  '00000000-0000-0000-0000-000000000104',
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  'Shoulder flexion — demonstration protocol', 1,
+  '{"exercise_type":"shoulder_flexion","side":"left","target_reps":8,
+    "target_min_deg":95,"target_max_deg":115,
+    "rest_min_deg":150,"rest_max_deg":175,"hold_ms":400}'::jsonb,
+  now(), true
+) on conflict (id) do update set parameters = excluded.parameters;
+
 -- Consent record for the synthetic patient.
 insert into public.consent_records (id, patient_id, consent_version, purpose)
 values ('44444444-4444-4444-8444-444444444444',
