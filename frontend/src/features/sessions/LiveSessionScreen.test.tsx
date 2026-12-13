@@ -15,6 +15,25 @@ vi.mock('../../lib/api', () => ({
     startSession: vi.fn(),
     completeSession: vi.fn(),
     abortSession: vi.fn(),
+    getExercises: vi.fn(async () => [
+      {
+        id: 'elbow_flexion',
+        name: 'Elbow flexion',
+        measured_joint: 'elbow',
+        landmarks: {
+          left: ['left_shoulder', 'left_elbow', 'left_wrist'],
+          right: ['right_shoulder', 'right_elbow', 'right_wrist'],
+        },
+        camera_view: 'side',
+        direction: 'closes',
+        visibility: 'arm',
+        cue_ids: [],
+        mapping_version: 'test-map',
+        movenet_mapping_version: 'test-map',
+        analytics_version: 'test-analytics',
+        enabled: true,
+      },
+    ]),
   },
   fetchCueAudioObjectUrl: vi.fn(),
   sessionStreamUrl: vi.fn(() => 'ws://localhost:8000/test-stream'),
@@ -121,7 +140,7 @@ describe('LiveSessionScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  function renderLive() {
+  function renderLive(routeState: Record<string, unknown> = {}) {
     return render(
       <MemoryRouter
         future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
@@ -132,6 +151,7 @@ describe('LiveSessionScreen', () => {
               streamToken: 'token-1',
               consentRecordId: 'consent-1',
               protocolName: 'Synthetic protocol',
+              ...routeState,
             },
           },
         ]}
@@ -330,6 +350,44 @@ describe('LiveSessionScreen', () => {
     expect(overlay.querySelector('[data-joint="selected_knee"]')).toHaveAttribute('cy', '1.5');
     expect(overlay.querySelector('[data-joint="selected_ankle"]')).toHaveAttribute('cx', '1.68');
     expect(overlay.querySelector('[data-segment="thigh"]')).toHaveAttribute('x2', '2');
+  });
+
+  it('draws the catalog triplet for an elbow session', async () => {
+    renderLive({
+      exerciseType: 'elbow_flexion',
+      side: 'left',
+      landmarkNames: ['left_shoulder', 'left_elbow', 'left_wrist'],
+    });
+
+    expect(await screen.findByText('Streaming')).toBeInTheDocument();
+    MockWebSocket.instances[0].emit({
+      type: 'measurement',
+      sequence: 2,
+      timestamp_ms: 200,
+      projected_knee_angle_deg: 0,
+      projected_angle_deg: 112.5,
+      exercise_type: 'elbow_flexion',
+      measured_joint: 'elbow',
+      side: 'left',
+      rep_count: 0,
+      state: 'EXTENDING',
+      quality: { usable: true, reason: null, confidence: 0.9 },
+      model_version: 'fixture-simulated',
+      simulated: true,
+      landmarks: {
+        left_shoulder: { x: 0.2, y: 0.4, confidence: 0.95, valid: true },
+        left_elbow: { x: 0.5, y: 0.5, confidence: 0.95, valid: true },
+        left_wrist: { x: 0.65, y: 0.75, confidence: 0.95, valid: true },
+      },
+    });
+
+    expect(await screen.findByText('Projected elbow angle estimate')).toBeInTheDocument();
+    const overlay = await screen.findByTestId('pose-overlay');
+    expect(overlay.querySelector('[data-joint="left_shoulder"]')).toHaveAttribute('cx', '0.8');
+    expect(overlay.querySelector('[data-joint="left_elbow"]')).toHaveAttribute('cx', '2');
+    expect(overlay.querySelector('[data-joint="left_wrist"]')).toHaveAttribute('cx', '2.6');
+    expect(overlay.querySelector('[data-segment="upper arm"]')).toBeInTheDocument();
+    expect(overlay.querySelector('[data-segment="forearm"]')).toBeInTheDocument();
   });
 
   it('plays a voice cue by fetching its authenticated MP3', async () => {

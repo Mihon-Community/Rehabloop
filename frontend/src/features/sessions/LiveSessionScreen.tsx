@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Eye,
@@ -29,13 +29,24 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { api, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
+import {
+  frameTimestampStorageKey,
+  nextFrameTimestamp,
+  readLastFrameTimestamp,
+  writeLastFrameTimestamp,
+} from '../../lib/stream';
 import { isUuid } from '../../lib/data';
 import {
   getActiveCameraStream,
   setActiveCameraStream,
   stopActiveCameraStream,
 } from '../../lib/camera';
-import { initialStreamState, reduceStreamEvent, isVoiceCueEvent, type StreamState } from '../../lib/stream';
+import {
+  initialStreamState,
+  reduceStreamEvent,
+  isVoiceCueEvent,
+  type StreamState,
+} from '../../lib/stream';
 import type {
   MeasurementEvent,
   QualityWarningEvent,
@@ -43,55 +54,61 @@ import type {
   StreamLandmark,
   VoiceCueEvent,
 } from '../../types';
+import { exerciseTriplet, loadExercises, type Exercise } from '../../lib/data';
 import { useSessionLinks } from './sessionLinks';
 
 type LiveRouteState = {
   streamToken?: string;
   consentRecordId?: string;
   protocolName?: string;
+  exerciseType?: string;
+  side?: 'left' | 'right';
+  landmarkNames?: [string, string, string];
+  /** Server session start, so frame timestamps stay monotonic after a remount. */
+  startedAt?: string;
 };
 
 function PoseOverlay({
   landmarks,
   usable,
+  landmarkNames = ['selected_hip', 'selected_knee', 'selected_ankle'],
+  segmentLabels = ['thigh', 'shin'],
 }: {
   landmarks?: Record<string, StreamLandmark>;
   usable: boolean;
+  landmarkNames?: [string, string, string];
+  segmentLabels?: [string, string];
 }) {
-  const hip = landmarks?.selected_hip;
-  const knee = landmarks?.selected_knee;
-  const ankle = landmarks?.selected_ankle;
-  if (!usable || !hip?.valid || !knee?.valid || !ankle?.valid) return null;
+  const [a, b, c] = landmarkNames;
+  const first = landmarks?.[a];
+  const second = landmarks?.[b];
+  const third = landmarks?.[c];
+  if (!usable || !first?.valid || !second?.valid || !third?.valid) return null;
   // The camera is 4:3 and the overlay matches that box; coordinates are the
   // backend's normalized 0-1 frame points.
   const x = (point: StreamLandmark) => point.x * 4;
   const y = (point: StreamLandmark) => point.y * 3;
   return (
-    <svg
-      className="pose-overlay"
-      viewBox="0 0 4 3"
-      aria-hidden="true"
-      data-testid="pose-overlay"
-    >
+    <svg className="pose-overlay" viewBox="0 0 4 3" aria-hidden="true" data-testid="pose-overlay">
       <line
-        data-segment="thigh"
-        x1={x(hip)}
-        y1={y(hip)}
-        x2={x(knee)}
-        y2={y(knee)}
+        data-segment={segmentLabels[0]}
+        x1={x(first)}
+        y1={y(first)}
+        x2={x(second)}
+        y2={y(second)}
         strokeWidth={0.06}
       />
       <line
-        data-segment="shin"
-        x1={x(knee)}
-        y1={y(knee)}
-        x2={x(ankle)}
-        y2={y(ankle)}
+        data-segment={segmentLabels[1]}
+        x1={x(second)}
+        y1={y(second)}
+        x2={x(third)}
+        y2={y(third)}
         strokeWidth={0.06}
       />
-      <circle data-joint="selected_hip" cx={x(hip)} cy={y(hip)} r={0.12} />
-      <circle data-joint="selected_knee" cx={x(knee)} cy={y(knee)} r={0.12} />
-      <circle data-joint="selected_ankle" cx={x(ankle)} cy={y(ankle)} r={0.12} />
+      <circle data-joint={a} cx={x(first)} cy={y(first)} r={0.12} />
+      <circle data-joint={b} cx={x(second)} cy={y(second)} r={0.12} />
+      <circle data-joint={c} cx={x(third)} cy={y(third)} r={0.12} />
     </svg>
   );
 }
@@ -114,13 +131,55 @@ export function LiveSessionScreen() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const sequenceRef = useRef(0);
-  const sessionStartAtRef = useRef(Date.now());
+  const sessionStartAtRef = useRef(
+    routeState.startedAt ? Date.parse(routeState.startedAt) || Date.now() : Date.now(),
+  );
+  // Persist the last timestamp per session across remounts/reloads. A remount
+  // can reset component refs, and restarting the clock makes the backend reject
+  // the first frames with TEMPORAL_GAP or NON_MONOTONIC_TIMESTAMP.
+  const timestampStorageKey = frameTimestampStorageKey(sessionId);
+  const lastTimestampRef = useRef<number>(-1);
   const manualCloseRef = useRef(false);
 
   const [streamToken, setStreamToken] = useState(routeState.streamToken ?? '');
   const [consentRecordId] = useState(routeState.consentRecordId ?? '');
   const [protocolName] = useState(routeState.protocolName ?? 'Assigned protocol');
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const exerciseType = routeState.exerciseType ?? 'knee_extension';
+  const side: 'left' | 'right' = routeState.side ?? 'left';
+  const exercise = useMemo(
+    () => exercises.find((item) => item.id === exerciseType) ?? null,
+    [exercises, exerciseType],
+  );
+  const landmarkNames = useMemo<[string, string, string]>(
+    () =>
+      routeState.landmarkNames ??
+      exerciseTriplet(exercise, side) ?? ['selected_hip', 'selected_knee', 'selected_ankle'],
+    [routeState.landmarkNames, exercise, side],
+  );
+  const segmentLabels: [string, string] = exercise
+    ? exercise.measured_joint === 'knee'
+      ? ['thigh', 'shin']
+      : exercise.measured_joint === 'elbow'
+        ? ['upper arm', 'forearm']
+        : ['torso', 'upper arm']
+    : ['thigh', 'shin'];
+  const jointLabel = exercise?.measured_joint ?? 'knee';
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(getActiveCameraStream());
+  useEffect(() => {
+    let mounted = true;
+    loadExercises()
+      .then((result) => {
+        if (mounted) setExercises(result.data);
+      })
+      .catch(() => {
+        if (mounted) setExercises([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const [paused, setPaused] = useState(!getActiveCameraStream() || !routeState.streamToken);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [abortConfirmOpen, setAbortConfirmOpen] = useState(false);
@@ -210,6 +269,13 @@ export function LiveSessionScreen() {
     [voiceMuted, stopVoiceCueAudio, drainVoiceCueQueue],
   );
 
+  // Recover the last frame timestamp after a remount so the first frame on a
+  // new socket is never older than the engine's last accepted timestamp.
+  useEffect(() => {
+    if (!timestampStorageKey || typeof window === 'undefined') return;
+    lastTimestampRef.current = readLastFrameTimestamp(timestampStorageKey);
+  }, [timestampStorageKey]);
+
   // The socket effect is created once per stream; keep it calling the latest
   // handler (e.g. after a mute toggle) without reconnecting.
   const handleVoiceCueRef = useRef(handleVoiceCue);
@@ -266,7 +332,16 @@ export function LiveSessionScreen() {
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
             const encoded = canvas.toDataURL('image/jpeg', 0.65).split(',', 2)[1];
             if (!encoded) return;
-            const timestamp = Math.max(0, Date.now() - sessionStartAtRef.current);
+            // Wall-clock elapsed since the server-side session start. The
+            // max with the previous timestamp keeps the stream monotonic even
+            // if the live screen remounts (pause/resume or reload), which the
+            // backend rejects with NON_MONOTONIC_TIMESTAMP.
+            const timestamp = nextFrameTimestamp(
+              Math.max(0, Date.now() - sessionStartAtRef.current),
+              lastTimestampRef.current,
+            );
+            lastTimestampRef.current = timestamp;
+            writeLastFrameTimestamp(timestampStorageKey, timestamp);
             socket.send(
               JSON.stringify({
                 type: 'frame',
@@ -474,7 +549,9 @@ export function LiveSessionScreen() {
 
   const latest = stream.latest;
   // Live display rounds to whole degrees; the stored session result keeps one decimal place.
-  const angle = latest ? Math.round(latest.projected_knee_angle_deg) : null;
+  const angle = latest
+    ? Math.round(latest.projected_angle_deg ?? latest.projected_knee_angle_deg)
+    : null;
   const sessionPhase = paused ? 'paused' : connected ? 'streaming' : 'connecting';
 
   return (
@@ -491,286 +568,301 @@ export function LiveSessionScreen() {
         title="Session measurements"
         lead="Angles are projected 2D estimates from one camera view, not clinical measurements."
       >
-      <section className="card" aria-labelledby="live-heading">
-      <div className="screen-title-row">
-        <h3 id="live-heading" className="font-display">
-          5. Live session
-        </h3>
-        <SimulatedBadge source={simulated ? 'simulated' : 'live'} />
-      </div>
-      <p className="screen-intro">
-        Watch the live measurement state, repetitions and data quality. Angles are projected 2D
-        estimates — never a clinical measurement.
-      </p>
-      <div className="sess-card flex flex-wrap items-center gap-2 !py-3">
-        <Radio className="size-5 text-primary" aria-hidden="true" />
-        <span className="text-sm font-semibold">Session state:</span>
-        <StatusPill
-          tone={
-            sessionPhase === 'paused' ? 'warn' : sessionPhase === 'streaming' ? 'good' : 'neutral'
-          }
-        >
-          {sessionPhase === 'streaming'
-            ? 'Streaming'
-            : sessionPhase === 'paused'
-              ? 'Paused'
-              : 'Connecting'}
-        </StatusPill>
-        <span className="text-sm font-semibold">Quality:</span>
-        {latest?.quality.usable ? (
-          <StatusPill tone="good">usable frame</StatusPill>
-        ) : (
-          <StatusPill tone="neutral">not measured yet</StatusPill>
-        )}
-        {simulated ? (
-          <span className="sess-sim">
-            <FlaskConical className="size-4" aria-hidden="true" />
-            Simulated
-          </span>
-        ) : null}
-      </div>
-      <p className="meta">
-        Session {sessionId} · {protocolName}
-      </p>
-
-      {error ? (
-        <StateMessage kind="error" title="Vision service issue">
-          {error}
-        </StateMessage>
-      ) : null}
-
-      <div className="sess-live-layout motion-stagger">
-        <div>
-          <div className="sess-frame">
-            <div className="sess-chip-row">
-              <span className="sess-chip" data-tone={cameraStream ? 'good' : 'idle'}>
-                {cameraStream ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
-                {cameraStream ? 'Camera on' : 'Camera off'}
+        <section className="card" aria-labelledby="live-heading">
+          <div className="screen-title-row">
+            <h3 id="live-heading" className="font-display">
+              5. Live session
+            </h3>
+            <SimulatedBadge source={simulated ? 'simulated' : 'live'} />
+          </div>
+          <p className="screen-intro">
+            Watch the live measurement state, repetitions and data quality. Angles are projected 2D
+            estimates — never a clinical measurement.
+          </p>
+          <div className="sess-card flex flex-wrap items-center gap-2 !py-3">
+            <Radio className="size-5 text-primary" aria-hidden="true" />
+            <span className="text-sm font-semibold">Session state:</span>
+            <StatusPill
+              tone={
+                sessionPhase === 'paused'
+                  ? 'warn'
+                  : sessionPhase === 'streaming'
+                    ? 'good'
+                    : 'neutral'
+              }
+            >
+              {sessionPhase === 'streaming'
+                ? 'Streaming'
+                : sessionPhase === 'paused'
+                  ? 'Paused'
+                  : 'Connecting'}
+            </StatusPill>
+            <span className="text-sm font-semibold">Quality:</span>
+            {latest?.quality.usable ? (
+              <StatusPill tone="good">usable frame</StatusPill>
+            ) : (
+              <StatusPill tone="neutral">not measured yet</StatusPill>
+            )}
+            {simulated ? (
+              <span className="sess-sim">
+                <FlaskConical className="size-4" aria-hidden="true" />
+                Simulated
               </span>
-              {simulated ? <span className="sess-chip">SIMULATED</span> : null}
-            </div>
-            <div className="camera-preview">
-              {cameraStream ? (
-                <video ref={videoRef} autoPlay muted playsInline aria-label="Live camera preview" />
-              ) : (
-                <div className="camera-placeholder">
-                  Camera is off while this session is paused.
+            ) : null}
+          </div>
+          <p className="meta">
+            Session {sessionId} · {protocolName}
+          </p>
+
+          {error ? (
+            <StateMessage kind="error" title="Vision service issue">
+              {error}
+            </StateMessage>
+          ) : null}
+
+          <div className="sess-live-layout motion-stagger">
+            <div>
+              <div className="sess-frame">
+                <div className="sess-chip-row">
+                  <span className="sess-chip" data-tone={cameraStream ? 'good' : 'idle'}>
+                    {cameraStream ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
+                    {cameraStream ? 'Camera on' : 'Camera off'}
+                  </span>
+                  {simulated ? <span className="sess-chip">SIMULATED</span> : null}
                 </div>
-              )}
-              {showOverlay && latest ? (
-                <PoseOverlay
-                  landmarks={latest.landmarks}
-                  usable={latest.quality.usable}
-                />
+                <div className="camera-preview">
+                  {cameraStream ? (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      muted
+                      playsInline
+                      aria-label="Live camera preview"
+                    />
+                  ) : (
+                    <div className="camera-placeholder">
+                      Camera is off while this session is paused.
+                    </div>
+                  )}
+                  {showOverlay && latest ? (
+                    <PoseOverlay
+                      landmarks={latest.landmarks}
+                      usable={latest.quality.usable}
+                      landmarkNames={landmarkNames}
+                      segmentLabels={segmentLabels}
+                    />
+                  ) : null}
+                </div>
+                <div className="sess-legend" aria-label="Pose overlay legend">
+                  <span>
+                    <i aria-hidden="true" /> Joint marker
+                  </span>
+                  <span>
+                    <i className="line" aria-hidden="true" /> Limb segment
+                  </span>
+                </div>
+              </div>
+              <p className="meta">
+                Live preview only. The overlay draws the three catalog landmarks for the
+                {exercise?.name ?? 'assigned exercise'} from the live stream when the engine has a
+                usable frame, and stays hidden until then. Angles are projected 2D estimates — not a
+                clinical measurement.
+              </p>
+              <div className="button-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowOverlay((value) => !value)}
+                  aria-pressed={!showOverlay}
+                >
+                  {showOverlay ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  {showOverlay ? 'Hide pose overlay' : 'Show pose overlay'}
+                </Button>
+              </div>
+            </div>
+
+            <div className="sess-hud" aria-live="polite">
+              <div className="metric-card sess-hud-hero">
+                <span className="metric-label">Projected {jointLabel} angle estimate</span>
+                <span className="metric-value">
+                  {latest?.quality.usable && angle !== null ? angle : '—'}
+                  <small>°</small>
+                </span>
+                <span className="meta">
+                  2D estimate from one camera view — not a clinical angle
+                </span>
+              </div>
+              <div className="sess-hud-pair">
+                <div className="metric-card">
+                  <span className="metric-label">Repetitions counted</span>
+                  <span className="metric-value">{latest?.rep_count ?? 0}</span>
+                </div>
+                <div className="metric-card">
+                  <span className="metric-label">Movement state</span>
+                  <span className="metric-value">
+                    {latest?.quality.usable ? latest.state.replace(/_/g, ' ') : '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="notice quality-status" role="status">
+                <strong>Movement quality</strong>
+                <span>{qualityMessage}</span>
+                {latest?.quality.usable && latest.quality.confidence !== null && (
+                  <span className="meta">
+                    Landmark confidence: {Math.round(latest.quality.confidence * 100)}%
+                  </span>
+                )}
+              </div>
+              <div className="notice voice-status" role="status" aria-live="polite">
+                <strong>Voice guidance</strong>
+                <span>{voiceCue ? voiceCue.text : 'Waiting for the first cue…'}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => {
+                    if (!voiceMuted) stopVoiceCueAudio();
+                    setVoiceMuted((muted) => !muted);
+                  }}
+                  aria-pressed={voiceMuted}
+                >
+                  {voiceMuted ? 'Unmute voice' : 'Mute voice'}
+                </Button>
+              </div>
+              {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
+              {stream.warnings.length ? (
+                <div className="warning-list" role="status">
+                  {stream.warnings.slice(-3).map((warning) => (
+                    <p key={warning.sequence}>
+                      <StatusPill tone="warn">Quality warning</StatusPill> {warning.message} (seq{' '}
+                      {warning.sequence})
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+              <p className="meta">
+                Frames are sampled at up to {FRAME_RATE} per second and sent for live processing.
+                Raw video is not stored. Events received: {received} · last accepted sequence:{' '}
+                {stream.lastSequence}
+              </p>
+
+              <div className="sess-actions session-controls">
+                {paused ? (
+                  <Button
+                    variant="confirm"
+                    size="lg"
+                    disabled={busy}
+                    onClick={resumeSession}
+                    type="button"
+                  >
+                    <Play aria-hidden="true" />
+                    {busy ? 'Reconnecting…' : 'Resume session'}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="caution"
+                    size="lg"
+                    disabled={busy}
+                    onClick={pauseSession}
+                    type="button"
+                  >
+                    <Pause aria-hidden="true" />
+                    Pause session
+                  </Button>
+                )}
+                <Button
+                  variant="critical"
+                  size="lg"
+                  disabled={busy}
+                  onClick={() => setEndConfirmOpen(true)}
+                  aria-haspopup="dialog"
+                  type="button"
+                >
+                  <Square aria-hidden="true" />
+                  {busy && !aborting ? 'Saving…' : 'End session'}
+                </Button>
+                {/* Only a stored session can be aborted on the server. */}
+                {isUuid(sessionId) ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={busy}
+                    onClick={() => setAbortConfirmOpen(true)}
+                    aria-haspopup="dialog"
+                    type="button"
+                  >
+                    <XCircle aria-hidden="true" />
+                    {aborting ? 'Stopping…' : 'Stop without a result'}
+                  </Button>
+                ) : null}
+                <Dialog open={abortConfirmOpen} onOpenChange={setAbortConfirmOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Stop this session without a result?</DialogTitle>
+                      <DialogDescription>
+                        The camera stops and this session is marked as stopped early. It produces no
+                        result, summary or comparison and cannot be resumed. The session itself
+                        stays listed as stopped early.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                          Keep recording
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        type="button"
+                        variant="critical"
+                        onClick={() => {
+                          setAbortConfirmOpen(false);
+                          void abortSession();
+                        }}
+                      >
+                        Stop without a result
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>End capture?</DialogTitle>
+                      <DialogDescription>
+                        The camera stops and the session is completed. You can review the result
+                        afterwards.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                          Cancel
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        type="button"
+                        variant="critical"
+                        onClick={() => {
+                          setEndConfirmOpen(false);
+                          void endSession();
+                        }}
+                      >
+                        End capture
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+              {paused ? (
+                <p className="meta">
+                  <StatusPill tone="warn">Paused</StatusPill> Resume is a deliberate user action; no
+                  frames are processed while paused.
+                </p>
               ) : null}
             </div>
-            <div className="sess-legend" aria-label="Pose overlay legend">
-              <span>
-                <i aria-hidden="true" /> Joint marker
-              </span>
-              <span>
-                <i className="line" aria-hidden="true" /> Limb segment
-              </span>
-            </div>
           </div>
-          <p className="meta">
-            Live preview only. The overlay draws the selected hip/knee/ankle landmarks from the
-            live stream when the engine has a usable frame, and stays hidden until then. Angles
-            are projected 2D estimates — not a clinical measurement.
-          </p>
-          <div className="button-row">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowOverlay((value) => !value)}
-              aria-pressed={!showOverlay}
-            >
-              {showOverlay ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-              {showOverlay ? 'Hide pose overlay' : 'Show pose overlay'}
-            </Button>
-          </div>
-        </div>
-
-        <div className="sess-hud" aria-live="polite">
-          <div className="metric-card sess-hud-hero">
-            <span className="metric-label">Projected knee angle estimate</span>
-            <span className="metric-value">
-              {latest?.quality.usable && angle !== null ? angle : '—'}
-              <small>°</small>
-            </span>
-            <span className="meta">2D estimate from one camera view — not a clinical angle</span>
-          </div>
-          <div className="sess-hud-pair">
-            <div className="metric-card">
-              <span className="metric-label">Repetitions counted</span>
-              <span className="metric-value">{latest?.rep_count ?? 0}</span>
-            </div>
-            <div className="metric-card">
-              <span className="metric-label">Movement state</span>
-              <span className="metric-value">
-                {latest?.quality.usable ? latest.state.replace(/_/g, ' ') : '—'}
-              </span>
-            </div>
-          </div>
-          <div className="notice quality-status" role="status">
-            <strong>Movement quality</strong>
-            <span>{qualityMessage}</span>
-            {latest?.quality.usable && latest.quality.confidence !== null && (
-              <span className="meta">
-                Landmark confidence: {Math.round(latest.quality.confidence * 100)}%
-              </span>
-            )}
-          </div>
-          <div className="notice voice-status" role="status" aria-live="polite">
-          <strong>Voice guidance</strong>
-          <span>{voiceCue ? voiceCue.text : 'Waiting for the first cue…'}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={() => {
-              if (!voiceMuted) stopVoiceCueAudio();
-              setVoiceMuted((muted) => !muted);
-            }}
-            aria-pressed={voiceMuted}
-          >
-            {voiceMuted ? 'Unmute voice' : 'Mute voice'}
-          </Button>
-        </div>
-        {simulated && <p className="simulated-label">SIMULATED fixture inference</p>}
-          {stream.warnings.length ? (
-            <div className="warning-list" role="status">
-              {stream.warnings.slice(-3).map((warning) => (
-                <p key={warning.sequence}>
-                  <StatusPill tone="warn">Quality warning</StatusPill> {warning.message} (seq{' '}
-                  {warning.sequence})
-                </p>
-              ))}
-            </div>
-          ) : null}
-          <p className="meta">
-            Frames are sampled at up to {FRAME_RATE} per second and sent for live processing. Raw
-            video is not stored. Events received: {received} · last accepted sequence:{' '}
-            {stream.lastSequence}
-          </p>
-
-          <div className="sess-actions session-controls">
-            {paused ? (
-              <Button
-                variant="confirm"
-                size="lg"
-                disabled={busy}
-                onClick={resumeSession}
-                type="button"
-              >
-                <Play aria-hidden="true" />
-                {busy ? 'Reconnecting…' : 'Resume session'}
-              </Button>
-            ) : (
-              <Button
-                variant="caution"
-                size="lg"
-                disabled={busy}
-                onClick={pauseSession}
-                type="button"
-              >
-                <Pause aria-hidden="true" />
-                Pause session
-              </Button>
-            )}
-            <Button
-              variant="critical"
-              size="lg"
-              disabled={busy}
-              onClick={() => setEndConfirmOpen(true)}
-              aria-haspopup="dialog"
-              type="button"
-            >
-              <Square aria-hidden="true" />
-              {busy && !aborting ? 'Saving…' : 'End session'}
-            </Button>
-            {/* Only a stored session can be aborted on the server. */}
-            {isUuid(sessionId) ? (
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={busy}
-                onClick={() => setAbortConfirmOpen(true)}
-                aria-haspopup="dialog"
-                type="button"
-              >
-                <XCircle aria-hidden="true" />
-                {aborting ? 'Stopping…' : 'Stop without a result'}
-              </Button>
-            ) : null}
-            <Dialog open={abortConfirmOpen} onOpenChange={setAbortConfirmOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Stop this session without a result?</DialogTitle>
-                  <DialogDescription>
-                    The camera stops and this session is marked as stopped early. It produces no
-                    result, summary or comparison and cannot be resumed. The session itself stays
-                    listed as stopped early.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                      Keep recording
-                    </Button>
-                  </DialogClose>
-                  <Button
-                    type="button"
-                    variant="critical"
-                    onClick={() => {
-                      setAbortConfirmOpen(false);
-                      void abortSession();
-                    }}
-                  >
-                    Stop without a result
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>End capture?</DialogTitle>
-                  <DialogDescription>
-                    The camera stops and the session is completed. You can review the result
-                    afterwards.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                      Cancel
-                    </Button>
-                  </DialogClose>
-                  <Button
-                    type="button"
-                    variant="critical"
-                    onClick={() => {
-                      setEndConfirmOpen(false);
-                      void endSession();
-                    }}
-                  >
-                    End capture
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-          {paused ? (
-            <p className="meta">
-              <StatusPill tone="warn">Paused</StatusPill> Resume is a deliberate user action; no
-              frames are processed while paused.
-            </p>
-          ) : null}
-        </div>
-      </div>
-      </section>
+        </section>
       </PageSection>
     </div>
   );

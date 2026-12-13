@@ -22,6 +22,8 @@ vi.mock('../../lib/api', () => ({
     health: vi.fn(),
     createSession: vi.fn(),
     startSession: vi.fn(),
+    getExercises: vi.fn(),
+    getSession: vi.fn(),
   },
 }));
 
@@ -65,6 +67,54 @@ const startedSession = {
   stream_token: 'short-lived-stream-token',
 } as SessionSummary;
 
+describe('CameraSetupScreen — exercise-specific checklist', () => {
+  it('uses the elbow triplet and side-on guidance', async () => {
+    vi.mocked(api.me).mockResolvedValue({
+      id: 'patient-1',
+      role: 'patient',
+      display_name: 'Test',
+    });
+    vi.mocked(api.myProtocols).mockResolvedValue([
+      {
+        ...protocol,
+        parameters: { side: 'left', exercise_type: 'elbow_flexion', target_reps: 5 },
+      },
+    ]);
+    vi.mocked(api.getExercises).mockResolvedValue([
+      {
+        id: 'elbow_flexion',
+        name: 'Elbow flexion',
+        measured_joint: 'elbow',
+        landmarks: {
+          left: ['left_shoulder', 'left_elbow', 'left_wrist'],
+          right: ['right_shoulder', 'right_elbow', 'right_wrist'],
+        },
+        camera_view: 'side',
+        direction: 'closes',
+        visibility: 'arm',
+        cue_ids: [],
+        mapping_version: 'test-map',
+        movenet_mapping_version: 'test-map',
+        analytics_version: 'test-analytics',
+        enabled: true,
+      },
+    ]);
+    render(
+      <MemoryRouter>
+        <RouteRemountProvider>
+          <DemoProvider>
+            <CameraSetupScreen />
+          </DemoProvider>
+        </RouteRemountProvider>
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText(/shoulder, elbow and wrist of the selected arm are in frame/i),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/side-on/i).length).toBeGreaterThan(0);
+  });
+});
+
 describe('CameraSetupScreen', () => {
   const cameraTrack = { stop: vi.fn() } as unknown as MediaStreamTrack;
   const cameraStream = {
@@ -77,6 +127,10 @@ describe('CameraSetupScreen', () => {
     vi.mocked(api.myProtocols).mockResolvedValue([protocol]);
     vi.mocked(api.createSession).mockResolvedValue(startedSession);
     vi.mocked(api.startSession).mockResolvedValue(startedSession);
+    vi.mocked(api.getSession).mockResolvedValue({
+      ...startedSession,
+      started_at: '2026-01-01T00:00:00Z',
+    } as SessionSummary);
     vi.mocked(createCameraConsent).mockResolvedValue('consent-1');
     getUserMedia.mockResolvedValue(cameraStream);
     Object.defineProperty(navigator, 'mediaDevices', {

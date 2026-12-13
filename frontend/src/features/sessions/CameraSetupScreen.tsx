@@ -27,18 +27,49 @@ import {
   setActiveCameraStream,
   stopActiveCameraStream,
 } from '../../lib/camera';
+import { exerciseTriplet, loadExercises, type Exercise } from '../../lib/data';
 import type { Profile, Protocol } from '../../types';
 
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported';
 type ChecklistKey = 'side' | 'legVisible' | 'stable' | 'light' | 'onePerson';
 
-const checklist: { key: ChecklistKey; label: string }[] = [
-  { key: 'side', label: 'Camera is approximately side-on' },
-  { key: 'legVisible', label: 'Hip, knee and ankle of the selected leg are in frame' },
-  { key: 'stable', label: 'Camera is stable (not handheld)' },
-  { key: 'light', label: 'Lighting is even and the leg is not backlit' },
-  { key: 'onePerson', label: 'Only one person is in frame' },
-];
+function checklistFor(
+  exercise: Exercise | null | undefined,
+  side: 'left' | 'right',
+): { key: ChecklistKey; label: string }[] {
+  const triplet = exerciseTriplet(exercise, side);
+  const names = triplet ? triplet.map(landmarkLabel) : [];
+  const joints =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : (names[0] ?? 'hip, knee and ankle');
+  const visibility = exercise?.visibility ?? 'leg';
+  return [
+    {
+      key: 'side',
+      label:
+        exercise?.camera_view === 'front'
+          ? 'Camera is approximately facing the patient'
+          : 'Camera is approximately side-on',
+    },
+    {
+      key: 'legVisible',
+      label: `${joints} of the selected ${visibility} are in frame`,
+    },
+    { key: 'stable', label: 'Camera is stable (not handheld)' },
+    { key: 'light', label: 'Lighting is even and the limb is not backlit' },
+    { key: 'onePerson', label: 'Only one person is in frame' },
+  ];
+}
+
+function readString(parameters: Record<string, unknown>, key: string): string | undefined {
+  const value = parameters[key];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function landmarkLabel(name: string): string {
+  return name.replace(/^(selected_|left_|right_)/, '').replace(/_/g, ' ');
+}
 
 const emptyChecks: Record<ChecklistKey, boolean> = {
   side: false,
@@ -57,12 +88,16 @@ export function CameraSetupScreen() {
   const { bump: bumpRouteRemount } = useRouteRemount();
   const remountTimerRef = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (remountTimerRef.current !== null) window.clearTimeout(remountTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (remountTimerRef.current !== null) window.clearTimeout(remountTimerRef.current);
+    },
+    [],
+  );
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
   const [selectedProtocolId, setSelectedProtocolId] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -84,6 +119,18 @@ export function CameraSetupScreen() {
     [protocols, selectedProtocolId],
   );
   const protocolSide = selectedProtocol?.parameters.side;
+  const side: 'left' | 'right' = protocolSide === 'right' ? 'right' : 'left';
+  // Legacy rows have no exercise_type and mean knee extension; an unknown id
+  // is a configuration error, not a reason to fall back to a leg triplet.
+  const exercise = useMemo<Exercise | null>(() => {
+    if (!selectedProtocol) return null;
+    const id = readString(selectedProtocol.parameters, 'exercise_type') ?? 'knee_extension';
+    return exercises.find((item) => item.id === id) ?? null;
+  }, [exercises, selectedProtocol]);
+  const landmarkNames = useMemo(
+    () => exerciseTriplet(exercise ?? undefined, side),
+    [exercise, side],
+  );
   const checksPassed = Object.values(checks).every(Boolean);
   const canStart =
     consent &&
@@ -126,6 +173,20 @@ export function CameraSetupScreen() {
     return () => {
       mounted = false;
       if (!keepStreamOnUnmount.current) stopActiveCameraStream();
+    };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    loadExercises()
+      .then((result) => {
+        if (mounted) setExercises(result.data);
+      })
+      .catch(() => {
+        if (mounted) setExercises([]);
+      });
+    return () => {
+      mounted = false;
     };
   }, []);
 
@@ -217,14 +278,23 @@ export function CameraSetupScreen() {
       const started = await api.startSession(draft.session_id, consentRecordId);
       if (!started.stream_token)
         throw new Error('The server did not return a session stream token.');
+      // The start response may not echo the original start time on every
+      // route; read it back so a remounted live screen keeps frame timestamps
+      // monotonic instead of restarting the clock.
+      const detail = await api.getSession(started.session_id).catch(() => null);
+      const startedAt = started.started_at ?? detail?.started_at ?? new Date().toISOString();
 
       keepStreamOnUnmount.current = true;
       setSessionId(started.session_id);
       navigate(`/sessions/${started.session_id}/live`, {
         state: {
           streamToken: started.stream_token,
+          startedAt,
           consentRecordId,
           protocolName: selectedProtocol.protocol_name,
+          exerciseType: exercise?.id ?? 'knee_extension',
+          side,
+          landmarkNames: landmarkNames ?? ['selected_hip', 'selected_knee', 'selected_ankle'],
         },
       });
       // Fallback: if the setup route is still mounted after the live route
@@ -346,7 +416,11 @@ export function CameraSetupScreen() {
             band
             kicker="Step 2"
             title="Check your framing"
-            lead="Side-on, with the full leg in view. The checklist updates as the camera sees you."
+            lead={
+              exercise
+                ? `${exercise.camera_view === 'front' ? 'Facing the camera' : 'Side-on'}, with the full ${exercise.visibility} in view. The checklist updates as the camera sees you.`
+                : 'Side-on, with the full leg in view. The checklist updates as the camera sees you.'
+            }
           >
             <div className="sess-card">
               <div className="sess-card-head">
@@ -431,7 +505,7 @@ export function CameraSetupScreen() {
                 Confirm each item before starting. Errors are shown as instructions, not codes.
               </p>
               <ul className="sess-checklist motion-stagger">
-                {checklist.map((item) => (
+                {checklistFor(exercise, side).map((item) => (
                   <li key={item.key}>
                     <label>
                       <input

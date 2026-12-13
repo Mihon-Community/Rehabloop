@@ -1,6 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { demoMeasurements, demoWarnings } from './mocks/fixtures';
-import { initialStreamState, reduceStreamEvent } from './stream';
+import {
+  frameTimestampStorageKey,
+  initialStreamState,
+  nextFrameTimestamp,
+  readLastFrameTimestamp,
+  reduceStreamEvent,
+  writeLastFrameTimestamp,
+} from './stream';
+
+describe('frame timestamp persistence', () => {
+  it('keys by session and survives remounts', () => {
+    const key = frameTimestampStorageKey('session-1');
+    expect(key).toBe('rehab-loop-frame-ts:session-1');
+    writeLastFrameTimestamp(key, 1234);
+    expect(readLastFrameTimestamp(key)).toBe(1234);
+    expect(readLastFrameTimestamp(frameTimestampStorageKey('session-2'))).toBe(-1);
+    expect(readLastFrameTimestamp(undefined)).toBe(-1);
+  });
+});
+
+describe('nextFrameTimestamp', () => {
+  it('keeps wall-clock time when it is ahead', () => {
+    expect(nextFrameTimestamp(1000, 500)).toBe(1000);
+  });
+
+  it('never sends a timestamp backwards after a remount', () => {
+    expect(nextFrameTimestamp(100, 1000)).toBe(1001);
+  });
+
+  it('starts at zero for the first frame', () => {
+    expect(nextFrameTimestamp(0, -1)).toBe(0);
+  });
+});
 
 describe('live stream event handling', () => {
   it('accepts an in-order measurement', () => {
