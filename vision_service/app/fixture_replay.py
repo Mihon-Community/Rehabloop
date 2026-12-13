@@ -60,14 +60,19 @@ DEFAULT_FIXTURE_SEQUENCE_PATH = (
 FIXTURE_SEQUENCE_DIR = DEFAULT_FIXTURE_SEQUENCE_PATH.parent
 
 
-def fixture_path_for(exercise_id: str) -> Path:
+def fixture_path_for(exercise_id: str, side: str = "left") -> Path:
     """The labelled fixture used for an exercise in fixture mode.
 
     Knee extension keeps the original default path so old sessions and clients
-    see the same sequence. Every other exercise has its own labelled file.
+    see the same sequence. Arm exercises have labelled left/right variants; a
+    right-side session must not silently replay the left-sided pose.
     """
     if exercise_id == "knee_extension":
         return DEFAULT_FIXTURE_SEQUENCE_PATH
+    suffix = "" if side == "left" else f"_{side}"
+    side_variant = FIXTURE_SEQUENCE_DIR / f"{exercise_id}_clean{suffix}.json"
+    if side_variant.exists():
+        return side_variant
     return FIXTURE_SEQUENCE_DIR / f"{exercise_id}_clean.json"
 
 
@@ -177,9 +182,12 @@ def load_fixture_sequence(path: Path) -> FixtureSequence:
         missing = [name for name in REQUIRED_LANDMARKS if name not in raw_landmarks]
         if missing:
             raise _fail(path, f"is missing {', '.join(missing)} at frame {index}")
+        # Keep every labelled landmark, not just the knee triplet: arm
+        # exercises need shoulder/elbow/wrist points and must not be silently
+        # reduced to the leg triplet the knee path uses.
         landmarks = {
-            name: _parse_landmark(path, f"frame {index} {name}", raw_landmarks[name])
-            for name in REQUIRED_LANDMARKS
+            name: _parse_landmark(path, f"frame {index} {name}", value)
+            for name, value in raw_landmarks.items()
         }
         frames.append(
             FixtureFrame(
@@ -252,6 +260,6 @@ def load_fixture_replay(configured_path: str) -> FixtureReplay:
     return FixtureReplay(sequence)
 
 
-def load_fixture_replay_for_exercise(exercise_id: str) -> FixtureReplay:
-    """Load the labelled sequence for an exercise, by its catalog id."""
-    return load_fixture_replay(str(fixture_path_for(exercise_id)))
+def load_fixture_replay_for_exercise(exercise_id: str, side: str = "left") -> FixtureReplay:
+    """Load the labelled sequence for an exercise, by its catalog id and side."""
+    return load_fixture_replay(str(fixture_path_for(exercise_id, side)))

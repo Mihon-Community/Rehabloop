@@ -84,7 +84,7 @@ class InferenceEngine:
         key = (exercise_type, side)
         replay = self._fixture_replays.get(key)
         if replay is None:
-            replay = load_fixture_replay_for_exercise(exercise_type)
+            replay = load_fixture_replay_for_exercise(exercise_type, side)
             self._fixture_replays[key] = replay
         return replay
 

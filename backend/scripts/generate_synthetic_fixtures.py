@@ -359,34 +359,39 @@ def fixture(
 def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
     """Labelled clean/partial/dropout/low-confidence sequences for one arm exercise.
 
-    The measured joint is the middle point of the catalog triplet. The fixture
-    is labelled with the multi-landmark mapping version and always carries
-    ``simulated: true``.
+    The measured joint is the middle point of the catalog triplet. Fixtures are
+    generated for both assigned sides so a right-side protocol can be replayed
+    in fixture mode without falling back to the left-sided geometry. The
+    fixture is labelled with the multi-landmark mapping version and always
+    carries ``simulated: true``.
     """
     clean_angles = [180.0] + list(CLOSING_CYCLE) * 8
-    clean = build_exercise_frames(exercise_id, clean_angles, side="left")
     dropout_angles = [180.0, 150.0, 120.0, 180.0, 180.0, 180.0, 180.0, 180.0] + list(CLOSING_CYCLE)
-    dropout = build_exercise_frames(exercise_id, dropout_angles, side="left")
-    joint = TRIANGLE_BASE[exercise_id]["left"][2]
-    dropout[3]["timestamp_ms"] = 1800
-    dropout[3]["landmarks"][joint]["confidence"] = 0.2
-    for index in range(4, len(dropout)):
-        dropout[index]["timestamp_ms"] = 2000 + (index - 4) * 200
-    low = build_exercise_frames(exercise_id, [180.0] + list(CLOSING_CYCLE), side="left")
-    for frame in low:
-        frame["landmarks"][joint]["confidence"] = 0.3
-    partial = build_exercise_frames(exercise_id, [180.0, 120.0, 100.0, 180.0], side="left")
-    return {
-        f"{exercise_id}_clean.json": fixture(
+    partial_angles = [180.0, 120.0, 100.0, 180.0]
+    result: dict[str, dict[str, Any]] = {}
+    for side in ("left", "right"):
+        suffix = "" if side == "left" else f"_{side}"
+        joint = TRIANGLE_BASE[exercise_id][side][2]
+        clean = build_exercise_frames(exercise_id, clean_angles, side=side)
+        dropout = build_exercise_frames(exercise_id, dropout_angles, side=side)
+        dropout[3]["timestamp_ms"] = 1800
+        dropout[3]["landmarks"][joint]["confidence"] = 0.2
+        for index in range(4, len(dropout)):
+            dropout[index]["timestamp_ms"] = 2000 + (index - 4) * 200
+        low = build_exercise_frames(exercise_id, [180.0] + list(CLOSING_CYCLE), side=side)
+        for frame in low:
+            frame["landmarks"][joint]["confidence"] = 0.3
+        partial = build_exercise_frames(exercise_id, partial_angles, side=side)
+        result[f"{exercise_id}_clean{suffix}.json"] = fixture(
             f"synthetic-{exercise_id}-clean-8-reps",
             clean,
             8,
             "Eight complete closing cycles at a steady sample interval.",
             mapping_version=MULTI_MAPPING,
             exercise_type=exercise_id,
-            side="left",
-        ),
-        f"{exercise_id}_dropout.json": fixture(
+            side=side,
+        )
+        result[f"{exercise_id}_dropout{suffix}.json"] = fixture(
             f"synthetic-{exercise_id}-dropout",
             dropout,
             1,
@@ -394,18 +399,18 @@ def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
             "partial cycle; only the later full cycle may count.",
             mapping_version=MULTI_MAPPING,
             exercise_type=exercise_id,
-            side="left",
-        ),
-        f"{exercise_id}_low_confidence.json": fixture(
+            side=side,
+        )
+        result[f"{exercise_id}_low_confidence{suffix}.json"] = fixture(
             f"synthetic-{exercise_id}-low-confidence",
             low,
             0,
             "The measured joint remains below the configured confidence gate.",
             mapping_version=MULTI_MAPPING,
             exercise_type=exercise_id,
-            side="left",
-        ),
-        f"{exercise_id}_partial_reps.json": fixture(
+            side=side,
+        )
+        result[f"{exercise_id}_partial_reps{suffix}.json"] = fixture(
             f"synthetic-{exercise_id}-partial-reps",
             partial,
             0,
@@ -413,9 +418,9 @@ def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
             smoothing_alpha=0.8,
             mapping_version=MULTI_MAPPING,
             exercise_type=exercise_id,
-            side="left",
-        ),
-    }
+            side=side,
+        )
+    return result
 
 
 def generated_fixtures() -> dict[str, dict[str, Any]]:
