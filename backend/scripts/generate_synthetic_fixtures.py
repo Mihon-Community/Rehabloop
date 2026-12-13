@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "fixtures" / "synthetic_keypoint_sequences"
 MODEL = "fixture-simulated"
 MAPPING = "rehabloop-knee-map-1.0"
+MULTI_MAPPING = "rehabloop-multi-map-1.0"
 CYCLE = (
     90.0,
     105.0,
@@ -27,6 +28,25 @@ CYCLE = (
     75.0,
     75.0,
     75.0,
+)
+CLOSING_CYCLE = (
+    180.0,
+    165.0,
+    150.0,
+    120.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0,
+    120.0,
+    150.0,
+    165.0,
+    180.0,
+    180.0,
+    180.0,
+    180.0,
 )
 
 
@@ -56,6 +76,191 @@ def landmarks_for_angle(angle_deg: float, jitter: random.Random | None = None) -
             "valid": True,
         },
     }
+
+
+def _point(
+    x: float, y: float, confidence: float, jitter: random.Random | None = None
+) -> dict[str, Any]:
+    if jitter is None:
+        return {
+            "x": round(x, 6),
+            "y": round(y, 6),
+            "confidence": confidence,
+            "valid": True,
+        }
+    return {
+        "x": round(x + jitter.uniform(-0.0008, 0.0008), 6),
+        "y": round(y + jitter.uniform(-0.0008, 0.0008), 6),
+        "confidence": confidence,
+        "valid": True,
+    }
+
+
+# Both sides of every COCO-17 point the catalog can measure. The values are
+# labelled synthetic geometry, not an anatomical or clinical model.
+BASE_POSE: dict[str, tuple[float, float]] = {
+    "left_shoulder": (0.35, 0.30),
+    "left_elbow": (0.55, 0.48),
+    "left_wrist": (0.72, 0.62),
+    "left_hip": (0.25, 0.65),
+    "left_knee": (0.45, 0.65),
+    "left_ankle": (0.70, 0.80),
+    "right_shoulder": (0.65, 0.30),
+    "right_elbow": (0.45, 0.48),
+    "right_wrist": (0.28, 0.62),
+    "right_hip": (0.75, 0.65),
+    "right_knee": (0.55, 0.65),
+    "right_ankle": (0.30, 0.80),
+}
+
+# exercise -> side -> (a name, a xy, b name, b xy, c name, c xy). The angle
+# is measured at b. Shoulder rows use hip-shoulder-elbow; the elbow row uses
+# shoulder-elbow-wrist.
+TRIANGLE_BASE: dict[
+    str,
+    dict[str, tuple[str, tuple[float, float], str, tuple[float, float], str, tuple[float, float]]],
+] = {
+    "elbow_flexion": {
+        "left": (
+            "left_shoulder",
+            (0.35, 0.30),
+            "left_elbow",
+            (0.55, 0.48),
+            "left_wrist",
+            (0.72, 0.62),
+        ),
+        "right": (
+            "right_shoulder",
+            (0.65, 0.30),
+            "right_elbow",
+            (0.45, 0.48),
+            "right_wrist",
+            (0.28, 0.62),
+        ),
+    },
+    "shoulder_abduction": {
+        "left": (
+            "left_hip",
+            (0.25, 0.65),
+            "left_shoulder",
+            (0.45, 0.35),
+            "left_elbow",
+            (0.60, 0.45),
+        ),
+        "right": (
+            "right_hip",
+            (0.75, 0.65),
+            "right_shoulder",
+            (0.55, 0.35),
+            "right_elbow",
+            (0.40, 0.45),
+        ),
+    },
+    "shoulder_flexion": {
+        "left": (
+            "left_hip",
+            (0.25, 0.65),
+            "left_shoulder",
+            (0.45, 0.35),
+            "left_elbow",
+            (0.60, 0.45),
+        ),
+        "right": (
+            "right_hip",
+            (0.75, 0.65),
+            "right_shoulder",
+            (0.55, 0.35),
+            "right_elbow",
+            (0.40, 0.45),
+        ),
+    },
+}
+
+
+def _angle_between(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
+    ux, uy = a[0] - b[0], a[1] - b[1]
+    vx, vy = c[0] - b[0], c[1] - b[1]
+    la, lc = math.hypot(ux, uy), math.hypot(vx, vy)
+    if la == 0 or lc == 0:
+        return 180.0
+    cosine = max(-1.0, min(1.0, (ux * vx + uy * vy) / (la * lc)))
+    return math.degrees(math.acos(cosine))
+
+
+def _rotate_around(
+    point: tuple[float, float],
+    pivot: tuple[float, float],
+    delta_radians: float,
+) -> tuple[float, float]:
+    dx, dy = point[0] - pivot[0], point[1] - pivot[1]
+    cos, sin = math.cos(delta_radians), math.sin(delta_radians)
+    return (pivot[0] + dx * cos - dy * sin, pivot[1] + dx * sin + dy * cos)
+
+
+def _place_triplet(exercise_id: str, side: str, angle_deg: float) -> dict[str, dict[str, Any]]:
+    a_name, a_xy, b_name, b_xy, c_name, c_xy = TRIANGLE_BASE[exercise_id][side]
+    # Put c on the circle centred at b at the requested interior angle from
+    # b->a. This is deterministic for every target and avoids sign flips when
+    # the triangle is folded back through 180 degrees.
+    theta_a = math.atan2(a_xy[1] - b_xy[1], a_xy[0] - b_xy[0])
+    radius_c = math.hypot(c_xy[0] - b_xy[0], c_xy[1] - b_xy[1])
+    theta_c = theta_a + math.radians(angle_deg)
+    c_xy_new = (
+        b_xy[0] + radius_c * math.cos(theta_c),
+        b_xy[1] + radius_c * math.sin(theta_c),
+    )
+    return {
+        a_name: _point(*a_xy, 0.94),
+        b_name: _point(*b_xy, 0.93),
+        c_name: _point(c_xy_new[0], c_xy_new[1], 0.92),
+    }
+
+
+def landmarks_for_exercise(
+    exercise_id: str,
+    angle_deg: float,
+    side: str = "left",
+    jitter: random.Random | None = None,
+) -> dict[str, Any]:
+    """Build every named point, with the exercise's triplet at the target angle.
+
+    The target exercise is written last so shared points keep its values. Other
+    exercises' triplets may be inconsistent in this fixture, but the engine only
+    reads the session's triplet; the extra points keep the response shaped like
+    a full COCO-17 output.
+    """
+    landmarks = {name: _point(x, y, 0.94, jitter) for name, (x, y) in BASE_POSE.items()}
+    for name, point in _place_triplet(exercise_id, side, angle_deg).items():
+        landmarks[name] = point
+    # Keep the legacy knee keys present for clients that still request them.
+    landmarks["selected_hip"] = landmarks["left_hip"]
+    landmarks["selected_knee"] = landmarks["left_knee"]
+    landmarks["selected_ankle"] = landmarks["left_ankle"]
+    return landmarks
+
+
+def build_exercise_frames(
+    exercise_id: str,
+    angles: list[float],
+    *,
+    side: str = "left",
+    noise_seed: int | None = None,
+    person_count: int = 1,
+) -> list[dict[str, Any]]:
+    jitter = random.Random(noise_seed) if noise_seed is not None else None
+    frames: list[dict[str, Any]] = []
+    for sequence, angle in enumerate(angles, start=1):
+        measured_angle = angle + (jitter.uniform(-0.6, 0.6) if jitter is not None else 0.0)
+        frames.append(
+            {
+                "sequence": sequence,
+                "timestamp_ms": (sequence - 1) * 200,
+                "expected_projected_angle_deg": round(measured_angle, 1),
+                "person_count": person_count,
+                "landmarks": landmarks_for_exercise(exercise_id, measured_angle, side, jitter),
+            }
+        )
+    return frames
 
 
 def build_frames(
@@ -128,17 +333,88 @@ def fixture(
     note: str,
     *,
     smoothing_alpha: float = 0.4,
+    mapping_version: str = MAPPING,
+    exercise_type: str | None = None,
+    side: str | None = None,
 ) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+    if exercise_type is not None:
+        metadata["exercise_type"] = exercise_type
+    if side is not None:
+        metadata["side"] = side
     return {
         "fixture_id": name,
         "simulated": True,
         "warning": "Synthetic keypoints only; not live model output or clinical data.",
         "model": MODEL,
-        "mapping_version": MAPPING,
+        "mapping_version": mapping_version,
         "engine_settings": {"smoothing_alpha": smoothing_alpha},
         "expected_completed_reps": expected_reps,
         "note": note,
         "frames": frames,
+        **metadata,
+    }
+
+
+def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
+    """Labelled clean/partial/dropout/low-confidence sequences for one arm exercise.
+
+    The measured joint is the middle point of the catalog triplet. The fixture
+    is labelled with the multi-landmark mapping version and always carries
+    ``simulated: true``.
+    """
+    clean_angles = [180.0] + list(CLOSING_CYCLE) * 8
+    clean = build_exercise_frames(exercise_id, clean_angles, side="left")
+    dropout_angles = [180.0, 150.0, 120.0, 180.0, 180.0, 180.0, 180.0, 180.0] + list(CLOSING_CYCLE)
+    dropout = build_exercise_frames(exercise_id, dropout_angles, side="left")
+    joint = TRIANGLE_BASE[exercise_id]["left"][2]
+    dropout[3]["timestamp_ms"] = 1800
+    dropout[3]["landmarks"][joint]["confidence"] = 0.2
+    for index in range(4, len(dropout)):
+        dropout[index]["timestamp_ms"] = 2000 + (index - 4) * 200
+    low = build_exercise_frames(exercise_id, [180.0] + list(CLOSING_CYCLE), side="left")
+    for frame in low:
+        frame["landmarks"][joint]["confidence"] = 0.3
+    partial = build_exercise_frames(exercise_id, [180.0, 120.0, 100.0, 180.0], side="left")
+    return {
+        f"{exercise_id}_clean.json": fixture(
+            f"synthetic-{exercise_id}-clean-8-reps",
+            clean,
+            8,
+            "Eight complete closing cycles at a steady sample interval.",
+            mapping_version=MULTI_MAPPING,
+            exercise_type=exercise_id,
+            side="left",
+        ),
+        f"{exercise_id}_dropout.json": fixture(
+            f"synthetic-{exercise_id}-dropout",
+            dropout,
+            1,
+            "A low-confidence frame and a timestamp gap interrupt the first "
+            "partial cycle; only the later full cycle may count.",
+            mapping_version=MULTI_MAPPING,
+            exercise_type=exercise_id,
+            side="left",
+        ),
+        f"{exercise_id}_low_confidence.json": fixture(
+            f"synthetic-{exercise_id}-low-confidence",
+            low,
+            0,
+            "The measured joint remains below the configured confidence gate.",
+            mapping_version=MULTI_MAPPING,
+            exercise_type=exercise_id,
+            side="left",
+        ),
+        f"{exercise_id}_partial_reps.json": fixture(
+            f"synthetic-{exercise_id}-partial-reps",
+            partial,
+            0,
+            "The target range is reached briefly but not held long enough.",
+            smoothing_alpha=0.8,
+            mapping_version=MULTI_MAPPING,
+            exercise_type=exercise_id,
+            side="left",
+        ),
     }
 
 
@@ -181,7 +457,7 @@ def generated_fixtures() -> dict[str, dict[str, Any]]:
         ]
     )
 
-    return {
+    result = {
         "clean_8_reps.json": fixture(
             "synthetic-clean-8-reps",
             build_frames(clean_angles),
@@ -249,6 +525,13 @@ def generated_fixtures() -> dict[str, dict[str, Any]]:
             "cycles both satisfy hold_ms/dwell_ms/min_rep_duration_ms and count.",
         ),
     }
+    for exercise_id in (
+        "elbow_flexion",
+        "shoulder_abduction",
+        "shoulder_flexion",
+    ):
+        result.update(exercise_fixtures(exercise_id))
+    return result
 
 
 def main() -> None:
