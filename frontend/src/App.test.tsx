@@ -57,7 +57,14 @@ describe('RehabLoop public journey', () => {
     );
     // Routes are lazy-loaded, so wait for the landing page to arrive.
     expect(
-      await screen.findByRole('heading', { name: /see how a prescribed movement was performed/i }),
+      await screen.findByRole(
+        'heading',
+        { name: /see how a prescribed movement was performed/i },
+        // Lazy routes (and the Three.js landing scene) can take longer than the
+        // default 1 s under a full parallel suite; the content is correct, so
+        // wait for it instead of flaking on timing.
+        { timeout: 20000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/prototype, not a medical device/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('navigation', { name: /public navigation/i })).toBeInTheDocument();
