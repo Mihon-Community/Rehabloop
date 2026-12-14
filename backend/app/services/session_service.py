@@ -126,7 +126,23 @@ class SessionService:
             user.user_id, current["patient_id"]
         ):
             raise HTTPException(status_code=404, detail="Protocol not found")
-        parameters = body.parameters if body.parameters is not None else current["parameters"]
+        parameters = current["parameters"]
+        if body.parameters is not None:
+            current_exercise = current["parameters"].get("exercise_type", "knee_extension")
+            requested_exercise = body.parameters.get("exercise_type", current_exercise)
+            if requested_exercise != current_exercise:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "exercise_type is fixed for an existing protocol; "
+                        "create a new protocol instead"
+                    ),
+                )
+            # A patch merges into the current parameters: keys the editor does
+            # not control (dwell, minimum-rep timing, unknown extras) survive,
+            # and a missing exercise_type/side keeps the current value instead
+            # of defaulting to knee/left.
+            parameters = {**current["parameters"], **body.parameters}
         self._protocol_configuration(parameters)
         updated = {
             **current,

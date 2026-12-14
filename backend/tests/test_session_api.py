@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Mapping
 
 import httpx
 import pytest
@@ -192,6 +193,122 @@ def test_protocol_update_creates_new_version() -> None:
         assert response.json()["version"] == 2
         assert response.json()["parameters"]["target_reps"] == 6
         assert len(client.get("/api/v1/patients/me/protocols", headers=PATIENT).json()) == 1
+
+
+def _create_protocol_parameters(
+    client: TestClient, name: str, parameters: Mapping[str, object]
+) -> str:
+    response = client.post(
+        "/api/v1/protocols",
+        headers=CLINICIAN,
+        json={
+            "patient_id": DEV_PATIENT_ID,
+            "protocol_name": name,
+            "parameters": parameters,
+        },
+    )
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def test_protocol_update_merges_and_preserves_missing_exercise_type() -> None:
+    parameters = {
+        **PROTOCOL_PARAMETERS,
+        "exercise_type": "knee_extension",
+        "dwell_ms": 300,
+    }
+    with _client() as client:
+        protocol_id = _create_protocol_parameters(client, "Knee merge", parameters)
+        patch = {
+            key: value
+            for key, value in parameters.items()
+            if key not in ("exercise_type", "dwell_ms")
+        }
+        patch["target_reps"] = 6
+        response = client.patch(
+            f"/api/v1/protocols/{protocol_id}",
+            headers=CLINICIAN,
+            json={"parameters": patch},
+        )
+        assert response.status_code == 200
+        saved = response.json()["parameters"]
+        assert saved["exercise_type"] == "knee_extension"
+        assert saved["dwell_ms"] == 300
+        assert saved["target_reps"] == 6
+
+
+def test_protocol_update_rejects_different_exercise_type() -> None:
+    knee = {**PROTOCOL_PARAMETERS, "exercise_type": "knee_extension"}
+    elbow = {
+        "exercise_type": "elbow_flexion",
+        "side": "right",
+        "rest_min_deg": 150,
+        "rest_max_deg": 175,
+        "target_min_deg": 95,
+        "target_max_deg": 115,
+        "target_reps": 8,
+        "hold_ms": 400,
+    }
+    with _client() as client:
+        protocol_id = _create_protocol_parameters(client, "Knee fixed", knee)
+        response = client.patch(
+            f"/api/v1/protocols/{protocol_id}",
+            headers=CLINICIAN,
+            json={"parameters": elbow},
+        )
+        assert response.status_code == 422
+        protocols = client.get("/api/v1/patients/me/protocols", headers=PATIENT).json()
+        assert len(protocols) == 1
+        assert protocols[0]["version"] == 1
+        assert protocols[0]["parameters"]["exercise_type"] == "knee_extension"
+
+
+def test_protocol_update_preserves_missing_side_for_non_knee() -> None:
+    parameters = {
+        "exercise_type": "elbow_flexion",
+        "side": "right",
+        "rest_min_deg": 150,
+        "rest_max_deg": 175,
+        "target_min_deg": 95,
+        "target_max_deg": 115,
+        "target_reps": 8,
+        "hold_ms": 400,
+    }
+    with _client() as client:
+        protocol_id = _create_protocol_parameters(client, "Elbow side preserved", parameters)
+        patch = {key: value for key, value in parameters.items() if key != "side"}
+        patch["target_reps"] = 6
+        response = client.patch(
+            f"/api/v1/protocols/{protocol_id}",
+            headers=CLINICIAN,
+            json={"parameters": patch},
+        )
+        assert response.status_code == 200
+        assert response.json()["parameters"]["side"] == "right"
+        assert response.json()["parameters"]["target_reps"] == 6
+
+
+def test_protocol_update_accepts_a_valid_side_change() -> None:
+    parameters = {
+        "exercise_type": "elbow_flexion",
+        "side": "right",
+        "rest_min_deg": 150,
+        "rest_max_deg": 175,
+        "target_min_deg": 95,
+        "target_max_deg": 115,
+        "target_reps": 8,
+        "hold_ms": 400,
+    }
+    with _client() as client:
+        protocol_id = _create_protocol_parameters(client, "Elbow side change", parameters)
+        patch = {**parameters, "side": "left"}
+        response = client.patch(
+            f"/api/v1/protocols/{protocol_id}",
+            headers=CLINICIAN,
+            json={"parameters": patch},
+        )
+        assert response.status_code == 200
+        assert response.json()["parameters"]["side"] == "left"
 
 
 def test_protocol_requires_clinician_configured_angle_ranges() -> None:
