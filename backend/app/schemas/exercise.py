@@ -18,3 +18,4 @@ class ExerciseCatalogItem(BaseModel):
     mapping_version: str
     movenet_mapping_version: str
     analytics_version: str
+    enabled: bool = True

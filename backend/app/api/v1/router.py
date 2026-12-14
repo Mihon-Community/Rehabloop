@@ -91,6 +91,7 @@ def exercises() -> list[ExerciseCatalogItem]:
             mapping_version=exercise.mapping_version,
             movenet_mapping_version=exercise.movenet_mapping_version,
             analytics_version=exercise.analytics_version,
+            enabled=True,
         )
         for exercise in enabled_exercises()
     ]

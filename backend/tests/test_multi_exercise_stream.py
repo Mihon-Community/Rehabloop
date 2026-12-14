@@ -172,6 +172,7 @@ def test_catalog_has_four_enabled_exercises_and_excludes_stretches() -> None:
         assert items["shoulder_flexion"]["camera_view"] == "side"
         assert items["elbow_flexion"]["direction"] == "closes"
         assert items["knee_extension"]["direction"] == "opens"
+        assert all(item["enabled"] is True for item in items.values())
         assert "mini_squat" not in items
         assert "seated_hip_flexion" not in items
 
