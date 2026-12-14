@@ -1,0 +1,192 @@
+{
+  "config": {
+    "dwell_ms": 200,
+    "hold_ms": 400,
+    "min_rep_duration_ms": 250,
+    "rest_max_deg": 80,
+    "rest_min_deg": 70,
+    "target_max_deg": 125,
+    "target_min_deg": 110
+  },
+  "fixture": "second_person_in_frame.json",
+  "frames": [
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 0,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 200,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 400,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 600,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 800,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1000,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1200,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1400,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1600,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1800,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 2000,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 2200,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 2400,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 2600,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "PERSON_COUNT_NOT_ONE"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 2800,
+      "usable": false
+    }
+  ],
+  "metrics": {
+    "completed_reps": 0,
+    "median_rep_duration_seconds": null,
+    "projected_knee_angle_max_deg": null,
+    "projected_knee_angle_min_deg": null,
+    "projected_range_deg": null,
+    "session_duration_seconds": 2.8,
+    "target_range_hit_count": 0,
+    "target_reps": 8,
+    "usable_frame_pct": 0.0
+  },
+  "old_commit": "18f9c87",
+  "rep_events": []
+}

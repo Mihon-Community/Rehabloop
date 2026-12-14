@@ -1,0 +1,237 @@
+{
+  "config": {
+    "dwell_ms": 200,
+    "hold_ms": 400,
+    "min_rep_duration_ms": 250,
+    "rest_max_deg": 80,
+    "rest_min_deg": 70,
+    "target_max_deg": 125,
+    "target_min_deg": 110
+  },
+  "fixture": "dropout.json",
+  "frames": [
+    {
+      "projected_knee_angle_deg": 75.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 0,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 81.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 200,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 94.6,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 400,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": null,
+      "quality_flags": [
+        "LANDMARK_CONFIDENCE_LOW",
+        "TEMPORAL_GAP"
+      ],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "INVALID",
+      "timestamp_ms": 1800,
+      "usable": false
+    },
+    {
+      "projected_knee_angle_deg": 75.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 2000,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 75.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 2200,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 75.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 2400,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 75.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 2600,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 81.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 2800,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 90.6,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 3000,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 100.4,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 3200,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 108.2,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "EXTENDING",
+      "timestamp_ms": 3400,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 112.9,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "TARGET_HOLD",
+      "timestamp_ms": 3600,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 115.8,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "TARGET_HOLD",
+      "timestamp_ms": 3800,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 117.5,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "TARGET_HOLD",
+      "timestamp_ms": 4000,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 116.5,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "TARGET_HOLD",
+      "timestamp_ms": 4200,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 109.9,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "RETURNING",
+      "timestamp_ms": 4400,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 99.9,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "RETURNING",
+      "timestamp_ms": 4600,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 90.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "RETURNING",
+      "timestamp_ms": 4800,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 84.0,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "RETURNING",
+      "timestamp_ms": 5000,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 80.4,
+      "quality_flags": [],
+      "rep_count": 0,
+      "simulated": true,
+      "state": "RETURNING",
+      "timestamp_ms": 5200,
+      "usable": true
+    },
+    {
+      "projected_knee_angle_deg": 78.2,
+      "quality_flags": [],
+      "rep_count": 1,
+      "simulated": true,
+      "state": "REST",
+      "timestamp_ms": 5400,
+      "usable": true
+    }
+  ],
+  "metrics": {
+    "completed_reps": 1,
+    "median_rep_duration_seconds": 2.6,
+    "projected_knee_angle_max_deg": 117.5,
+    "projected_knee_angle_min_deg": 75.0,
+    "projected_range_deg": 42.5,
+    "session_duration_seconds": 5.4,
+    "target_range_hit_count": 1,
+    "target_reps": 8,
+    "usable_frame_pct": 95.5
+  },
+  "old_commit": "18f9c87",
+  "rep_events": [
+    {
+      "completed_at_ms": 5400,
+      "duration_ms": 2600,
+      "projected_angle_max_deg": 117.5,
+      "projected_angle_min_deg": 78.2,
+      "rep_index": 1,
+      "started_at_ms": 2800
+    }
+  ]
+}
