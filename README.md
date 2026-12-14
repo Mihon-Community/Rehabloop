@@ -3,12 +3,16 @@
 AI-assisted rehabilitation movement and recovery intelligence.
 
 RehabLoop helps a physiotherapist review a patient's clinician-prescribed
-seated knee-extension exercise between appointments. A single camera and MoveNet
-SinglePose Lightning estimate body keypoints; a deterministic movement engine computes
-a **projected** knee-angle trace, repetition events and measurement-quality
-indicators; Supabase stores structured results; an NVIDIA-hosted language model
-explains the already-computed numbers in plain language. A 3D "Recovery Twin"
-replays the measured movement plane.
+single-joint exercise between appointments. The catalog currently covers knee
+extension, elbow flexion, shoulder abduction and shoulder flexion; a single
+camera and MoveNet SinglePose Lightning estimate body keypoints, and a
+deterministic movement engine computes a **projected** joint-angle trace,
+repetition events and measurement-quality indicators. Supabase stores structured
+results; an NVIDIA-hosted language model explains the already-computed numbers
+in plain language. A 3D "Recovery Twin" replays the measured movement plane for
+knee extension; non-knee sessions show an explicit empty state rather than a
+misleading knee rig. All angle bands, target reps and hold times are
+clinician-supplied protocol parameters; the engine has no built-in thresholds.
 
 ## Safety and limitations — read this first
 

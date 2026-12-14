@@ -534,11 +534,16 @@ rollback-only transaction. No real patient data was used.
   no cue data is persisted.
 - Setup→live now navigates to `/sessions/{id}/live?start=1` and remounts the
   live screen via `RouteRemountProvider`, so the live screen mounts reliably.
-  A fake-camera fixture browser run reached `/live`, rendered the overlay, and
-  opened the WebSocket with 86 frames sent, but received 0 messages; no
-  `voice_cue` or audio was observed. MoveNet was not browser-verified in that
-  run. Full frontend suite: 203/203, typecheck/build clean; backend/vision
-  suites green at the last full gate.
+  With a visible tab and an 8 fps fake camera, an elbow flexion session
+  completed 8 reps (170° peak, usable frames, zero warnings); pause/resume
+  produced no TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP warnings. A hidden tab
+  throttles the 125 ms frame timer to 1/s and the backend correctly rejects
+  the gaps; that is an E2E harness issue. The vision fixture replay restarts
+  on reconnect, so a simulated pause/resume run can over-count reps.
+- Multi-exercise support: the catalog, engine generic angle keys, per-exercise
+  voice cues and 33 labelled fixtures are in place; see
+  `docs/multi_exercise_design.md`, `docs/BACKEND_STATUS.md` and
+  `OVERNIGHT_EXERCISES_STATUS.md`.
 - Vision modes are only `fixture` and `movenet`; `sapien`/Meta Sapiens2 is not
   a mode. The default/dev stack is fixture; the CPU overlay sets both backend
   and vision to movenet. The backend/vision `VISION_MODE` must match.
@@ -547,5 +552,6 @@ rollback-only transaction. No real patient data was used.
   `vision_service/README.md`, `docs/movenet_pipeline_status.md`,
   `docs/demo-runbook.md`, `docs/BACKEND_STATUS.md`, `TASK_TRACKER.md`, and
   `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED details in
-  `docs/api_contract.md` still need Steve's review per AGENTS.md. No code was
-  changed in this doc pass.
+  `docs/api_contract.md` still need Steve's review per AGENTS.md. The
+  multi-exercise code changes were committed and gated; this section records
+  their final verification.

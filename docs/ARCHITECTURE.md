@@ -64,3 +64,25 @@ Steve → `frontend/`; Lennox → `backend/`, `vision_service/`, `supabase/`,
 root config.
 
 Contracts: `docs/api_contract.md`. Workflow: `docs/GIT_WORKFLOW.md`.
+
+## 2026-12-13 — multi-exercise architecture
+
+The catalog in `backend/app/services/exercise_catalog.py` is the single source
+of truth for knee extension, elbow flexion, shoulder abduction and shoulder
+flexion: each entry carries the three-keypoint triplet per side, direction
+(opens/closes) and visibility. The movement engine takes that triplet, side
+and direction; closing exercises are mirrored internally for the state machine
+while always reporting real measured angles. Metrics expose generic
+`projected_angle_min/max_deg` and `projected_range_deg` for all exercises, with
+the knee-specific keys retained only for knee extension. Session, summary,
+progress and review records carry `exercise_type`, `measured_joint`, `side` and
+`camera_view`; legacy knee rows keep `side: unknown` provenance.
+
+The vision service accepts an internal exercise/side hint on `/infer` to select
+a side-labelled synthetic fixture in fixture mode; MoveNet ignores it. Fixtures
+are 33 labelled sequences with true left/right geometry. The frontend loads the
+catalog from `/api/v1/exercises`, uses it in setup, and labels results and the
+recovery twin by measured joint; non-knee sessions show an explicit 3D empty
+state. All angle bands, reps and hold times remain clinician-supplied; there
+are no built-in thresholds. Additions are PROPOSED in `docs/api_contract.md`
+and need Steve's review.

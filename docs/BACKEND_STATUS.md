@@ -247,3 +247,28 @@ the 2026-11-25 work, which is already committed and pushed to
 - Validation: backend 127 passed / 1 skipped; vision 29 passed. The new
   endpoints were checked live with the synthetic accounts.
 
+## 2026-12-13 — multi-exercise generalization (final)
+
+- Catalog: `exercise_catalog.py` holds knee extension, elbow flexion, shoulder
+  abduction and shoulder flexion with their three-keypoint triplets per side,
+  direction and visibility. The engine takes the triplet/side/direction and
+  mirrors closing exercises internally while reporting real measured angles.
+  There are no built-in angle bands; missing clinician bands still return 422.
+- Session/summary/progress/review records carry `exercise_type`,
+  `measured_joint`, `side` and `camera_view`; metrics add generic
+  `projected_angle_min/max_deg` and `projected_range_deg` while retaining the
+  knee keys for knee extension. Legacy knee rows report `side: unknown` and do
+  not infer a side from an old protocol's `side` field.
+- Fixtures: 33 labelled synthetic sequences (9 knee, 8 elbow, 8 shoulder
+  abduction, 8 shoulder flexion) with true left/right geometry. The vision
+  service replays the side-labelled file in fixture mode; `/infer` accepts an
+  internal exercise/side hint. The running backend and vision containers were
+  rebuilt after these changes; `/api/v1/health` returns 200.
+- Voice: 14 fixed cue ids (including `bend_arm`, `raise_arm`, `return_arm`,
+  `visibility_camera_arm`, and the leg equivalents) plus the rep cue, selected
+  per exercise.
+- Validation: backend `ruff check .`, `ruff format --check .`, `mypy app` and
+  the full pytest suite are green; all additions are PROPOSED pending Steve's
+  review. Vision: ruff/mypy/pytest green except the pre-existing
+  `test_multi_person_fixture_is_not_reported_as_one_detected_person`
+  assertion (fixture reports person_count 1), which is unrelated.

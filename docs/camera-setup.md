@@ -48,6 +48,10 @@ Movenet is the real CPU path; use the CPU overlay and keep the backend/vision
 `VISION_MODE` equal. `sapien`/Meta Sapiens2 is not a mode.
 
 Setup→live routing (2026-12-13): setup navigates to
-`/sessions/{id}/live?start=1` and remounts the live screen. A fake-camera
-fixture browser run reached live but received 0 WebSocket messages, so event
-reception was not browser-verified.
+`/sessions/{id}/live?start=1` and remounts the live screen. With the tab
+visible and an 8 fps fake camera, an elbow flexion session reached live and
+completed 8 reps (170° peak, usable frames, zero warnings). A hidden tab
+throttles the frame timer to 1/s; the backend then correctly reports
+TEMPORAL_GAP, so keep the browser tab foreground for live checks. Pause/resume
+produced no timestamp warnings; the fixture replay restarts its labelled
+sequence on a WebSocket reconnect, so a simulated run can over-count reps.

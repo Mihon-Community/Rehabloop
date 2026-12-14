@@ -126,7 +126,12 @@ otherwise need new tests: `dropout.json` (temporary landmark/person loss),
   `BACKEND_STATUS.md`, `TASK_TRACKER.md`, `OVERNIGHT_VOICE_STATUS.md`, and the
   visual reference. `frontend/README.md` and the PROPOSED API details still
   need Steve's review per AGENTS.md.
-- Browser verification: setup→live reached `/live` with a fake camera/fixture;
-  86 frames sent, 0 received; no voice cue/audio observed; MoveNet not
-  browser-verified. Frontend 203/203; backend/vision suites green at the last
-  full gate.
+- Browser verification: with a visible tab and an 8 fps fake camera, setup→live
+  reached `/live` and an elbow flexion session completed 8 reps with usable
+  frames and zero warnings; pause/resume produced no timestamp warnings. A
+  hidden tab throttles frames to 1/s and the backend rejects the gaps. The
+  vision fixture replay restarts on reconnect, so simulated pause/resume can
+  over-count. MoveNet itself is not real-person browser-verified; only the
+  fixture path and the real WebSocket harness for shoulder/elbow exercises
+  were exercised. Frontend 214/215 with one timing-flaky test passing in
+  isolation; backend/vision suites green at the last full gate.

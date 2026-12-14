@@ -441,3 +441,34 @@ and need review before integration:
     per process (counter file, no secrets). Any provider error, timeout, or a
     missing key fails soft: the cue is still sent with `audio_url: null` and
     the session keeps running. No cue data is persisted.
+
+### Multi-exercise catalog (additive, PROPOSED)
+
+- `GET /api/v1/exercises` (public to an authenticated patient or clinician; no
+  parameters) returns the enabled catalog entries. Each entry:
+  `{id, name, measured_joint, landmarks: {left: [coco names], right: [...]},
+  camera_view: 'side' | 'front', direction: 'opens' | 'closes', visibility,
+  cue_ids: string[], mapping_version, movenet_mapping_version, analytics_version,
+  enabled}`. The landmark names are the COCO-17 names from the model card, not
+  guessed indices; the backend fails closed if a name is unresolved. Unknown
+  `exercise_type` or a missing `side` on a non-knee protocol is a 422; legacy
+  knee protocols without `exercise_type` default to `knee_extension` and report
+  `side: "unknown"` rather than inferring a side.
+- Protocol parameters may carry `exercise_type` and `side`. `side` is required
+  for every exercise except legacy knee extension, which defaults to `left` for
+  engine configuration but records `unknown` provenance. Bands are always
+  clinician-supplied; the engine has no built-in angle bands and rejects a
+  missing target/rest pair with 422. Closing exercises are mirrored internally
+  for the state machine but always report real measured angles.
+- `GET /api/v1/sessions/{id}`, the start/complete responses and each
+  `progress.sessions[]` item add `exercise_type`, `measured_joint`, `side` and
+  `camera_view`. Session metrics add generic `projected_angle_min_deg`,
+  `projected_angle_max_deg` and `projected_range_deg`; the knee-specific
+  `projected_knee_angle_*` keys remain for knee extension only. No response
+  zeroes a missing generic key for a knee session.
+- Repetition events for a non-knee session use the generic projected angle
+  keys in the same shape as the knee rep-events response; the angles remain
+  projected 2D estimates from one camera view.
+- The `/infer` exercise/side hint is an internal backend-to-vision request.
+  Clients must not send it; the vision service uses it only to select a
+  labelled fixture in fixture mode and ignores it in MoveNet mode.

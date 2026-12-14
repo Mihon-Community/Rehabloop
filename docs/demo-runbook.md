@@ -32,3 +32,21 @@ Owner: both.
 
 - Delete temporary demo sessions per the retention plan, clear frame buffers,
   rotate any exposed secret, and record limitations truthfully.
+
+## 2026-12-13 — multi-exercise demo
+
+The synthetic demo now includes elbow flexion (left), shoulder abduction
+(right) and shoulder flexion (left) protocols alongside knee extension. Demo
+with the fixture vision service and the 8 fps fake camera, with the browser tab
+visible: start an arm protocol, complete 8 reps, then check the result labels
+the measured joint and the generic angle keys. Shoulder abduction/right and
+shoulder flexion/left also replay through the WebSocket harness with 8 reps,
+111.7–180.0° (range 68.3), 100% usable frames and the expected voice cues.
+
+Fixture replay is simulated and restarts its labelled sequence on a WebSocket
+reconnect; a pause/resume browser run can therefore over-count reps. Keep the
+tab foreground for live checks — a hidden tab throttles frames to 1/s and the
+backend reports TEMPORAL_GAP. These are plumbing demos, not clinical accuracy
+evidence, and no real patient data is used. The protocols in
+`supabase/seed/001_synthetic_demo.sql` use synthetic geometry matched to the
+fixtures, not clinical thresholds; clinicians must supply their own parameters.

@@ -584,9 +584,17 @@ These need Steve's contract review and a merge to `develop` first.
   reached `/live`, rendered the overlay, and opened the WebSocket with 86
   frames sent, but received 0 messages; no `voice_cue` or audio was observed.
   MoveNet was not browser-verified in that run.
-- Full frontend suite: 203/203, typecheck/build clean. Backend/vision suites
-  were green at the last full gate. Known gap: the cause of the 0 received
-  messages was not established; this is a verification gap, not a claim that
-  event reception is proven.
+- Full frontend suite: 214/215 in one run, with one timing-flaky public
+  landing test that passes in isolation; typecheck clean. Backend/vision
+  suites were green at the last full gate.
+- Browser live check with a visible tab and an 8 fps fake camera: elbow
+  flexion `…102` completed 8 reps with a 170° peak, usable frames and zero
+  quality warnings. A hidden tab throttles the 125 ms frame timer to 1/s and
+  the backend correctly rejects the resulting 1 s gaps; that is an E2E harness
+  issue, not an app defect. Pause/resume produced no
+  TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP warnings. The vision fixture replay
+  restarts on a WebSocket reconnect, so a simulated pause/resume run can
+  over-count reps (13 instead of 8); that is a fixture artifact, not a
+  real-camera measurement.
 - `frontend/README.md`, `docs/camera-setup.md`, and this guide had stale
   “no landmarks” wording; those were corrected in this doc pass.

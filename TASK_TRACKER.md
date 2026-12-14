@@ -718,3 +718,70 @@ protocol/threshold changes, no persistence of cues, no real patient data,
   `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED API
   details still need Steve's review per AGENTS.md. No code was changed in this
   doc pass.
+
+## 2026-12-13 — multi-exercise generalization and live verification (final)
+
+Scope: catalogue single-joint exercises (elbow flexion, shoulder abduction,
+shoulder flexion) alongside knee extension, with the same setup → live →
+result → summary → follow-up flow. Knee extension output is unchanged. No
+built-in angle bands exist; target/rest bands, reps and hold times are
+clinician-supplied protocol parameters. Fixtures and demo data are synthetic
+and labelled as such; no real patient data, no diagnosis/injury/recovery
+language, and `nvidia_summary.DISALLOWED_CLAIMS` was not loosened.
+
+Implementation:
+- `backend/app/services/exercise_catalog.py` is the single source of truth for
+  the four exercises, their three-keypoint triplets per side, direction and
+  visibility. `movement_engine.py` is parametric (triplet, side, direction,
+  internal mirror for closing exercises) and emits generic projected-angle
+  keys plus knee keys only for knee extension. Session/summary/progress/review
+  records carry `exercise_type`, `measured_joint`, `side` and `camera_view`.
+- `/infer` accepts an internal backend-to-vision exercise/side hint; the
+  vision service selects the side-labelled fixture in fixture mode and ignores
+  it in MoveNet mode. FrameEvent remains strict.
+- `backend/scripts/generate_synthetic_fixtures.py` emits 33 labelled fixtures
+  (9 knee + 8 elbow + 8 shoulder abduction + 8 shoulder flexion) with true
+  left/right geometry. Vision replays the side-labelled file and the running
+  vision service was rebuilt.
+- Voice cues now cover arm and leg form/visibility phrases (14 fixed cue ids
+  plus the rep cue), selected per exercise.
+- Frontend loads the catalog from `/api/v1/exercises`, never duplicates
+  triplets; setup uses the catalog triplet/side and fails closed on an unknown
+  exercise/side. Live frame timestamps are server-start based and persist the
+  last timestamp per session across remounts/pause-resume/reload. Results and
+  the recovery twin label the measured joint and use generic angle keys for
+  non-knee sessions; non-knee sessions show an explicit "3D view is available
+  for knee extension only" state.
+
+Verification:
+- Backend: `ruff check .`, `ruff format --check .`, `mypy app` and the full
+  pytest suite are green (all collected tests pass).
+- Frontend: `tsc --noEmit` clean; full Vitest suite 214/215 with one timing
+  flaky test (`App.test.tsx` public landing, passes in isolation); build OK.
+- Browser E2E (synthetic patient, Chromium, visible tab, 8 fps fake camera):
+  elbow flexion `…102` reached /live and completed 8 reps with a 170° peak,
+  usable frames and zero quality warnings; shoulder abduction/right and
+  shoulder flexion/left replayed through the real WebSocket harness with 8
+  reps, 111.7–180.0° (range 68.3), 100% usable frames and the expected voice
+  cue sequence. Pause/resume produced no TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP
+  warnings. The fake-capture harness must run the tab visible; a hidden tab
+  throttles the 125 ms frame timer to 1/s and the backend correctly rejects
+  the resulting 1 s gaps (E2E harness issue, not an app defect).
+- Simulated-only caveat: the vision fixture replay restarts its labelled
+  sequence when a WebSocket reconnects, so a pause/resume browser run can
+  over-count reps (13 instead of 8). That is a fixture-replay artifact, not a
+  real-camera measurement; the WS harness and the clean 8-rep run are the
+  functional evidence.
+
+Known open items:
+- Pre-existing vision test `test_multi_person_fixture_is_not_reported_as_one_detected_person` still fails
+  (`second_person_in_frame.json` reports person_count 1); not fixed or
+  attributed to this work.
+- Real-person MoveNet inference, real camera framing and real audio playback
+  remain unverified. A real browser audio fetch/play check is still outstanding.
+- Frontend and `docs/api_contract.md` additions need Steve's review before
+  merge; nothing has been pushed or merged.
+
+Commits on `feature/lennox` (not pushed): fb21fd4, 41ef9c6, 96803f3,
+2a0428a, 06e6454, d306a52, f9fcce7, 5baa311 (plus the earlier
+0983ac8/6a32d91/f13318a/d4ad92c/ee4073a).

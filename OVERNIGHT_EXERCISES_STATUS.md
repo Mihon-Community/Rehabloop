@@ -108,3 +108,39 @@ whenever blocked. A fresh session should be able to resume from this file.
 
 Revise the design after the independent review, then Phase 2 (vision mapping and
 fixture hint) and Phase 3 (fixtures), proving each with its own gate run.
+
+## 2026-12-13 — final state (supersedes the Phase 1/2/3/4 progress above)
+
+The work above was interim. Final state on `feature/lennox` (nothing pushed):
+
+- 33 labelled synthetic fixtures: 9 knee + 8 elbow flexion + 8 shoulder
+  abduction + 8 shoulder flexion, each with left/right variants and true
+  shoulder–elbow geometry. Generation is reproducible; the vision service
+  selects the side-labelled file and was rebuilt.
+- Backend: catalog/engine generic angle keys and per-exercise provenance,
+  internal mirroring for closing exercises, real angles always reported,
+  no built-in bands (missing bands still 422), legacy knee rows default to
+  `side: unknown` without guessing, arm voice cues selected per exercise.
+  `ruff check`, `ruff format --check`, `mypy app` and the full pytest suite
+  are green.
+- Frontend: catalog loaded from `/api/v1/exercises`; setup uses the catalog
+  triplet/side and fails closed on unknown exercise/side; live timestamps use
+  the server start and persist per session across remounts/pause-resume;
+  results and the recovery twin label the measured joint and use generic keys
+  for non-knee sessions, with an explicit non-knee 3D state. Typecheck and
+  Vitest are clean (one timing-flaky `App.test.tsx` landing test passes in
+  isolation; the full-suite run had 214/215).
+- Browser E2E (synthetic patient, Chromium, visible tab, 8 fps fake camera):
+  elbow flexion `…102` completed 8 reps at a 170° peak with usable frames and
+  zero warnings. Shoulder abduction/right and shoulder flexion/left completed
+  8 reps through the real WebSocket harness with 111.7–180.0° (range 68.3),
+  100% usable frames and the expected cue sequence. Pause/resume produced no
+  TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP warnings.
+- Known caveat: the fixture replay restarts its labelled sequence on a
+  WebSocket reconnect, so a simulated pause/resume browser run can over-count
+  reps (13 instead of 8). That is not a real-camera measurement; the clean 8-rep
+  run and the WS harness are the functional evidence.
+- Still unverified/blocked: real-person MoveNet inference, real camera framing
+  and real audio playback; the pre-existing vision multi-person assertion
+  (`second_person_in_frame.json` reports person_count 1); Steve review of the
+  frontend and `docs/api_contract.md`; nothing pushed/merged.
