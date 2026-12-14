@@ -756,8 +756,8 @@ Implementation:
 Verification:
 - Backend: `ruff check .`, `ruff format --check .`, `mypy app` and the full
   pytest suite are green (all collected tests pass).
-- Frontend: `tsc --noEmit` clean; full Vitest suite 214/215 with one timing
-  flaky test (`App.test.tsx` public landing, passes in isolation); build OK.
+- Frontend: `tsc --noEmit` clean; full Vitest suite 215/215 (a 20 s lazy-route
+  timeout in `App.test.tsx` removed the timing flake); build OK.
 - Browser E2E (synthetic patient, Chromium, visible tab, 8 fps fake camera):
   elbow flexion `…102` reached /live and completed 8 reps with a 170° peak,
   usable frames and zero quality warnings; shoulder abduction/right and
@@ -774,14 +774,15 @@ Verification:
   functional evidence.
 
 Known open items:
-- Pre-existing vision test `test_multi_person_fixture_is_not_reported_as_one_detected_person` still fails
-  (`second_person_in_frame.json` reports person_count 1); not fixed or
-  attributed to this work.
+- The current vision suite is green, including
+  `test_multi_person_fixture_is_not_reported_as_one_detected_person`; an
+  earlier run had reported a person_count mismatch on
+  `second_person_in_frame.json`, but the current fixture/test run passes.
 - Real-person MoveNet inference, real camera framing and real audio playback
   remain unverified. A real browser audio fetch/play check is still outstanding.
 - Frontend and `docs/api_contract.md` additions need Steve's review before
   merge; nothing has been pushed or merged.
 
 Commits on `feature/lennox` (not pushed): fb21fd4, 41ef9c6, 96803f3,
-2a0428a, 06e6454, d306a52, f9fcce7, 5baa311 (plus the earlier
-0983ac8/6a32d91/f13318a/d4ad92c/ee4073a).
+2a0428a, 06e6454, d306a52, f9fcce7, 5baa311, 0039f7e, 62f5caf, dc02597
+(plus the earlier 0983ac8/6a32d91/f13318a/d4ad92c/ee4073a).

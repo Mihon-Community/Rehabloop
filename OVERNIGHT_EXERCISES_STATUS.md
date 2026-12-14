@@ -128,8 +128,8 @@ The work above was interim. Final state on `feature/lennox` (nothing pushed):
   the server start and persist per session across remounts/pause-resume;
   results and the recovery twin label the measured joint and use generic keys
   for non-knee sessions, with an explicit non-knee 3D state. Typecheck and
-  Vitest are clean (one timing-flaky `App.test.tsx` landing test passes in
-  isolation; the full-suite run had 214/215).
+  Vitest are clean at 215/215; a 20 s lazy-route timeout in `App.test.tsx`
+  removed the one timing flake.
 - Browser E2E (synthetic patient, Chromium, visible tab, 8 fps fake camera):
   elbow flexion `…102` completed 8 reps at a 170° peak with usable frames and
   zero warnings. Shoulder abduction/right and shoulder flexion/left completed
@@ -141,6 +141,6 @@ The work above was interim. Final state on `feature/lennox` (nothing pushed):
   reps (13 instead of 8). That is not a real-camera measurement; the clean 8-rep
   run and the WS harness are the functional evidence.
 - Still unverified/blocked: real-person MoveNet inference, real camera framing
-  and real audio playback; the pre-existing vision multi-person assertion
-  (`second_person_in_frame.json` reports person_count 1); Steve review of the
-  frontend and `docs/api_contract.md`; nothing pushed/merged.
+  and real audio playback; Steve review of the frontend and
+  `docs/api_contract.md`; nothing pushed/merged. The current vision suite,
+  including the multi-person assertion, is green.

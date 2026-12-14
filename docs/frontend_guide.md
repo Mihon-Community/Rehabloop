@@ -584,8 +584,8 @@ These need Steve's contract review and a merge to `develop` first.
   reached `/live`, rendered the overlay, and opened the WebSocket with 86
   frames sent, but received 0 messages; no `voice_cue` or audio was observed.
   MoveNet was not browser-verified in that run.
-- Full frontend suite: 214/215 in one run, with one timing-flaky public
-  landing test that passes in isolation; typecheck clean. Backend/vision
+- Full frontend suite: 215/215; a 20 s lazy-route timeout in
+  `App.test.tsx` removed the timing flake. Typecheck clean. Backend/vision
   suites were green at the last full gate.
 - Browser live check with a visible tab and an 8 fps fake camera: elbow
   flexion `…102` completed 8 reps with a 170° peak, usable frames and zero

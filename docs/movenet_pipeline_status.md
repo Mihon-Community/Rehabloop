@@ -133,5 +133,5 @@ otherwise need new tests: `dropout.json` (temporary landmark/person loss),
   vision fixture replay restarts on reconnect, so simulated pause/resume can
   over-count. MoveNet itself is not real-person browser-verified; only the
   fixture path and the real WebSocket harness for shoulder/elbow exercises
-  were exercised. Frontend 214/215 with one timing-flaky test passing in
-  isolation; backend/vision suites green at the last full gate.
+  were exercised. Frontend 215/215 after a 20 s lazy-route timeout removed the
+  timing flake; backend/vision suites green at the last full gate.
