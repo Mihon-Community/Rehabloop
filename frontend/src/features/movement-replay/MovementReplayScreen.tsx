@@ -219,7 +219,7 @@ export function MovementReplayScreen() {
       <PageHeader
         eyebrow="Screen 8"
         title="Movement Replay"
-        description="Replay a recorded session frame by frame. A comparison is available only for labelled demo traces until the API provides an earlier session trace."
+        description="Replay a recorded session frame by frame, with an earlier session alongside when one was recorded."
         icon={<Box className="size-5" aria-hidden="true" />}
         badge={<SimulatedBadge source={source ?? 'simulated'} />}
       />
