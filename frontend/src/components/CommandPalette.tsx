@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@/app/themeStore';
 import { themes } from '@/app/themes';
-import { navGroups } from '@/components/layout/navItems';
+import { withResultPath } from '@/components/layout/navItems';
+import { latestResultPath, protocolPath, useSessionLinks } from '@/features/sessions/sessionLinks';
 import { Check, Palette } from '@/components/icon';
 import {
   CommandDialog,
@@ -22,6 +23,11 @@ interface CommandPaletteProps {
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const navigate = useNavigate();
   const { themeId, setThemeId } = useTheme();
+  // Resolve the session/protocol links like the sidebar does: a signed-in
+  // user must never be sent to the demo fixture ids. Outside a provider
+  // (isolated tests) this is demo mode, matching the static targets.
+  const links = useSessionLinks();
+  const groups = withResultPath(latestResultPath(links), protocolPath(links));
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -47,7 +53,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       <CommandInput placeholder="Jump to a screen or switch theme" />
       <CommandList>
         <CommandEmpty>No matching screen or theme.</CommandEmpty>
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <CommandGroup key={group.name} heading={group.name}>
             {group.items.map(({ to, label, icon: Icon }) => (
               <CommandItem
