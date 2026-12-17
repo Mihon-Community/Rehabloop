@@ -20,6 +20,7 @@ import {
   newProtocolDraft,
   protocolDraftProblem,
   resolveProtocolExercise,
+  toAngleTrace,
   toProtocolParameters,
   toProtocolView,
   withCatalogDefaults,
@@ -86,6 +87,31 @@ describe('loadSession fallback', () => {
     const result = await loadSession('00000000-0000-0000-0000-0000000000ff');
 
     expect(result.source).toBe('simulated');
+  });
+});
+
+describe('toAngleTrace', () => {
+  it('maps stored backend samples and engine states onto the twin shape', () => {
+    const trace = toAngleTrace({
+      angle_trace: [
+        { timestamp_ms: 0, angle_deg: 72.5, rep_count: 0, state: 'REST', usable: true },
+        { timestamp_ms: 200, angle_deg: 118.25, rep_count: 1, state: 'TARGET_HOLD', usable: true },
+        { timestamp_ms: 400, angle_deg: null, rep_count: 1, state: 'INVALID', usable: false },
+        { timestamp_ms: 'bad', angle_deg: 90, rep_count: 1, state: 'EXTENDING', usable: true },
+        'garbage',
+      ],
+    });
+    expect(trace).toEqual([
+      { timestamp_ms: 0, angle_deg: 72.5, usable: true, rep_count: 0, state: 'REST' },
+      { timestamp_ms: 200, angle_deg: 118.25, usable: true, rep_count: 1, state: 'EXTENDING' },
+      { timestamp_ms: 400, angle_deg: null, usable: false, rep_count: 1, state: 'REST' },
+    ]);
+  });
+
+  it('returns an empty trace when the backend stored none', () => {
+    expect(toAngleTrace({ completed_reps: 8 })).toEqual([]);
+    expect(toAngleTrace(null)).toEqual([]);
+    expect(toAngleTrace(undefined)).toEqual([]);
   });
 });
 

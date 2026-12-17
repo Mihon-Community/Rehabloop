@@ -478,6 +478,13 @@ and need review before integration:
 - Repetition events for a non-knee session use the generic projected angle
   keys in the same shape as the knee rep-events response; the angles remain
   projected 2D estimates from one camera view.
+- Completed sessions store an additive `metrics.angle_trace` array (capped
+  at 3600 samples) of per-frame `{timestamp_ms, angle_deg, rep_count,
+  state, usable}` records for the Recovery Twin replay. Angles are the same
+  projected estimates as the live stream; no frames or keypoints are
+  stored. Sessions completed before this key existed have no trace. The
+  frontend maps engine states onto its three-state replay shape
+  (`TARGET_HOLD` → `EXTENDING`).
 - The `/infer` exercise/side hint is an internal backend-to-vision request.
   Clients must not send it. In fixture mode the vision service uses the hint to
   select the labelled synthetic sequence for that exercise and side. In MoveNet

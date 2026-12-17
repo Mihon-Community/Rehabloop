@@ -7,6 +7,7 @@ import {
   deterministicSummary,
 } from './mocks/fixtures';
 import type {
+  AngleSample,
   AssignedPatient,
   DataResult,
   FollowUpOverview,
@@ -199,13 +200,55 @@ export function isFixtureModel(modelVersion: string | undefined): boolean {
   return typeof modelVersion === 'string' && modelVersion.startsWith('fixture-');
 }
 
+/**
+ * Build the twin replay trace from the metrics the backend stored at
+ * completion (`metrics.angle_trace`, additive and PROPOSED in
+ * docs/api_contract.md). Malformed entries are dropped, never invented;
+ * sessions completed before traces were stored simply yield [].
+ * Engine states map onto the twin's three-state sample shape:
+ * TARGET_HOLD reads as EXTENDING (it is the far end of the movement),
+ * anything else unusable reads as REST with its recorded usability.
+ */
+export function toAngleTrace(metrics: unknown): AngleSample[] {
+  const raw = (metrics as { angle_trace?: unknown } | null)?.angle_trace;
+  if (!Array.isArray(raw)) return [];
+  const trace: AngleSample[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const sample = item as Record<string, unknown>;
+    const timestampMs = sample.timestamp_ms;
+    if (typeof timestampMs !== 'number' || !Number.isFinite(timestampMs)) continue;
+    const angleDeg = sample.angle_deg;
+    trace.push({
+      timestamp_ms: timestampMs,
+      angle_deg: typeof angleDeg === 'number' && Number.isFinite(angleDeg) ? angleDeg : null,
+      usable: sample.usable === true,
+      rep_count:
+        typeof sample.rep_count === 'number' && Number.isFinite(sample.rep_count)
+          ? Math.max(0, Math.floor(sample.rep_count))
+          : 0,
+      state:
+        sample.state === 'RETURNING'
+          ? 'RETURNING'
+          : sample.state === 'EXTENDING' || sample.state === 'TARGET_HOLD'
+            ? 'EXTENDING'
+            : 'REST',
+    });
+  }
+  return trace;
+}
+
 export async function loadSession(id: string): Promise<DataResult<SessionDetail>> {
   try {
     const session = await api.getSession(id);
     const simulated = isFixtureModel(session.model_version);
-    // The contract's SessionSummary has no trace yet; never invent one.
     return {
-      data: { ...session, angle_trace: [], events: [], ...(simulated ? { simulated: true } : {}) },
+      data: {
+        ...session,
+        angle_trace: toAngleTrace(session.metrics),
+        events: [],
+        ...(simulated ? { simulated: true } : {}),
+      },
       source: simulated ? 'simulated' : 'live',
     };
   } catch (error) {
