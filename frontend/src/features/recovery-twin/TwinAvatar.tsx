@@ -278,8 +278,10 @@ function RigStage({ shadowMapSize }: { shadowMapSize: number }) {
   );
 }
 
-/** Unit direction of the default three-quarter view, preserved across fits. */
-const VIEW_DIR = new Vector3(1.15, 0.45, 3.15).normalize();
+/** Unit direction of the default three-quarter view, preserved across fits.
+ *  Elevation kept low (0.3) so the default view stays close to the measured
+ *  movement plane instead of looking down on the floor plate. */
+const VIEW_DIR = new Vector3(1.15, 0.3, 3.15).normalize();
 
 /**
  * Frames the rig to whatever shape the canvas actually is. The viewer is a
@@ -748,7 +750,7 @@ export default function TwinAvatar({
               shadow resolution — this canvas is decorative, and every value it
               shows is also printed beside it as text. */}
           <Canvas
-            camera={{ position: [1.15, 0.45, 3.15], fov: 42 }}
+            camera={{ position: [1.15, 0.3, 3.15], fov: 42 }}
             dpr={narrow ? [1, 1.5] : [1, 2]}
             shadows="soft"
             /* `flat` = NoToneMapping. R3F defaults to ACES filmic, which is a
