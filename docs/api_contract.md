@@ -318,6 +318,23 @@ and need review before integration:
   Summaries cached before this field existed return `baseline: null`, and a
   cached summary keeps the baseline it was generated with until
   `regenerate: true` is requested.
+- Summary responses add `exercise_pattern`, a shadow movement-pattern verdict
+  for the session, or `null`. The backend reads the vision service's shadow
+  status (`GET /shadow/exercise-recognition`, internal only) at summary time
+  and counts the windows recorded during this session
+  (`started_at`..`ended_at`) whose hint matches the session's exercise.
+  Only real-input windows count (`simulated_input: false`); replayed fixture
+  windows are excluded, so the field is always `null` in fixture mode. Only
+  the shoulder-abduction family bundle exists today, so the field is also
+  `null` for every other exercise, and unless at least three matching
+  windows were recorded. Shape: `{pattern_class, n_windows, family_windows,
+  median_confidence}` — counts of analysed windows, how many matched the
+  pattern family, and the median confidence of the matching windows. When
+  present, one deterministic observed-values line states the counts. This is
+  pattern description over measured windows only; no clinical meaning is
+  attached. The read is best-effort: any failure yields `null`, never a
+  failed summary. Summaries cached before this field existed return
+  `exercise_pattern: null` until `regenerate: true` is requested.
 - `GET /api/v1/clinicians/me/patients` (clinician only; other roles get 403)
   returns `{clinician_id, patients: [{patient_id, display_name}], persisted}`
   for the caller's `active` `clinician_patient_links` rows only. It never lists

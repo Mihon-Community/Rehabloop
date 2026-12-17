@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
@@ -27,6 +27,10 @@ class VisionInferenceClient(Protocol):
         exercise_type: str,
         side: str,
     ) -> VisionResponse: ...
+
+    async def shadow_snapshot(self) -> dict[str, Any] | None:
+        """Best-effort read of the vision service's shadow status (see below)."""
+        ...
 
 
 class VisionClient:
@@ -55,15 +59,9 @@ class VisionClient:
         exercise_type: str,
         side: str,
     ) -> VisionResponse:
-        if self._client is None:
-            timeout = httpx.Timeout(connect=3.0, read=10.0, write=5.0, pool=3.0)
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=timeout,
-                transport=self.transport,
-            )
+        client = self._ensure_client()
         try:
-            response = await self._client.post(
+            response = await client.post(
                 "/infer",
                 json={
                     **frame.model_dump(exclude={"type", "session_id"}),
@@ -78,6 +76,35 @@ class VisionClient:
             raise VisionUnavailableError("vision service unavailable") from exc
         self.state = "available"
         return result
+
+    async def shadow_snapshot(self) -> dict[str, Any] | None:
+        """Best-effort read of the vision service's shadow status.
+
+        Returns None on any failure. The summary pattern is an optional
+        enrichment, so a failure here must never fail summary generation.
+        """
+        client = self._ensure_client()
+        try:
+            response = await client.get("/shadow/exercise-recognition")
+        except httpx.HTTPError:
+            return None
+        if response.status_code != 200:
+            return None
+        try:
+            payload: Any = response.json()
+        except ValueError:
+            return None
+        return payload if isinstance(payload, dict) else None
+
+    def _ensure_client(self) -> httpx.AsyncClient:
+        if self._client is None:
+            timeout = httpx.Timeout(connect=3.0, read=10.0, write=5.0, pool=3.0)
+            self._client = httpx.AsyncClient(
+                base_url=self.base_url,
+                timeout=timeout,
+                transport=self.transport,
+            )
+        return self._client
 
     async def aclose(self) -> None:
         if self._client is not None:

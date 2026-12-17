@@ -140,7 +140,9 @@ def create_app(
     app.state.repository = storage
     app.state.auth_verifier = auth_verifier
     app.state.token_store = SessionTokenStore()
-    app.state.session_service = SessionService(config, storage, app.state.token_store)
+    app.state.session_service = SessionService(
+        config, storage, app.state.token_store, vision_client=vision
+    )
     app.state.vision_client = vision
     # Server-side TTS only. Fail-soft: without a key or on any provider error
     # the dispatcher still sends cue text with audio_url null.

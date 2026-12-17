@@ -39,6 +39,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -200,6 +201,7 @@ class ShadowPrediction:
     n_frames: int
     latency_ms: float
     simulated_input: bool
+    recorded_at: str
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -210,6 +212,7 @@ class ShadowPrediction:
             "n_frames": self.n_frames,
             "latency_ms": round(self.latency_ms, 3),
             "simulated_input": self.simulated_input,
+            "recorded_at": self.recorded_at,
         }
 
 
@@ -338,6 +341,7 @@ class ShadowClassifier:
                 n_frames=int(window.shape[0]),
                 latency_ms=(time.perf_counter() - started) * 1000.0,
                 simulated_input=simulated_input,
+                recorded_at=datetime.now(UTC).isoformat(timespec="seconds"),
             )
         )
 

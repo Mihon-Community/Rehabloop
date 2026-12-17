@@ -7,6 +7,7 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 from math import isfinite
+from statistics import median
 from typing import Any, NamedTuple
 from uuid import uuid4
 
@@ -25,7 +26,12 @@ from ..schemas.session import (
     StartSessionRequest,
 )
 from ..schemas.stream import FrameEvent, VisionResponse
-from ..schemas.summary import SummaryComparison, SummaryRequest, SummaryResult
+from ..schemas.summary import (
+    ExercisePatternSummary,
+    SummaryComparison,
+    SummaryRequest,
+    SummaryResult,
+)
 from .exercise_catalog import (
     Exercise,
     Side,
@@ -66,10 +72,14 @@ class SessionService:
         settings: Settings,
         repository: SessionRepository,
         token_store: SessionTokenStore,
+        vision_client: VisionInferenceClient | None = None,
     ) -> None:
         self.settings = settings
         self.repository = repository
         self.token_store = token_store
+        # Optional: only used to fetch the vision service's shadow status when
+        # summarising a session. None disables the pattern enrichment.
+        self._vision_client = vision_client
         # Per-session movement engines live in this process only, so the API
         # must run as a single worker. Aggregates are checkpointed to storage
         # so a restart loses at most one checkpoint interval.
@@ -662,12 +672,16 @@ class SessionService:
         updates: dict[str, Any] = {}
         if previous_record is not None:
             updates["comparison"] = self._comparison(previous_record)
+        extra_lines: list[str] = []
         if baseline is not None:
             updates["baseline"] = baseline
-            updates["observed_values"] = [
-                *result.observed_values,
-                *baseline_lines(baseline, joint_label=_joint_label(metrics)),
-            ]
+            extra_lines.extend(baseline_lines(baseline, joint_label=_joint_label(metrics)))
+        pattern = await self._exercise_pattern(session)
+        if pattern is not None:
+            updates["exercise_pattern"] = pattern
+            extra_lines.append(_pattern_line(pattern))
+        if extra_lines:
+            updates["observed_values"] = [*result.observed_values, *extra_lines]
         if updates:
             result = result.model_copy(update=updates)
         stored_copy = result.model_copy(
@@ -675,6 +689,28 @@ class SessionService:
         )
         stored = await self.repository.save_summary(session_id, stored_copy.model_dump(mode="json"))
         return result.model_copy(update={"persisted": stored})
+
+    async def _exercise_pattern(self, session: dict[str, Any]) -> ExercisePatternSummary | None:
+        """Shadow movement-pattern verdict for this session, if any.
+
+        Best-effort enrichment: a missing client, an unreadable snapshot or
+        too few matching windows yields None, never an error.
+        """
+        if self._vision_client is None:
+            return None
+        try:
+            snapshot = await self._vision_client.shadow_snapshot()
+        except Exception:  # noqa: BLE001 - a pattern lookup must never fail a summary
+            return None
+        if snapshot is None:
+            return None
+        exercise_type, _side = await self._effective_provenance(session)
+        return _summarise_pattern(
+            snapshot,
+            exercise_type,
+            _parse_timestamp(session.get("started_at")),
+            _parse_timestamp(session.get("ended_at")),
+        )
 
     async def _comparable_earlier_sessions(
         self, session: dict[str, Any]
@@ -1015,3 +1051,81 @@ def _parse_timestamp(value: object) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+# The only shadow bundle whose vocabulary is known to the backend today:
+# the binary shoulder-abduction-family classifier (MobiPhysio E01/E02 vs
+# rest), evaluated leave-one-participant-out in ml/experiments. Any other
+# bundle mounted in the vision service yields no pattern rather than a
+# misread verdict.
+_PATTERN_FAMILY_BY_EXERCISE: dict[str, str] = {
+    "shoulder_abduction": "shoulder_abduction_family",
+}
+_PATTERN_BUNDLE_SUFFIX = "shoulder_family_v1.joblib"
+_PATTERN_MIN_WINDOWS = 3
+
+
+def _summarise_pattern(
+    snapshot: dict[str, Any],
+    exercise_type: str,
+    started_at: datetime | None,
+    ended_at: datetime | None,
+) -> ExercisePatternSummary | None:
+    """Count shadow windows recorded during one session for one exercise.
+
+    Pure filtering over the vision service's snapshot: only real-input
+    windows (``simulated_input`` is False) whose hint matches the session's
+    exercise and whose ``recorded_at`` falls inside the session's
+    [started_at, ended_at] window count. Returns None unless at least
+    ``_PATTERN_MIN_WINDOWS`` windows match.
+    """
+    family_label = _PATTERN_FAMILY_BY_EXERCISE.get(exercise_type)
+    if family_label is None or started_at is None or ended_at is None:
+        return None
+    if not snapshot.get("enabled"):
+        return None
+    model_path = snapshot.get("model_path")
+    if not isinstance(model_path, str) or not model_path.endswith(_PATTERN_BUNDLE_SUFFIX):
+        return None
+    predictions = snapshot.get("predictions")
+    if not isinstance(predictions, list):
+        return None
+    n_windows = 0
+    family_windows = 0
+    family_confidences: list[float] = []
+    for item in predictions:
+        if not isinstance(item, dict):
+            continue
+        if item.get("simulated_input") is not False:
+            continue
+        if item.get("hint_exercise") != exercise_type:
+            continue
+        recorded_at = _parse_timestamp(item.get("recorded_at"))
+        if recorded_at is None or not started_at <= recorded_at <= ended_at:
+            continue
+        n_windows += 1
+        if item.get("predicted_class") == family_label:
+            family_windows += 1
+            confidence = item.get("confidence")
+            if isinstance(confidence, (int, float)) and isfinite(confidence):
+                family_confidences.append(float(confidence))
+    if n_windows < _PATTERN_MIN_WINDOWS:
+        return None
+    return ExercisePatternSummary(
+        pattern_class=family_label,
+        n_windows=n_windows,
+        family_windows=family_windows,
+        median_confidence=median(family_confidences) if family_confidences else None,
+    )
+
+
+def _pattern_line(pattern: ExercisePatternSummary) -> str:
+    """One deterministic observed-values line describing the pattern counts."""
+    label = pattern.pattern_class.replace("_", " ")
+    line = (
+        f"Shadow pattern check: {pattern.family_windows} of {pattern.n_windows} "
+        f"movement windows recorded during this session matched the {label}."
+    )
+    if pattern.median_confidence is not None:
+        line += f" Median confidence of the matching windows: {pattern.median_confidence:.2f}."
+    return line

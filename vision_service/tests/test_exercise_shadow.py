@@ -7,6 +7,7 @@ stride prediction cadence on the background worker, failure isolation, and
 the read-only status endpoint shape.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -107,6 +108,10 @@ def test_window_and_stride_cadence():
     assert predictions[0]["n_frames"] == WINDOW_FRAMES
     assert predictions[0]["hint_exercise"] == "shoulder_abduction"
     assert predictions[0]["simulated_input"] is False
+    # recorded_at lets the backend attribute windows to a session window.
+    recorded_at = datetime.fromisoformat(predictions[0]["recorded_at"])
+    assert recorded_at.tzinfo is not None
+    assert abs((datetime.now(UTC) - recorded_at).total_seconds()) < 60
 
     _feed(classifier, STRIDE_FRAMES, "shoulder_abduction", "right", False)
     _drain(classifier)

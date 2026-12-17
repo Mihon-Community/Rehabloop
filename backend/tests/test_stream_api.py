@@ -62,6 +62,9 @@ class SyntheticVisionClient:
             quality={"source": "labelled_synthetic_fixture"},
         )
 
+    async def shadow_snapshot(self) -> dict[str, Any] | None:
+        return None
+
 
 def _make_client(vision: SyntheticVisionClient, *, max_frame_rate: int = 60) -> TestClient:
     settings = Settings(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Literal
+from typing import Any, Literal
 
 import pytest
 from app.core.auth import DEV_PATIENT_ID, SessionTokenStore
@@ -151,6 +151,9 @@ class SyntheticVisionClient:
             simulated=True,
             quality={"source": "labelled_synthetic_fixture"},
         )
+
+    async def shadow_snapshot(self) -> dict[str, Any] | None:
+        return None
 
 
 def _next_measurement(websocket) -> dict:

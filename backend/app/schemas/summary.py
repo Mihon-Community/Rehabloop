@@ -82,6 +82,23 @@ class SessionBaseline(BaseModel):
     metrics: dict[str, MetricBaseline] = Field(default_factory=dict)
 
 
+class ExercisePatternSummary(BaseModel):
+    """PROPOSED (needs Steve's review): shadow movement-pattern verdict.
+
+    Counts over the vision service's shadow-classifier windows recorded
+    during this session: how many windows were analysed, how many matched
+    the pattern family, and the median confidence of the matching windows.
+    Pattern description only — no clinical meaning is attached.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    pattern_class: str
+    n_windows: int
+    family_windows: int
+    median_confidence: float | None = None
+
+
 class SummaryResult(SummaryContent):
     """Validated summary plus source and fixed non-clinical context."""
 
@@ -99,6 +116,12 @@ class SummaryResult(SummaryContent):
     # comparable sessions. None with fewer than two, and for older cached
     # summaries generated before baseline metadata was recorded.
     baseline: SessionBaseline | None = None
+    # PROPOSED (needs Steve's review): shadow movement-pattern verdict for
+    # this session. Only the shoulder-abduction family bundle exists, so
+    # this is None for other exercises, for simulated-input sessions, when
+    # fewer than three matching windows were recorded, and for older cached
+    # summaries generated before pattern metadata was recorded.
+    exercise_pattern: ExercisePatternSummary | None = None
 
 
 class SummaryResponse(SummaryResult):
