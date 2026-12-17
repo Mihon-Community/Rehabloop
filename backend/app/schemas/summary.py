@@ -42,6 +42,46 @@ class SummaryComparison(BaseModel):
     quality_flags: list[str] = Field(default_factory=list)
 
 
+class MetricBaseline(BaseModel):
+    """PROPOSED (needs Steve's review): one metric across earlier sessions.
+
+    Distribution of a single stored metric over the patient's earlier
+    comparable completed sessions: count, median, middle half (quartiles)
+    and recorded range. Descriptive statistics only; no change, rate or
+    interpretation is computed from them.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    n: int
+    median: float
+    q1: float
+    q3: float
+    minimum: float
+    maximum: float
+
+
+class SessionBaseline(BaseModel):
+    """PROPOSED (needs Steve's review): the patient's earlier-session baseline.
+
+    Built by the backend from the same comparability identity as
+    ``SummaryComparison`` (same patient/protocol/version/exercise/side and
+    measurement versions), over every readable earlier completed session
+    rather than only the latest. Present only with at least two earlier
+    sessions; a single earlier session is already carried by ``comparison``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_count: int
+    protocol_id: str
+    protocol_version: int
+    model_version: str
+    keypoint_mapping_version: str
+    analytics_version: str
+    metrics: dict[str, MetricBaseline] = Field(default_factory=dict)
+
+
 class SummaryResult(SummaryContent):
     """Validated summary plus source and fixed non-clinical context."""
 
@@ -55,6 +95,10 @@ class SummaryResult(SummaryContent):
     # None when no comparable earlier session exists, and for older cached
     # summaries generated before comparison metadata was recorded.
     comparison: SummaryComparison | None = None
+    # PROPOSED (needs Steve's review): distribution over all earlier
+    # comparable sessions. None with fewer than two, and for older cached
+    # summaries generated before baseline metadata was recorded.
+    baseline: SessionBaseline | None = None
 
 
 class SummaryResponse(SummaryResult):

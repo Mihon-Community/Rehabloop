@@ -33,8 +33,9 @@ from .exercise_catalog import (
     require_exercise,
 )
 from .movement_engine import EngineFrameResult, MovementEngine, ProjectedPoint, RepConfig
-from .nvidia_summary import generate_summary
+from .nvidia_summary import _joint_label, generate_summary
 from .schemas_metrics import SessionMetrics
+from .session_baseline import baseline_lines, build_baseline
 from .session_repository import SessionRepository
 from .vision_client import VisionInferenceClient, VisionUnavailableError
 from .voice_guidance import (
@@ -639,38 +640,58 @@ class SessionService:
                     update={"persisted": self.repository.storage_mode == "supabase"}
                 )
         metrics = SessionMetrics.model_validate(session["metrics"])
-        previous = await self._previous_comparable_session(session)
-        previous_metrics = previous[1] if previous is not None else None
+        earlier = await self._comparable_earlier_sessions(session)
+        previous_record: dict[str, Any] | None = None
+        previous_metrics: SessionMetrics | None = None
+        if earlier and earlier[-1][1] is not None:
+            previous_record, previous_metrics = earlier[-1]
         result = await generate_summary(
             metrics,
             self.settings,
             previous_metrics=previous_metrics,
             quality_flags=session.get("quality_flags", []),
         )
-        comparison = self._comparison(previous[0]) if previous is not None else None
-        result = result.model_copy(update={"comparison": comparison})
+        baseline = build_baseline(
+            [m for _record, m in earlier if m is not None],
+            protocol_id=session["protocol_id"],
+            protocol_version=session["protocol_version"],
+            model_version=session["model_version"],
+            keypoint_mapping_version=session["keypoint_mapping_version"],
+            analytics_version=session["analytics_version"],
+        )
+        updates: dict[str, Any] = {}
+        if previous_record is not None:
+            updates["comparison"] = self._comparison(previous_record)
+        if baseline is not None:
+            updates["baseline"] = baseline
+            updates["observed_values"] = [
+                *result.observed_values,
+                *baseline_lines(baseline, joint_label=_joint_label(metrics)),
+            ]
+        if updates:
+            result = result.model_copy(update=updates)
         stored_copy = result.model_copy(
             update={"persisted": self.repository.storage_mode == "supabase"}
         )
         stored = await self.repository.save_summary(session_id, stored_copy.model_dump(mode="json"))
         return result.model_copy(update={"persisted": stored})
 
-    async def _previous_comparable_session(
+    async def _comparable_earlier_sessions(
         self, session: dict[str, Any]
-    ) -> tuple[dict[str, Any], SessionMetrics] | None:
-        """The same patient's latest completed session that started before this
-        one, on the same protocol ID and version, measured with the same model,
-        keypoint-mapping and analytics versions.
+    ) -> list[tuple[dict[str, Any], SessionMetrics | None]]:
+        """Every comparable earlier completed session, oldest first.
 
-        Anything else is not comparable: a different protocol version can have
-        different clinician-set targets, and a different measurement version
-        can produce different numbers for the same movement. Returns None
-        rather than an older session when the latest candidate's metrics are
-        unreadable, so a gap is never silently filled.
+        Comparability is the follow-up identity: same patient, completed,
+        started before this session, same protocol ID/version, same exercise
+        and side, and the same model, keypoint-mapping and analytics
+        versions. Metrics are validated per session; an unreadable session
+        yields ``None`` in its pair and is skipped by baseline consumers,
+        while the previous-session lookup below still refuses to step
+        around it.
         """
         current_start = _parse_timestamp(session.get("started_at"))
         if current_start is None:
-            return None
+            return []
         current_exercise, current_side = await self._effective_provenance(session)
         identity = (
             "protocol_id",
@@ -699,13 +720,35 @@ class SessionService:
             started = _parse_timestamp(record.get("started_at"))
             if started is not None and started < current_start:
                 candidates.append((started, record))
-        if not candidates:
+        candidates.sort(key=lambda item: item[0])
+        validated: list[tuple[dict[str, Any], SessionMetrics | None]] = []
+        for _started, record in candidates:
+            try:
+                validated.append((record, SessionMetrics.model_validate(record["metrics"])))
+            except (TypeError, ValueError):
+                validated.append((record, None))
+        return validated
+
+    async def _previous_comparable_session(
+        self, session: dict[str, Any]
+    ) -> tuple[dict[str, Any], SessionMetrics] | None:
+        """The same patient's latest completed session that started before this
+        one, on the same protocol ID and version, measured with the same model,
+        keypoint-mapping and analytics versions.
+
+        Anything else is not comparable: a different protocol version can have
+        different clinician-set targets, and a different measurement version
+        can produce different numbers for the same movement. Returns None
+        rather than an older session when the latest candidate's metrics are
+        unreadable, so a gap is never silently filled.
+        """
+        earlier = await self._comparable_earlier_sessions(session)
+        if not earlier:
             return None
-        latest = max(candidates, key=lambda item: item[0])[1]
-        try:
-            return latest, SessionMetrics.model_validate(latest["metrics"])
-        except (TypeError, ValueError):
+        latest_record, latest_metrics = earlier[-1]
+        if latest_metrics is None:
             return None
+        return latest_record, latest_metrics
 
     async def _effective_provenance(self, record: dict[str, Any]) -> tuple[str, str]:
         """Return (exercise_id, side), deriving legacy rows from their protocol.

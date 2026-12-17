@@ -301,6 +301,23 @@ and need review before integration:
   values side by side. Summaries cached before this field existed return
   `comparison: null`, and a cached summary keeps the comparison it was
   generated with until `regenerate: true` is requested.
+- Summary responses add `baseline`, the distribution of stored metrics over
+  all of the patient's earlier comparable completed sessions (same selection
+  identity as `comparison`, but every readable earlier session, not only the
+  latest), or `null` when fewer than two exist. The backend selects it; the
+  client cannot choose it. Shape: `{session_count, protocol_id,
+  protocol_version, model_version, keypoint_mapping_version,
+  analytics_version, metrics: {<metric_key>: {n, median, q1, q3, minimum,
+  maximum}}}` for `completed_reps`, `target_reps`,
+  `projected_angle_min_deg`, `projected_angle_max_deg`, `usable_frame_pct`
+  and `median_rep_duration_seconds` where recorded. These are descriptive
+  statistics over stored values only; no change over time is calculated or
+  ranked, and no recovery/progression meaning is attached. When a baseline
+  exists, deterministic lines describing the recorded distribution are
+  appended to `observed_values` after the current/previous values.
+  Summaries cached before this field existed return `baseline: null`, and a
+  cached summary keeps the baseline it was generated with until
+  `regenerate: true` is requested.
 - `GET /api/v1/clinicians/me/patients` (clinician only; other roles get 403)
   returns `{clinician_id, patients: [{patient_id, display_name}], persisted}`
   for the caller's `active` `clinician_patient_links` rows only. It never lists
