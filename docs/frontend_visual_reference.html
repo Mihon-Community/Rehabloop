@@ -173,7 +173,7 @@
               <span class="tag sim">Demo build</span>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:2mm; color:var(--teal); font-size:7.5pt; font-weight:700">
-              <span>Sign in</span><span>Patient home</span><span>Protocol</span><span>Start session</span><span>Result</span><span>Clinician</span><span>Recovery Twin</span>
+              <span>Sign in</span><span>Patient home</span><span>Protocol</span><span>Start session</span><span>Result</span><span>Clinician</span><span>Movement Replay</span>
             </div>
             <div class="safety" style="margin-bottom:0"><b>Prototype, not a medical device.</b> Movement and angles are estimates from one camera view. A clinician owns the protocol and interprets results.</div>
           </div>
@@ -197,7 +197,7 @@
       </div>
       <div class="tiles">
         <div class="tile"><b>4 screens implemented</b><span>Sign in, camera setup, live session, and canonical session result.</span></div>
-        <div class="tile"><b>4 routes are placeholders</b><span>Patient home, protocol detail, clinician dashboard, Recovery Twin.</span></div>
+        <div class="tile"><b>4 routes are placeholders</b><span>Patient home, protocol detail, clinician dashboard, Movement Replay.</span></div>
         <div class="tile"><b>Patient safety first</b><span>Consent before camera prompt; raw video stays off; unusable frames show no angle.</span></div>
         <div class="tile"><b>Current visual system</b><span>Light gray canvas, white cards, teal actions, amber safety note.</span></div>
       </div>
@@ -407,10 +407,10 @@
       </div>
       <div class="row" style="margin-top:4mm">
         <div class="col">
-          <h3>Recovery Twin · optional future concept</h3>
+          <h3>Movement Replay</h3>
           <div class="shell">
             <div class="shell-head"><div><span class="brand">RehabLoop</span><span class="brand-note">Projected movement view</span></div><span class="tag plan">Not implemented</span></div>
-            <div class="screen"><div class="row"><div class="col"><div class="preview" style="min-height:41mm"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Projected-plane illustration only</span></div></div><div class="col"><div class="metric"><span>Projected angle estimate</span><strong>—</strong></div><p class="small" style="margin-top:2mm">The live stream carries transient landmarks for an overlay; this Recovery Twin is a concept and does not replay the live trace yet.</p></div></div><div class="callout" style="margin-top:2mm">Missing or low-quality frames must remain visible gaps. Do not claim true 3D biomechanics.</div></div>
+            <div class="screen"><div class="row"><div class="col"><div class="preview" style="min-height:41mm"><div class="person"><i class="head"></i><i class="torso"></i><i class="leg"></i><i class="leg lower"></i><i class="arm"></i><i class="arm right"></i></div><span class="preview-label">Projected-plane illustration only</span></div></div><div class="col"><div class="metric"><span>Projected angle estimate</span><strong>—</strong></div><p class="small" style="margin-top:2mm">The live stream carries transient landmarks for an overlay; this movement replay shows the stored trace; it is not a second measurement.</p></div></div><div class="callout" style="margin-top:2mm">Missing or low-quality frames must remain visible gaps. Do not claim true 3D biomechanics.</div></div>
           </div>
         </div>
         <div class="col callout" style="align-self:center"><b>Concept rules</b><br /><br />Use server-approved records only.<br /><br />Keep patient data scoped to clinician assignments.<br /><br />Show labels in addition to color.<br /><br />No automatic treatment changes, diagnosis, or progression claims.</div>
@@ -459,7 +459,7 @@
             <h3>Safety rules to preserve</h3>
             <ul class="mini-list"><li>Keep all media tracks stopped on pause, end, and route exit.</li><li>No raw video storage; don't send frames or landmarks to summary provider.</li><li>Only a usable measurement gets an angle.</li><li>Fixture-generated events need a visible SIMULATED label.</li><li>Use the API's canonical numbers; never trust generated numbers.</li><li>Clinician owns protocol and interpretation.</li></ul>
           </div>
-          <div class="plannotice" style="margin-top:3mm"><b>Current source:</b> `frontend/src/index.css` · route status: `frontend/src/app/routes.tsx` · backend status: `docs/BACKEND_STATUS.md`.</div>
+          <div class="plannotice" style="margin-top:3mm"><b>Current source:</b> `frontend/src/index.css` · route status: `frontend/src/app/routes.tsx` · backend status: `TASK_TRACKER.md`.</div>
         </div>
       </div>
     </section>

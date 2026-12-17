@@ -9,7 +9,7 @@ camera and MoveNet SinglePose Lightning estimate body keypoints, and a
 deterministic movement engine computes a **projected** joint-angle trace,
 repetition events and measurement-quality indicators. Supabase stores structured
 results; an NVIDIA-hosted language model explains the already-computed numbers
-in plain language. A 3D "Recovery Twin" replays the measured movement plane for
+in plain language. A 3D "movement replay" replays the measured movement plane for
 knee extension; non-knee sessions show an explicit empty state rather than a
 misleading knee rig. All angle bands, target reps and hold times are
 clinician-supplied protocol parameters; the engine has no built-in thresholds.
@@ -36,7 +36,7 @@ Browser (React/TS) --camera frames--> Vision service (FastAPI, MoveNet)
        | measurement / quality events         v
        +---------- API (FastAPI, movement engine) ----> Supabase (RLS)
                           |                              NVIDIA (numbers only)
-                          +--> Recovery Twin (measured angle trace)
+                          +--> Movement replay (measured angle trace)
 ```
 
 Three local services start together with Docker Compose: frontend `:5173`,
@@ -82,7 +82,7 @@ developers. See `docs/api_contract.md` and `docs/GIT_WORKFLOW.md`.
 - `docs/backend_guide.md` — Lennox's day-one guide
 - `docs/GIT_WORKFLOW.md` — branches, PRs, definition of done
 - `docs/model-smoke-test.md`, `docs/camera-setup.md`, `docs/demo-runbook.md`
-- `docs/movenet_pipeline_status.md`, `docs/BACKEND_STATUS.md` — measured status and remaining limits
+- `docs/movenet_pipeline_status.md` — measured MoveNet status and remaining limits
 - `TASK_TRACKER.md` — implementation/validation log
 - `docs/RehabLoop_Full_Product_and_Technical_Blueprint.pdf` — current product/technical summary; the `_HISTORICAL_sapiens2` PDF is the superseded pre-switch design
 

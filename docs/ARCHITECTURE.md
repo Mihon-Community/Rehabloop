@@ -7,7 +7,7 @@ The current implementation references are this architecture map,
 
 | Component | Tech | Responsibility |
 |---|---|---|
-| Patient/clinician UI | React + TypeScript (Vite) | Auth-aware screens, camera permission + sampling, live metrics, charts, Recovery Twin |
+| Patient/clinician UI | React + TypeScript (Vite) | Auth-aware screens, camera permission + sampling, live metrics, charts, movement replay |
 | API service | Python + FastAPI | Session lifecycle, protocol management, authorization, persistence, NVIDIA call, audit |
 | Vision service | Python 3.12+, LiteRT, MoveNet SinglePose Lightning | CPU pose inference, output parsing, inference metadata |
 | Movement engine | Python module in API | Landmark validation, smoothing, projected knee angle, rep state machine, aggregates |
@@ -30,7 +30,7 @@ browser --getUserMedia (consent)--> sampled frames (5-10 fps, secure context)
    --> confidence gates + smoothing + projected angle + rep state machine
    --> measurement / quality_warning events (with optional transient landmarks) back over WS
    --> optional voice_cue events (text + bearer-token audio_url)
-   --> Recovery Twin reads the same metric stream
+   --> Movement replay reads the stored angle trace
 session end --> API persists aggregates + versions to Supabase (RLS)
    --> minimised numeric metrics --> NVIDIA --> validated explanation (or deterministic fallback)
 ```

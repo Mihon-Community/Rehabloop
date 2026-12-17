@@ -1,7 +1,7 @@
 # Pose-estimation model landscape — research only
 
 Owner: Lennox. **No code, model weights, or datasets were touched.** This is
-a measurement-accuracy survey only, scoped by `CLAUDE.md`'s "Dataset and
+a measurement-accuracy survey only, scoped by `AGENTS.md`'s "Dataset and
 model-handling rules" (alternative *pose-estimation* model research is
 explicitly permitted). It does not propose any movement-classification,
 exercise-recognition, or recovery/diagnosis model — that stays out of scope.

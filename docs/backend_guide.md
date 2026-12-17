@@ -362,11 +362,11 @@ The following gaps explain why some frontend views remain simulated or partial:
 
 | Area | Current backend behavior | Missing for full frontend integration |
 |---|---|---|
-| Patient session history | `GET /api/v1/patients/{id}/progress` returns `patient_id`, `sessions[]`, and `persisted`. Each session item is a `SessionSummaryResponse` with `session_id`, nested `metrics`, and (PROPOSED, pending Steve's review) `started_at`. | The frontend's history view expects `id` and flattened metric fields; the frontend adapter must map the wire shape. |
-| Clinician patient list | PROPOSED (pending Steve's review): `GET /api/v1/clinicians/me/patients` returns the calling clinician's active assignments as `{patient_id, display_name}`. Progress is readable for a patient by that patient or an assigned clinician. | The frontend patient selector does not call it yet. |
-| Protocol editor | `POST /api/v1/protocols` and `PATCH /api/v1/protocols/{id}` support authorized create/version updates. | The frontend editor does not call these endpoints. Protocol `parameters` is a flexible map; coordinate the UI's field names with `_protocol_configuration` and validate requests server-side. |
-| Session replay | `GET /api/v1/sessions/{id}` returns aggregate metrics, quality flags, status, and provenance. WebSocket events are delivered during the active stream. | The live stream includes transient landmarks, but there is no response field or endpoint for stored frame-by-frame angle/event history or landmarks. A real Recovery Twin trace cannot be loaded from current session reads. Any trace exposure needs a reviewed contract and data-handling decision. |
-| Prior-session comparison | `_previous_comparable_session()` selects the latest completed session for the same patient that started strictly earlier (compared as parsed instants), with the same `protocol_id`, `protocol_version`, `model_version`, `keypoint_mapping_version` and `analytics_version`. Both the NVIDIA prompt and the deterministic fallback list the two sessions' values side by side without computing a difference. The summary response's PROPOSED `comparison` object carries the prior session ID, start time, identity, canonical metrics and quality flags, or `null`. | The UI cannot choose a different comparison session (by design). A cached summary keeps the comparison it was generated with; summaries cached before this field return `comparison: null`. |
+| Patient session history | `GET /api/v1/patients/{id}/progress` returns `patient_id`, `sessions[]`, and `persisted`. Each session item is a `SessionSummaryResponse` with `session_id`, nested `metrics`, and `started_at` (accepted additive field). | None for the wire shape: the frontend maps `started_at` and the nested metrics into its history and detail views. |
+| Clinician patient list | `GET /api/v1/clinicians/me/patients` returns the calling clinician's active assignments as `{patient_id, display_name}`. Progress is readable for a patient by that patient or an assigned clinician. | None: the clinician dashboard loads assignments through this endpoint. |
+| Protocol editor | `POST /api/v1/protocols` and `PATCH /api/v1/protocols/{id}` support authorized create/version updates. | None: the frontend editor creates and versions protocols through these endpoints. The exercise is fixed per protocol (a different `exercise_type` is a 422); `side` may change and creates a new version; bands are clinician-supplied and validated server-side. |
+| Session replay | Completed sessions store a per-frame `metrics.angle_trace` (timestamp, angle, rep count, state, usable; capped at 3600 samples) inside the existing metrics payload; the movement replay loads it from the session read. Landmarks and frames are never persisted. | None for the trace: live and fixture sessions both persist it at completion. Sessions completed before the key existed show the replay's no-trace empty state. |
+| Prior-session comparison | `_previous_comparable_session()` selects the latest completed session for the same patient that started strictly earlier (compared as parsed instants), with the same `protocol_id`, `protocol_version`, `model_version`, `keypoint_mapping_version` and `analytics_version`. Both the NVIDIA prompt and the deterministic fallback list the two sessions' values side by side without computing a difference. The summary response's `comparison` object (accepted) carries the prior session ID, start time, identity, canonical metrics and quality flags, or `null`. | The UI cannot choose a different comparison session (by design). A cached summary keeps the comparison it was generated with; summaries cached before this field return `comparison: null`. |
 
 For the currently intended user-facing record, prefer the existing session
 aggregate and summary flow. Do not infer recovery, prognosis, or treatment
@@ -428,21 +428,22 @@ the same narrow integration using the existing movement-session records.
 
 ## 15. Remaining integration and readiness steps
 
-1. `started_at` is now in session and progress responses (additive, under
-   PROPOSED in `api_contract.md`). Steve to review it, and the frontend adapter
-   still has to map the progress wire shape to the history view.
-2. The smallest assignment-scoped clinician patient list,
-   `GET /api/v1/clinicians/me/patients`, is implemented on `feature/lennox`
-   under PROPOSED. It needs Steve's review before merge, and it is only useful
-   once the dashboard calls it.
-3. Integrate the existing protocol create/update endpoints in the frontend only
-   after mapping request parameters, approval/version behavior, and validation
-   errors. The current UI's local “save” is not a backend write.
-4. Keep replay fixture-only until an approved contract and persistence policy
-   support returning real per-frame measurements. The live stream may include
-   transient landmarks and voice cues, but they are not persisted; aggregate
-   session reads remain aggregate-only. Do not add raw video retention;
-   `STORE_RAW_VIDEO` must remain false.
+1. `started_at` is in session and progress responses as an accepted additive
+   field, and the frontend maps it into its history and detail views.
+2. The assignment-scoped clinician patient list,
+   `GET /api/v1/clinicians/me/patients`, is accepted and called by the
+   clinician dashboard.
+3. The protocol editor is integrated with the create/update endpoints:
+   parameters use the flat wire shape, creation starts a new version,
+   validation errors surface (422 with machine-readable codes), the exercise
+   is fixed per protocol, and `side` changes create a new version. Local-only
+   demo saving remains labelled simulated.
+4. Completed sessions persist a per-frame `angle_trace` under the accepted
+   contract, and the movement replay renders it for live and fixture
+   sessions. The live stream may include transient landmarks and voice cues,
+   but they are not persisted; aggregate session reads remain
+   aggregate-only apart from that stored trace. Do not add raw video
+   retention; `STORE_RAW_VIDEO` must remain false.
 5. Complete clinical, privacy, and legal review before any patient-facing use
    of MoveNet measurements or generated summaries. Projected angles remain
    unvalidated estimates.
@@ -539,19 +540,21 @@ rollback-only transaction. No real patient data was used.
   produced no TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP warnings. A hidden tab
   throttles the 125 ms frame timer to 1/s and the backend correctly rejects
   the gaps; that is an E2E harness issue. The vision fixture replay restarts
-  on reconnect, so a simulated pause/resume run can over-count reps.
+  only on a genuinely new stream (single-user cursor by design); the frontend
+  persists the frame sequence across remounts, so a normal pause/resume no
+  longer over-counts.
 - Multi-exercise support: the catalog, engine generic angle keys, per-exercise
   voice cues and 33 labelled fixtures are in place; see
-  `docs/multi_exercise_design.md`, `docs/BACKEND_STATUS.md` and
-  `OVERNIGHT_EXERCISES_STATUS.md`.
+  `docs/multi_exercise_design.md` and the 2026-12-17 consolidation section
+  in `TASK_TRACKER.md`.
 - Vision modes are only `fixture` and `movenet`; `sapien`/Meta Sapiens2 is not
   a mode. The default/dev stack is fixture; the CPU overlay sets both backend
   and vision to movenet. The backend/vision `VISION_MODE` must match.
 - Docs updated here and in `frontend/README.md`, `docs/camera-setup.md`,
   `docs/frontend_guide.md`, `docs/model-smoke-test.md`,
   `vision_service/README.md`, `docs/movenet_pipeline_status.md`,
-  `docs/demo-runbook.md`, `docs/BACKEND_STATUS.md`, `TASK_TRACKER.md`, and
-  `OVERNIGHT_VOICE_STATUS.md`. `frontend/README.md` and the PROPOSED details in
-  `docs/api_contract.md` still need Steve's review per AGENTS.md. The
+  `docs/demo-runbook.md` and `TASK_TRACKER.md`. The additive details in
+  `docs/api_contract.md` were accepted with Steve's approval on
+  2026-12-17. The
   multi-exercise code changes were committed and gated; this section records
   their final verification.

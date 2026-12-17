@@ -3,13 +3,13 @@
 Owner: Lennox. Originally licensing/access research only. As of the
 `AGENTS.md` change committed 2026-11-26 (`c4a22a9`), exercise-recognition
 and movement-category/deviation classifiers built from permitted dataset
-annotations are in scope (see `CLAUDE.md`) — **MobiPhysio is now actually
+annotations are in scope (see `AGENTS.md`) — **MobiPhysio is now actually
 being downloaded and processed**; see `ml/data/` (`dataset_manifest.csv`,
 `dataset_report.md`, `license_review.md`, `download_log.md`) for the live,
 authoritative state of that work, not this table. This page stays the
 license/access reference for all six datasets; it is not re-verified every
 time `ml/data/` changes. Several of these datasets are real research
-participants' movement data (not RehabLoop patients) — see `CLAUDE.md`'s
+participants' movement data (not RehabLoop patients) — see `AGENTS.md`'s
 "Dataset and model-handling rules" for exactly which gate applies to which
 kind of data (the §10 DPIA/legal-review gate is scoped to a real-patient
 pilot specifically, not to using an already-licensed third-party research

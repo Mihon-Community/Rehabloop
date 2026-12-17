@@ -21,7 +21,7 @@ Owner: both.
 
 - State clearly which path is live: real inference, processed clip, or labelled
   synthetic fixture. Show protocol -> consent -> framing -> session -> result ->
-  trend -> Recovery Twin -> constrained explanation. The live stream includes
+  trend -> Movement Replay -> constrained explanation. The live stream includes
   transient landmarks and optional voice_cue; show the SIMULATED badge only for
   fixture. If demonstrating voice, note that audio is fetched with the session
   bearer token and captions are the fallback.
@@ -43,8 +43,10 @@ the measured joint and the generic angle keys. Shoulder abduction/right and
 shoulder flexion/left also replay through the WebSocket harness with 8 reps,
 111.7–180.0° (range 68.3), 100% usable frames and the expected voice cues.
 
-Fixture replay is simulated and restarts its labelled sequence on a WebSocket
-reconnect; a pause/resume browser run can therefore over-count reps. Keep the
+Fixture replay is simulated and restarts its labelled sequence only on a
+genuinely new stream (single-user cursor by design); the frontend persists
+the frame sequence across remounts, so a normal pause/resume run does not
+over-count. Keep the
 tab foreground for live checks — a hidden tab throttles frames to 1/s and the
 backend reports TEMPORAL_GAP. These are plumbing demos, not clinical accuracy
 evidence, and no real patient data is used. The protocols in

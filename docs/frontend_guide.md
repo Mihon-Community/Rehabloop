@@ -44,8 +44,8 @@ Status labels used below:
 | Live camera session | Live WebSocket flow for sampled frames, measurements, quality feedback, pause/resume and completion. Ending asks for confirmation. |
 | Session result | Live session and summary, with summary provenance, storage status and the follow-up comparison section mapped. |
 | Follow-up record | Implemented UI at `/follow-up` and `/follow-up/:patientId`. Dated comparison is **waiting on backend** (`started_at`, `comparison`). |
-| Clinician dashboard | Progress is mapped and the protocol editor saves through the real endpoints for real patient IDs. Patient list is still fixtures (**gap**: assigned-patient endpoint not wired). |
-| Recovery Twin | Interactive projected-angle replay for fixtures only. The 3D rig asset is not in Git, so the view shows a 2D schematic fallback (section 4.8). |
+| Clinician dashboard | Progress is mapped and the protocol editor saves through the real endpoints for real patient IDs. Patient list loads the signed-in clinician's active assignments through the real endpoint (fixtures only when signed out). |
+| Movement Replay | Interactive projected-angle replay of the stored trace for live and fixture sessions, knee extension only (section 4.8). The tracked 3D rig renders where WebGL is available, with a labelled 2D schematic fallback. |
 
 The top bar's **DEMO** label describes the demo UI; it does not report the
 backend's inference or storage mode. Screens show **SIMULATED** for fixture
@@ -274,18 +274,22 @@ Fetches `GET /api/v1/sessions/{id}` and requests
 - A PATCH replaces the whole `parameters` map; keys the editor does not expose
   (such as `dwell_ms`) fall back to backend defaults.
 
-### 4.8 Recovery Twin (`/twin`) — fixture traces only
+### 4.8 Movement Replay (`/replay`) — recorded angle trace, live and fixture
 
-Unchanged in behavior: 3D projected-angle avatar, timeline, playback, visible
-gaps for unusable frames and a fixture comparison. The backend returns no
-per-frame trace, so the real endpoint cannot populate it.
+Replays the stored per-frame angle trace (`metrics.angle_trace`, persisted
+at completion for live and fixture sessions alike): 3D projected-angle
+avatar, timeline scrubbing/playback, visible gaps for unusable frames, and
+an earlier-session comparison at the same moments. Sessions completed
+before the trace existed show the no-trace empty state. Knee extension
+only: the rig is a seated single-leg schematic, so other exercises show
+the knee-only gate message (their measured angles still appear on the
+result screen). `/twin` redirects here (the feature was named Recovery
+Twin until 2026-12-17).
 
-**Rig asset:** the avatar loads `/models/twin-rig.glb`. The root `.gitignore`
-rule `models/` (intended for model weights) also matches
-`frontend/public/models/`, so the file is not in the repository. Without it the
-viewer shows the 2D schematic with the note "3D model unavailable". Add the
-asset and a `.gitignore` exception after agreeing that a mesh is not a model
-weight.
+**Rig asset:** the avatar loads `/models/twin-rig.glb`, tracked in Git with
+its source/licence record in `frontend/public/models/README.md`. Without
+WebGL (or if the asset fails) the viewer shows the labelled 2D schematic
+fallback instead of a blank canvas.
 
 ### 4.9 Follow-up record (`/follow-up`, `/follow-up/:patientId`) — implemented UI
 
@@ -307,11 +311,12 @@ Implements [the frontend follow-up note](post_discharge_follow_up_frontend.md):
 - **Neutral states:** no earlier session, comparison failed to load, no dated
   completed session, not-saved and simulated records each have their own
   message; the current record is never hidden.
-- **Waiting on backend:** `started_at` on sessions and `comparison` on
-  summaries are implemented on `feature/lennox` (PROPOSED, needs Steve's
-  review) but not on `develop`. Until they merge, live records show "Date not
-  recorded" and "No earlier session to compare with". The demo record shows a
-  complete, labelled-simulated example.
+- **Backend status:** `started_at` on sessions and `comparison` on
+  summaries are implemented and accepted on `feature/lennox`
+  (2026-12-17) but not yet on `develop`. Until they merge, live records
+  on `develop` show "Date not recorded" and "No earlier session to
+  compare with". The demo record shows a complete, labelled-simulated
+  example.
 
 ## 5. Frontend/backend integration
 
@@ -408,7 +413,8 @@ the SIMULATED label for them. A synthetic camera pattern verifies wiring only.
 - **Supabase migrations:** follow `docs/backend_guide.md`; do not run
   `supabase db push` until the local and remote ledgers are reconciled.
 
-Backend readiness is tracked in [`BACKEND_STATUS.md`](BACKEND_STATUS.md).
+Backend readiness is tracked in [`TASK_TRACKER.md`](../TASK_TRACKER.md) and
+[`backend_guide.md`](backend_guide.md).
 
 ## 7. Local setup and public configuration
 
@@ -565,10 +571,10 @@ These need Steve's contract review and a merge to `develop` first.
 
 ## 11. Further reading
 
-- [API contract](api_contract.md) — endpoints, states, errors and pending shared review.
+- [API contract](api_contract.md) — endpoints, states, errors and the accepted additive fields.
 - [Architecture](ARCHITECTURE.md) — system boundaries and data flow.
 - [Backend guide](backend_guide.md) — local services, Supabase, vision and summaries.
-- [Backend status](BACKEND_STATUS.md) — integration checks and remaining limits.
+- [Task tracker](../TASK_TRACKER.md) — integration checks and remaining limits.
 - [Post-discharge follow-up scope](post_discharge_follow_up.md) — use of the session record for follow-up.
 - [Post-discharge frontend note](post_discharge_follow_up_frontend.md) — follow-up UI details and status.
 - [Camera setup guide](camera-setup.md) — local camera test steps and limitations.
@@ -593,8 +599,9 @@ These need Steve's contract review and a merge to `develop` first.
   the backend correctly rejects the resulting 1 s gaps; that is an E2E harness
   issue, not an app defect. Pause/resume produced no
   TEMPORAL_GAP/NON_MONOTONIC_TIMESTAMP warnings. The vision fixture replay
-  restarts on a WebSocket reconnect, so a simulated pause/resume run can
-  over-count reps (13 instead of 8); that is a fixture artifact, not a
-  real-camera measurement.
+  restarts only on a genuinely new stream (single-user cursor by design);
+  the frontend persists the frame sequence across remounts, so a normal
+  pause/resume no longer over-counts (the earlier 13-instead-of-8 run was
+  that missing persistence, since fixed).
 - `frontend/README.md`, `docs/camera-setup.md`, and this guide had stale
   “no landmarks” wording; those were corrected in this doc pass.

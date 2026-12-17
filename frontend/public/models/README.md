@@ -1,6 +1,6 @@
 # twin-rig.glb — source and licence
 
-`twin-rig.glb` is the Recovery Twin's schematic rig: a seated figure whose
+`twin-rig.glb` is the Movement Replay schematic rig: a seated figure whose
 shin rotates at the knee (`KneePivot`) to replay a recorded projected-angle
 trace. It is a schematic measured-plane visualisation, not a biomechanical
 model.

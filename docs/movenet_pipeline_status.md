@@ -33,10 +33,14 @@ this repo's code and against the running containers, not assumed.
    (law of cosines on the hip/knee/ankle vectors), fed into a rep-counting
    state machine (`REST → EXTENDING → TARGET_HOLD → RETURNING → REST`). All
    thresholds are clinician-supplied `RepConfig` values, never hardcoded.
-6. **Existing ML code/models/checkpoints**: none. There is no training
-   pipeline, no PyTorch, no checkpoints directory. The only "model" in the
-   repo is the pretrained, frozen MoveNet `.tflite` file (mounted from
-   outside Git) — see `CLAUDE.md` for why that's deliberate, not a gap.
+6. **ML code/models**: `ml/` holds the offline training pipeline
+   (scikit-learn only, still no PyTorch) and its experiment records. The
+   trained shadow/family bundles are gitignored local artifacts
+   (`ml/models/shadow/`) loaded by the vision service only when
+   `EXERCISE_SHADOW_MODEL_PATH` names one; they never sit on the serving
+   path. The only model on the serving path remains the pretrained,
+   frozen MoveNet `.tflite` file (mounted from outside Git); see
+   `AGENTS.md` for the dataset/model handling rules.
 7. **Frontend API contracts** (`docs/api_contract.md`): the WebSocket stream
    contract (`FrameEvent` in; `MeasurementEvent`/`QualityWarningEvent` out with
    optional transient `landmarks`; optional `voice_cue` with a bearer-token
@@ -52,7 +56,7 @@ this repo's code and against the running containers, not assumed.
    mismatch — an actual runtime bug): `vision_service/app/inference.py` reported the MoveNet
    YAML's mapping version even in fixture/simulated mode, while the backend
    expected a distinct value for fixture sessions, causing every fixture-mode
-   frame to fail `MAPPING_VERSION_MISMATCH`. See `docs/BACKEND_STATUS.md`'s
+   frame to fail `MAPPING_VERSION_MISMATCH`. See `TASK_TRACKER.md`'s
    2026-11-26 entry for the fix and live verification.
 9. **Fixture mode now counts reps (2026-11-29)**: fixture mode used to replay
    four hand-written frames (projected angle about 141–170°). Those never
@@ -88,7 +92,7 @@ vision service this session (not estimates):
   per inference.
 - Same frame via the new `video_file_replay.py` harness (24 frames): mean
   **15.8 ms** per inference.
-- Prior session (`docs/BACKEND_STATUS.md`, 2026-11-25): 14.8 ms and 35.3 ms
+- Prior session (`TASK_TRACKER.md`, 2026-11-25): 14.8 ms and 35.3 ms
   on separate runs.
 
 At `MAX_FRAME_RATE=8` (the configured sampling cap), the budget per frame is
@@ -121,17 +125,19 @@ otherwise need new tests: `dropout.json` (temporary landmark/person loss),
   bearer token. Only `fixture`/`movenet` are vision modes; `sapien`/Meta Sapiens2
   is not a mode.
 - Docs updated: root `README.md`, `ARCHITECTURE.md`, `api_contract.md`
-  (PROPOSED pending Steve), `backend_guide.md`, `frontend_guide.md`,
-  `camera-setup.md`, `model-smoke-test.md`, `vision_service/README.md`,
-  `BACKEND_STATUS.md`, `TASK_TRACKER.md`, `OVERNIGHT_VOICE_STATUS.md`, and the
-  visual reference. `frontend/README.md` and the PROPOSED API details still
-  need Steve's review per AGENTS.md.
+  (additive fields accepted 2026-12-17), `backend_guide.md`,
+  `frontend_guide.md`, `camera-setup.md`, `model-smoke-test.md`,
+  `vision_service/README.md`, `TASK_TRACKER.md`, and the visual
+  reference. The additive API details were accepted with Steve's
+  approval on 2026-12-17.
 - Browser verification: with a visible tab and an 8 fps fake camera, setup→live
   reached `/live` and an elbow flexion session completed 8 reps with usable
   frames and zero warnings; pause/resume produced no timestamp warnings. A
   hidden tab throttles frames to 1/s and the backend rejects the gaps. The
-  vision fixture replay restarts on reconnect, so simulated pause/resume can
-  over-count. MoveNet itself is not real-person browser-verified; only the
+  vision fixture replay restarts only on a genuinely new stream
+  (single-user cursor by design); the frontend persists the frame sequence
+  across remounts, so a normal pause/resume no longer over-counts.
+  MoveNet itself is not real-person browser-verified; only the
   fixture path and the real WebSocket harness for shoulder/elbow exercises
   were exercised. Frontend 215/215 after a 20 s lazy-route timeout removed the
   timing flake; backend/vision suites green at the last full gate.

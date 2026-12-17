@@ -1008,3 +1008,68 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   left alone rather than reformatting 646 lines of Steve's code.
 - Demo sign-ins re-verified (patient/clinician roles). ElevenLabs: 0 new
   calls. Nothing pushed.
+
+## 2026-12-17 — documentation consolidation; remaining Steve items landed
+
+- Steve's remaining parts landed today (approval recorded by Lennox):
+  structured baseline display on the result screen (`467861b`), Recovery
+  Twin renamed to Movement Replay with `/twin` redirecting to `/replay`
+  (`a18f140`), the remaining PROPOSED contract appendix accepted
+  (`eeba151`), and the two uncached voice phrases (`bend_leg`,
+  `return_leg`) prewarmed — 2 ElevenLabs calls, lifetime counter now
+  6/80, all 26 whitelisted cue ids have cached audio.
+- Already-done items re-verified and stale tracker lines corrected:
+  navigation resolves the real latest session and the patient's own
+  protocol (`sessionLinks.ts`); the "AI-generated explanation" card is
+  now "Session report" with an "AI-written overview" badge; comparison
+  dates render in the follow-up comparison.
+- Docs consolidated: `OVERNIGHT_EXERCISES_STATUS.md`,
+  `OVERNIGHT_VOICE_STATUS.md`, `OVERNIGHT_ML_STATUS.md`,
+  `DEVELOPMENT_ROADMAP.md` and `docs/BACKEND_STATUS.md` were removed;
+  unique content is folded into this tracker and the owning docs
+  (`ml/data/`, `ml/experiments/`, `docs/api_contract.md`,
+  `docs/movenet_pipeline_status.md`). Git history keeps the originals.
+  Carried-over backend validation record: migrations applied through the
+  authorized Supabase workflow include `20261125090352` (write
+  boundaries), `20261125090508` (atomic session writes),
+  `20261128213609` (rep events) and `20261128234119` (session shares);
+  live ACL checks confirmed anonymous access removed and signed-in
+  session writes denied; a synthetic RLS/RPC smoke passed with rows
+  rolled back. Leaked-password protection still needs a Supabase Auth
+  settings change (no MCP operation exposes it).
+- Demo sign-in incident (follow-up audit Fix 4) conclusion, folded from
+  the former `OVERNIGHT_EXERCISES_STATUS.md`: the original 2026-12-14
+  03:21–03:38 UTC password change cause is unknown on the available
+  evidence (auth logs for the window were no longer retained); the
+  stopped follow-up session then reset both accounts at 04:04 UTC
+  (patient to a non-documented value); both were reset to the documented
+  passwords on 2026-12-17 and verified.
+- ElevenLabs accounting, folded from the former
+  `OVERNIGHT_VOICE_STATUS.md`: the original 19 phrases took 19 calls on
+  2026-12-13 (cache later rebuilt); arm phrases took 4 calls; today's
+  prewarm took 2. The current counter file reads 6/80 for the rebuilt
+  cache. `prewarm_voice_cues.py` was not type-clean when written; it is
+  re-verified in the sweep below.
+- Known limitations carried forward: fixture replay restarts only on a
+  genuinely new stream by design (single-user cursor) — the frontend
+  remount over-count is fixed (`a1edd9c`, unit-tested in
+  `stream.test.ts`) and a long pause still invalidates the in-progress
+  rep via `TEMPORAL_GAP` (correct for real cameras too); live rep
+  counting continues past the target while the fixture cycles; demo
+  bands for protocols `…0103`/`…0104` (rest 0–25, target 84–108) are
+  demonstration-only synthetic-geometry values; backend stream tests
+  hung once intermittently on 2026-12-17 (three recorded gate runs
+  before it were clean).
+- `CLAUDE.md` was deleted by the user before the 2026-12-17 audit
+  pickup (recorded in the former `OVERNIGHT_EXERCISES_STATUS.md`);
+  `AGENTS.md` is the repo guide and remaining doc references now point
+  there. `docs/RehabLoop_App_Overview.pptx` is the user's gitignored
+  file and was left untouched.
+- Still open (human/Lennox only): rotate `SUPABASE_SERVICE_ROLE_KEY` and
+  `NVIDIA_API_KEY` (both were printed into an early local transcript;
+  needs console access and cannot be verified from here); real-person
+  MoveNet/camera/audio checks; confirm `twin-rig.glb` serving on the
+  Vercel deployment (no deployed URL exists in the repo); the
+  DPIA/legal gate in `docs/backend_guide.md` §10 before any
+  real-patient pilot; merge to `develop` under the change-control steps
+  in `docs/api_contract.md`.

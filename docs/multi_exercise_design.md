@@ -213,8 +213,8 @@ request.
   old knee metric keys. The stream is not retyped; the generic fields are
   optional so old clients still parse knee events.
 - No endpoint is removed or retyped; all additions are optional/backward
-  compatible. Every addition is under a `PROPOSED (needs Steve's review)`
-  heading until reviewed.
+  compatible. Every addition was recorded under a PROPOSED heading and
+  accepted with Steve's approval on 2026-12-17 (see `docs/api_contract.md`).
 
 ## 9. Frontend
 

@@ -133,7 +133,7 @@ control.
 
 Status as of 2026-11-29. "Met in the frontend" means implemented and covered by
 unit/component tests; nothing here has been checked in a browser or against a
-backend that returns the PROPOSED fields.
+backend that returns the accepted additive fields.
 
 - **Waiting on backend.** A result shows the current session and, when supplied
   by the backend, the correct previous completed session on the same protocol,
