@@ -51,6 +51,16 @@ def mapping() -> MappingResponse:
     )
 
 
+@app.get("/shadow/exercise-recognition")
+def exercise_shadow() -> dict:
+    """Shadow classifier status and recent predictions (read-only).
+
+    Nothing in the serving path consumes this; it exists so shadow
+    behaviour (latency, prediction distribution) can be measured live.
+    """
+    return engine.shadow.snapshot()
+
+
 @app.post("/infer", response_model=InferenceResponse, responses={503: {"model": ErrorResponse}})
 def infer(frame: FrameRequest) -> InferenceResponse:
     """Infer named landmarks. Raw frames are processed transiently, never stored."""

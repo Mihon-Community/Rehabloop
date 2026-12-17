@@ -12,8 +12,11 @@ import base64
 import time
 from typing import Any, Protocol
 
+import numpy as np
+
 from .config import VisionSettings
 from .errors import VisionUnavailableError
+from .exercise_shadow import KEYPOINT_NAMES, ShadowClassifier
 from .fixture_replay import (
     FIXTURE_MAPPING_VERSION,
     FIXTURE_MODEL_NAME,
@@ -48,6 +51,9 @@ SUPPORTED_SIDES = frozenset({"left", "right"})
 class InferenceEngine:
     def __init__(self, settings: VisionSettings) -> None:
         self.settings = settings
+        # Shadow classifier: observes raw keypoints beside the production
+        # path and influences nothing. Disabled unless a bundle is configured.
+        self.shadow = ShadowClassifier(settings.exercise_shadow_model_path)
         self.mapping = load_mapping(MOVENET_MAPPING_PATH)
         self.multi_mapping = load_mapping(MOVENET_MULTI_MAPPING_PATH)
         self.runner: PoseRunner | None = None
@@ -219,6 +225,21 @@ class InferenceEngine:
                 "fixture_frame_index": frame.index,
                 "mapping_version": replay.sequence.mapping_version,
             }
+            if self.shadow.enabled:
+                # Fixture frames carry named landmarks only; joints absent
+                # from the landmark set enter at confidence 0. Shadow records
+                # from this path are labelled simulated_input.
+                shadow_kp = np.zeros((17, 3), dtype=np.float64)
+                for idx, name in enumerate(KEYPOINT_NAMES):
+                    point = frame.landmarks.get(name)
+                    if point is not None:
+                        shadow_kp[idx] = (point.x, point.y, point.confidence)
+                self.shadow.observe(
+                    shadow_kp,
+                    hint_exercise=effective_exercise,
+                    hint_side=effective_side,
+                    simulated_input=True,
+                )
         else:
             assert self.runner is not None
             mapping, names, mapping_version = self._select_movenet_mapping(exercise_type, side)
@@ -242,6 +263,18 @@ class InferenceEngine:
                 "exercise_type": effective_exercise,
                 "mapping_source": mapping.source,
             }
+            if self.shadow.enabled:
+                # Raw runner output is all 17 COCO points, frame-normalised —
+                # exactly the shadow classifier's training input space.
+                shadow_kp = np.array(
+                    [[p["x"], p["y"], p["confidence"]] for p in raw], dtype=np.float64
+                )
+                self.shadow.observe(
+                    shadow_kp,
+                    hint_exercise=effective_exercise,
+                    hint_side=effective_side,
+                    simulated_input=False,
+                )
 
         return InferenceResponse(
             frame_id=f"frame-{sequence:06d}",

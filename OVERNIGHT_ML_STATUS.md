@@ -160,6 +160,37 @@ confidence-gated frames).
 - MobiPhysio can still support shadow deployment over its own 9-class
   taxonomy (Phase 2) while the data decision is open.
 
+## Phase 2 (shadow deployment): DONE 2026-12-17, disabled by default
+
+The Phase 2-config model (HGB/full/bodycentric, now 147 features) was
+retrained on all 674 clips (`ml/src/training/train_shadow_model.py`) and
+wired into the vision service as a shadow classifier
+(`vision_service/app/exercise_shadow.py`): it observes raw COCO-17
+keypoints beside the production path, accumulates a rolling 48-frame
+window per exercise/side hint, and records predictions to
+`GET /shadow/exercise-recognition`. Nothing consumes them; `/infer`'s
+contract and behaviour are unchanged, and any shadow failure degrades to
+a logged no-op (tested, including an exploding stub model).
+
+Measured in the rebuilt container (bundle copied in, engine driven
+in-process; the running service stays disabled — no compose env/volume
+exists yet, proposed under Steve's review in `ml/models/MODEL_PROVENANCE.md`):
+
+- Feature extraction: 4.8 ms median per window.
+- `predict_proba`: ~130–240 ms median per call — far above a frame budget,
+  so prediction runs on a background worker; `/infer` only appends to a
+  deque. At the live 8 fps cadence: 4/4 predictions, 0 dropped windows,
+  worker ~135 ms per prediction every ~3 s. Burst replay overflows the
+  bounded queue by design (drops counted in the snapshot).
+- Serving deps pinned to training versions (scikit-learn 1.9.1 /
+  joblib 1.6.0) after a 1.10 skew warning at first load.
+- Fixture-stream predictions are labelled `simulated_input`; agreement on
+  synthetic poses is meaningless and was not measured as accuracy. Real
+  agreement measurement needs MoveNet mode with a person in frame (human
+  check), and only the E01/E02→shoulder-abduction family maps onto the
+  catalogue at all (Phase 1) — everything else the shadow emits is
+  dataset-taxonomy telemetry until Phase 3's data decision lands.
+
 ## The one blocked decision — history (resolved 2026-11-26 23:59, commit c4a22a9)
 
 The mission brief's core objective — exercise recognition, repetition-phase

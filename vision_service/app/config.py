@@ -17,6 +17,10 @@ class VisionSettings(BaseSettings):
     # fixtures/synthetic_keypoint_sequences/clean_8_reps.json, which resolves to
     # the repo-root fixtures/ locally and the read-only /fixtures mount in Docker.
     fixture_sequence_path: str = ""
+    # Shadow exercise-recognition bundle (joblib). Empty disables the shadow
+    # classifier entirely; see exercise_shadow.py. The bundle is a trained
+    # model artifact mounted from outside the image, never baked in.
+    exercise_shadow_model_path: str = ""
 
     @property
     def mode(self) -> str:

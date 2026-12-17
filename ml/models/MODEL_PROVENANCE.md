@@ -4,10 +4,12 @@ Opened in Phase 1 (dataset acquisition + offline pose feature extraction) and
 extended by Phase 2 (first trained model). Phase 1's record is preserved
 verbatim below; the Phase 2 section is appended at the end.
 
-**Current state: one trained model exists** — a nine-class
-exercise-recognition baseline, 2026-11-27. See "Phase 2" at the bottom. It is
-an internal research/evaluation artifact and is not part of the running
-product.
+**Current state: two trained nine-class exercise-recognition models exist** —
+the 2026-11-27 research baseline below, and the 2026-12-17 shadow bundle
+(appended section, "Shadow deployment bundle"). The shadow bundle is loaded
+by the vision service only when `EXERCISE_SHADOW_MODEL_PATH` is configured
+(disabled by default); its predictions are recorded for measurement and
+consumed by no serving path, so the product's behaviour is unchanged.
 
 ## Status as of Phase 1
 
@@ -204,3 +206,37 @@ Carried over from `ml/data/dataset_report.md`, none of them fixed here:
 - Weights live outside Git. CPU only. No external paid compute.
 - `docs/backend_guide.md` §10's DPIA/legal gate on real-patient use is
   untouched and still blocks real-patient use regardless of this model.
+
+---
+
+# Shadow deployment bundle (2026-12-17, ML programme Phase 2)
+
+## What it is
+
+- **Artifact:** `ml/models/shadow/exercise_recognition_v1.joblib` (outside
+  Git via the `ml/models/*` ignore rule; 2,935,396 bytes).
+- **Fitted-model SHA-1:** `3b87a7ddbf4ffbe067a1726e99e65108f2e2c7e9`
+  (`joblib.hash`, sklearn 1.9.1).
+- **Training:** `ml/src/training/train_shadow_model.py` — chosen Phase 2
+  configuration (HistGradientBoosting, full features, bodycentric)
+  refit on **all 674 clips / 9 participants**, 147 features (the Phase 0
+  `clip_frames` removal). Licence inheritance unchanged: MobiPhysio CC0,
+  `commercial_ok`.
+- **Expected generalisation:** the Phase 0 leave-one-participant-out
+  estimate (pooled accuracy 0.844), *not* any in-sample figure. This
+  artifact has no holdout of its own by design.
+- **Serving:** `vision_service/app/exercise_shadow.py`, loaded lazily only
+  when `EXERCISE_SHADOW_MODEL_PATH` is set; predictions run on a background
+  worker (measured ~135 ms median per prediction in-container, off the
+  `/infer` path) and are read back via `GET /shadow/exercise-recognition`.
+  Serving pins `scikit-learn==1.9.1` / `joblib==1.6.0` to match training —
+  a 1.9.1→1.10 skew was observed at first deployment and produced
+  `InconsistentVersionWarning`s.
+- **Consumed by:** nothing. No backend, frontend or clinical path reads
+  shadow predictions. Fixture-mode predictions are labelled
+  `simulated_input` and measure plumbing/latency only.
+- **Deployment wiring still open (Steve's review):** compose currently has
+  no env/volume for the bundle. Proposed mirror of the existing MoveNet
+  pattern: `EXERCISE_SHADOW_MODEL_PATH` env + optional
+  `${EXERCISE_SHADOW_MODEL_ROOT:-./ml/models/shadow}:/shadow-models:ro`
+  volume on `vision_service`.

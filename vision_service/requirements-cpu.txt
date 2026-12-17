@@ -4,3 +4,9 @@
 ai-edge-litert==2.4.0
 pillow>=10.4,<12
 numpy>=1.26,<3
+# Shadow exercise classifier serving (Phase 2): loads the ml/-trained bundle.
+# Pinned to the exact training versions: joblib-pickled estimators are not
+# guaranteed compatible across sklearn minor versions (observed 1.9.1 -> 1.10
+# InconsistentVersionWarning at first shadow deployment).
+scikit-learn==1.9.1
+joblib==1.6.0
