@@ -975,6 +975,36 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   addition and of the proposed compose env/volume for the shadow bundle
   (`ml/models/MODEL_PROVENANCE.md`); until the compose wiring lands, the
   deployed stack runs with shadow disabled and the field is `null`.
+  (All three landed 2026-12-17 with Steve's approval — see the next
+  section.)
 - Still blocked: elbow/shoulder-flexion/knee training data (WLU needs
   Kaggle credentials); cross-gender generalisation unclaimable from the
   current sample. Full detail in `OVERNIGHT_ML_STATUS.md` Phase 3.
+
+## 2026-12-17 — Steve's path landed: compose wiring, contract, display
+
+- `docker-compose.yml`: `vision_service` gains
+  `EXERCISE_SHADOW_MODEL_PATH` (default
+  `/shadow-models/shoulder_family_v1.joblib`) and the
+  `${EXERCISE_SHADOW_MODEL_ROOT:-./ml/models/shadow}:/shadow-models:ro`
+  mount, exactly as proposed in `ml/models/MODEL_PROVENANCE.md`.
+  Absent bundle = shadow disabled (logged, fail-closed).
+- `docs/api_contract.md`: `exercise_pattern` promoted from PROPOSED into
+  the accepted summary contract (example + semantics in the main body).
+- Frontend: the result screen renders the structured verdict under a
+  "Movement pattern" heading and suppresses the backend's duplicate
+  text line when the structured field is present; null/absent renders
+  nothing new. Two new component tests pin both states.
+- Verified live: rebuilt stack healthy in fixture mode with shadow
+  enabled by default (no load error); paced fixture frames recorded
+  simulated predictions; backend container read the same snapshot over
+  the compose network; browser check (playwright-core) showed the
+  section absent on the real fixture summary and present — without the
+  raw line duplicated — with a synthetic verdict injected at the network
+  layer (screenshots in %TEMP%\rehabloop-muse\pattern-{before,after}.png).
+  Frontend gates: lint 0 errors (5 pre-existing warnings), 260/260
+  tests, build + typecheck green. `format:check` still flags
+  RecoveryTwinScreen.tsx — pre-existing drift on an untouched file,
+  left alone rather than reformatting 646 lines of Steve's code.
+- Demo sign-ins re-verified (patient/clinician roles). ElevenLabs: 0 new
+  calls. Nothing pushed.

@@ -216,8 +216,9 @@ out over 674 clips (`ml/src/training/train_family_model.py`, results in
   `other` / `shoulder_abduction_family` — the only vocabulary the
   backend interprets today.
 
-**Phase 3c — pattern field in summaries** (`a902b7d`, PROPOSED needs
-Steve's review in `docs/api_contract.md`). Session summaries gain an
+**Phase 3c — pattern field in summaries** (`a902b7d`; contract entry
+accepted with Steve's approval 2026-12-17, deployment wiring and
+frontend display landed the same day — see below). Session summaries gain an
 optional `exercise_pattern` (`pattern_class`, `n_windows`,
 `family_windows`, `median_confidence`) plus one deterministic
 observed-values line. The backend reads the vision shadow snapshot at
@@ -226,8 +227,9 @@ and counts only real-input windows (`simulated_input: false`) whose hint
 matches the session's exercise (only `shoulder_abduction` has a family
 bundle) and whose `recorded_at` falls inside the session's
 [started_at, ended_at] window; at least three windows required. Vision
-predictions gained `recorded_at` for this attribution. Frontend display
-is Steve's to build from the PROPOSED field.
+predictions gained `recorded_at` for this attribution. The result
+screen renders the structured verdict under a "Movement pattern"
+heading (superseding the backend's text line, never duplicating it).
 
 Live proof (fixture stack restored afterwards; temp compose override
 used for the proof only, deleted after):
@@ -248,12 +250,19 @@ used for the proof only, deleted after):
   ruff/format/mypy clean on both. Stack verified back to fixture mode
   (`VISION_MODE=fixture`, `AUTH_MODE=supabase`, shadow unset) and healthy.
 
-**Deployment still needs Steve**: mounting the bundle in the tracked
-compose files (`EXERCISE_SHADOW_MODEL_PATH` +
-`./ml/models/shadow:/shadow-models:ro`) is proposed in
-`ml/models/MODEL_PROVENANCE.md`, not applied — compose changes need his
-review. Until then the pattern field is `null` in the deployed stack
-(shadow disabled), which is the safe default.
+**Deployment landed 2026-12-17 with Steve's approval**: tracked
+`docker-compose.yml` now sets `EXERCISE_SHADOW_MODEL_PATH` (default
+`/shadow-models/shoulder_family_v1.joblib`) and mounts
+`${EXERCISE_SHADOW_MODEL_ROOT:-./ml/models/shadow}:/shadow-models:ro` on
+`vision_service`; `exercise_pattern` moved from PROPOSED into the
+accepted contract body in `docs/api_contract.md`; the result screen
+displays the structured verdict. Verified on the rebuilt stack: shadow
+enabled with no load error, fixture predictions recorded (simulated,
+excluded from verdicts), backend reading the snapshot over the compose
+network. The bundle file itself remains a local gitignored artifact —
+a machine without it runs shadow-disabled (logged, fail-closed) until
+the trained bundle is copied into `ml/models/shadow/`. In fixture mode
+the verdict stays `null` by design (simulated windows never count).
 
 Known limits: snapshot windows carry no session IDs, so attribution is
 by time window + exercise hint — sound for the single-user demo
