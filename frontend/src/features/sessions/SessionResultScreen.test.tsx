@@ -216,6 +216,81 @@ describe('session result report', () => {
     expect(await screen.findByRole('heading', { name: 'Measurements' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Movement pattern' })).not.toBeInTheDocument();
   });
+
+  it('shows the structured baseline table instead of the backend baseline lines', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      data: {
+        ...demoSessionDetail,
+        exercise_type: 'knee_extension',
+        measured_joint: 'knee',
+      },
+      source: 'live',
+    });
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: {
+        ...deterministicSummary(demoSessionDetail),
+        observed_values: [
+          '6 of 8 configured repetitions were counted.',
+          'Earlier comparable sessions recorded for this protocol (3 sessions):',
+          'Repetitions counted: median 6 (middle half 5.5 to 6.5, recorded range 5 to 7, n=3).',
+        ],
+        baseline: {
+          session_count: 3,
+          protocol_id: 'protocol-1',
+          protocol_version: 1,
+          model_version: 'fixture-simulated',
+          keypoint_mapping_version: 'fixture-map',
+          analytics_version: 'analytics-1',
+          metrics: {
+            completed_reps: { n: 3, median: 6, q1: 5.5, q3: 6.5, minimum: 5, maximum: 7 },
+            projected_angle_min_deg: {
+              n: 3,
+              median: 70.4,
+              q1: 68,
+              q3: 72.25,
+              minimum: 65,
+              maximum: 75,
+            },
+          },
+        },
+      },
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Earlier comparable sessions' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Recorded over 3 earlier comparable sessions/)).toBeInTheDocument();
+    const repsRow = screen.getByRole('row', { name: /Repetitions counted/ });
+    expect(repsRow).toHaveTextContent('5.5 to 6.5');
+    expect(repsRow).toHaveTextContent('5 to 7');
+    const angleRow = screen.getByRole('row', { name: /Lowest projected knee angle/ });
+    expect(angleRow).toHaveTextContent('70.4 degrees');
+    expect(angleRow).toHaveTextContent('72.3 degrees');
+    // The backend's own baseline lines are superseded by the table.
+    expect(
+      screen.queryByText(/Earlier comparable sessions recorded for this protocol/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/recorded range 5 to 7, n=3/)).not.toBeInTheDocument();
+    // Ordinary measurement lines are unaffected.
+    expect(screen.getByText('6 of 8 configured repetitions were counted.')).toBeInTheDocument();
+  });
+
+  it('shows no baseline section without a baseline', async () => {
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: { ...deterministicSummary(demoSessionDetail), baseline: null },
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(await screen.findByRole('heading', { name: 'Session report' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Earlier comparable sessions' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('session result repetitions', () => {

@@ -10,7 +10,7 @@ import { api, ApiError } from '../../lib/api';
 import { ComparisonSection } from '../follow-up/ComparisonSection';
 import { isUuid, loadSession, loadSummary, type SummaryResult } from '../../lib/data';
 import { useAsync } from '../../lib/useAsync';
-import type { SessionDetail } from '../../types';
+import type { SessionBaseline, SessionDetail } from '../../types';
 import { RepetitionsSection } from './RepetitionsSection';
 import { SessionRecordActions } from './SessionRecordActions';
 import { DEMO_SESSION_ID, useSessionLinks } from './sessionLinks';
@@ -63,6 +63,41 @@ function storageLabel(session: SessionDetail): { tone: 'good' | 'warn' | 'neutra
   return { tone: 'neutral', text: 'Storage status was not reported' };
 }
 
+/**
+ * Baseline table rows, in the backend's order and wording (session_baseline.py).
+ * Labels are display text only; the values come from the structured field.
+ */
+const BASELINE_ROWS: ReadonlyArray<{
+  key: keyof SessionBaseline['metrics'];
+  label: (joint: string) => string;
+  unit: string;
+}> = [
+  { key: 'completed_reps', label: () => 'Repetitions counted', unit: '' },
+  { key: 'target_reps', label: () => 'Target repetitions', unit: '' },
+  {
+    key: 'projected_angle_min_deg',
+    label: (joint) => `Lowest projected ${joint} angle`,
+    unit: ' degrees',
+  },
+  {
+    key: 'projected_angle_max_deg',
+    label: (joint) => `Highest projected ${joint} angle`,
+    unit: ' degrees',
+  },
+  { key: 'usable_frame_pct', label: () => 'Frames that passed quality checks', unit: '%' },
+  {
+    key: 'median_rep_duration_seconds',
+    label: () => 'Median time per repetition',
+    unit: ' seconds',
+  },
+];
+
+/** Mirror of the backend's baseline number formatting (integer, else one decimal). */
+function baselineValue(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 /** Screen 6 — canonical stored numbers first, explanation beside them. */
 export function SessionResultScreen() {
   const { id } = useParams();
@@ -88,6 +123,16 @@ export function SessionResultScreen() {
   const session = sessionState.data;
   const summary = summaryState.phase === 'ready' ? summaryState.result : null;
   const pattern = summary?.data.exercise_pattern ?? null;
+  const baseline = summary?.data.baseline ?? null;
+  // Backend baseline lines are contiguous from their anchor line; when the
+  // structured table below renders they are dropped from the plain list.
+  const baselineLineStart =
+    baseline && summary
+      ? summary.data.observed_values.findIndex((value) =>
+          value.startsWith('Earlier comparable sessions recorded'),
+        )
+      : -1;
+
   const links = useSessionLinks();
   const [sharing, setSharing] = useState(false);
   const realSessionId = session && isUuid(session.session_id) ? session.session_id : undefined;
@@ -141,6 +186,12 @@ export function SessionResultScreen() {
   // keys, which the backend omits for knee extension rather than zero-filling.
   const peakAngle = isKnee ? (kneeMax ?? genericMax) : (genericMax ?? kneeMax);
   const minAngle = isKnee ? (kneeMin ?? genericMin) : (genericMin ?? kneeMin);
+  const baselineRows = baseline
+    ? BASELINE_ROWS.flatMap(({ key, label, unit }) => {
+        const metric = baseline.metrics[key];
+        return metric ? [{ key, label: label(jointLabel), unit, metric }] : [];
+      })
+    : [];
 
   return (
     <div className="screen-stack">
@@ -462,13 +513,74 @@ export function SessionResultScreen() {
                 <h4 className="mt-4 mb-2">Measurements</h4>
                 <ul className="mb-4 list-disc space-y-2 pl-5">
                   {summary.data.observed_values
-                    // The backend's pattern line is superseded by the structured
-                    // Movement pattern section below; never show both.
-                    .filter((value) => !pattern || !value.startsWith('Shadow pattern check:'))
+                    // The backend's baseline and pattern lines are superseded by
+                    // the structured sections below; never show both.
+                    .filter((value, index) => {
+                      if (pattern && value.startsWith('Shadow pattern check:')) return false;
+                      if (
+                        baselineLineStart >= 0 &&
+                        index >= baselineLineStart &&
+                        !value.startsWith('Shadow pattern check:')
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    })
                     .map((value) => (
                       <li key={value}>{value}</li>
                     ))}
                 </ul>
+                {baseline ? (
+                  <>
+                    <h4 className="mt-4 mb-2">Earlier comparable sessions</h4>
+                    <table className="data-table">
+                      <caption>
+                        Recorded over {baseline.session_count} earlier comparable sessions on this
+                        protocol. Each value is the median of the stored measurements, with the
+                        middle half and the recorded range.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Measure</th>
+                          <th scope="col" className="num">
+                            Median
+                          </th>
+                          <th scope="col" className="num">
+                            Middle half
+                          </th>
+                          <th scope="col" className="num">
+                            Recorded range
+                          </th>
+                          <th scope="col" className="num">
+                            Sessions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {baselineRows.map(({ key, label, unit, metric }) => (
+                          <tr key={key}>
+                            <th scope="row">{label}</th>
+                            <td className="num">
+                              {baselineValue(metric.median)}
+                              {unit}
+                            </td>
+                            <td className="num">
+                              {baselineValue(metric.q1)}
+                              {unit} to {baselineValue(metric.q3)}
+                              {unit}
+                            </td>
+                            <td className="num">
+                              {baselineValue(metric.minimum)}
+                              {unit} to {baselineValue(metric.maximum)}
+                              {unit}
+                            </td>
+                            <td className="num">{metric.n}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                ) : null}
                 {pattern ? (
                   <>
                     <h4 className="mt-4 mb-2">Movement pattern</h4>

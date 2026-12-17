@@ -159,6 +159,8 @@ export interface SummaryPayload {
   persisted?: boolean;
   /** null: no comparable earlier session, or a summary cached before this existed. */
   comparison?: SummaryComparison | null;
+  /** null: fewer than two earlier comparable sessions, or a summary cached before this existed. */
+  baseline?: SessionBaseline | null;
   /** null: no shadow pattern verdict for this session (see ExercisePatternSummary). */
   exercise_pattern?: ExercisePatternSummary | null;
 }
@@ -195,6 +197,43 @@ export interface ExercisePatternSummary {
   n_windows: number;
   family_windows: number;
   median_confidence: number | null;
+}
+
+/** One metric's distribution over earlier comparable sessions. */
+export interface MetricBaseline {
+  n: number;
+  median: number;
+  q1: number;
+  q3: number;
+  minimum: number;
+  maximum: number;
+}
+
+/** Metric keys the backend summarises into a baseline (docs/api_contract.md). */
+export type BaselineMetricKey =
+  | 'completed_reps'
+  | 'target_reps'
+  | 'projected_angle_min_deg'
+  | 'projected_angle_max_deg'
+  | 'usable_frame_pct'
+  | 'median_rep_duration_seconds';
+
+/**
+ * Distribution of stored metrics over all of the patient's earlier
+ * comparable completed sessions (same selection identity as the
+ * comparison, but every readable earlier session). Descriptive
+ * statistics over stored values only; no change over time is calculated
+ * or ranked. Null with fewer than two earlier sessions, and for older
+ * cached summaries generated before baseline metadata was recorded.
+ */
+export interface SessionBaseline {
+  session_count: number;
+  protocol_id: string;
+  protocol_version: number;
+  model_version: string;
+  keypoint_mapping_version: string;
+  analytics_version: string;
+  metrics: Partial<Record<BaselineMetricKey, MetricBaseline>>;
 }
 
 /** GET /patients/{id}/progress. Items omit the session start time (not in the API yet). */
