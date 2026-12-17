@@ -631,7 +631,7 @@ export async function loadMe(): Promise<
 }
 
 // ---------------------------------------------------------------------------
-// PROPOSED endpoints (docs/api_contract.md, pending review). Same rules as
+// Additive endpoints (docs/api_contract.md, accepted 2026-12-17). Same rules as
 // `loadSessions`: demo mode (no sign-in, backend unreachable, or the wrong
 // role) keeps labelled fixtures; a real refusal is rethrown, never masked.
 // ---------------------------------------------------------------------------

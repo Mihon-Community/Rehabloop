@@ -158,9 +158,9 @@ export const api = {
   health: () => request<{ status: string; storage_mode?: 'memory' | 'supabase' }>('/api/v1/health'),
   me: () => request<Profile>('/api/v1/me'),
   myProtocols: () => request<Protocol[]>('/api/v1/patients/me/protocols'),
-  // PROPOSED: read-only exercise catalog (docs/api_contract.md, pending review).
+  // Read-only exercise catalog (docs/api_contract.md, accepted 2026-12-17).
   getExercises: () => request<Exercise[]>('/api/v1/exercises'),
-  // PROPOSED: a patient's active protocols, for the patient or an assigned clinician.
+  // A patient's active protocols, for the patient or an assigned clinician.
   patientProtocols: (patientId: string) =>
     request<Protocol[]>(`/api/v1/patients/${patientId}/protocols`),
   createSession: (protocolId: string) =>
@@ -190,7 +190,7 @@ export const api = {
     }),
   createSummary: (id: string) =>
     request<SummaryPayload>(`/api/v1/sessions/${id}/summary`, { method: 'POST' }),
-  // PROPOSED endpoints (docs/api_contract.md, pending review).
+  // Additive endpoints (docs/api_contract.md, accepted 2026-12-17).
   abortSession: (sessionId: string) =>
     request<SessionSummary>(`/api/v1/sessions/${sessionId}/abort`, { method: 'POST' }),
   assignedPatients: () => request<AssignedPatientsResponse>('/api/v1/clinicians/me/patients'),

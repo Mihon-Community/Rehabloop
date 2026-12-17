@@ -11,7 +11,7 @@ protected routes require an authenticated user; the backend verifies role and
 patient-clinician assignment on the server. The UI may hide controls but is
 **never** an authorization control.
 
-## Current implementation status (feature/lennox; pending Steve review)
+## Current implementation status (feature/lennox)
 
 The `feature/lennox` branch implements the documented HTTP handlers and the
 session WebSocket flow, including the transient `landmarks` on measurement and
@@ -20,10 +20,12 @@ events carry `simulated: true`, and session summaries identify the fixture
 model version; there is no placeholder success response. The live stream also
 uses `movenet` for real CPU inference when both the backend and vision service
 are set to that mode; `sapien`/Meta Sapiens2 is not a supported vision mode.
-The branch contains additive contract details under **PROPOSED** below (the
-landmark/audio details and the newer `started_at`/`comparison` fields); Steve
-must review those shared API changes before merge. This status describes branch
-implementation and does not replace that review.
+The branch's additive contract details (the landmark/audio details, the
+`started_at`/`comparison`/`baseline`/`exercise_pattern` fields, the
+multi-exercise catalog and the remaining additive surface) are collected under
+**Additive v1 fields (accepted)** below; Steve approved that acceptance on
+2026-12-17 (recorded by Lennox, see `TASK_TRACKER.md`). Merging into `develop`
+still follows the change-control steps below.
 
 ## Vision modes and stream payload
 
@@ -266,10 +268,10 @@ Coordinates are illustrative and do **not** define Meta keypoint indices.
 4. Bump a version/field only through a new `/api/v2` prefix if it breaks
    existing clients; additive optional fields are fine in v1.
 
-## PROPOSED (needs Steve's review)
+## Additive v1 fields (accepted 2026-12-17)
 
 The following additive v1 fields/events are implemented in the backend branch
-and need review before integration:
+and accepted with Steve's approval on 2026-12-17 (recorded by Lennox):
 
 - Health adds storage_mode, with values memory or supabase.
 - Protocol, session, progress, and summary responses add persisted. It is false
@@ -281,7 +283,8 @@ and need review before integration:
   the scope metadata `purpose=camera_processing` and
   `consent_version=camera-processing-v1`. The frontend must write these markers
   only after acceptance of the approved camera-consent copy; they do not replace
-  the consent text. Steve review is required before frontend integration.
+  the consent text. The frontend writes these markers only through that
+  acceptance flow.
 - Summary responses retain generated_by and add source, model_id, a fixed
   non-clinical disclaimer, and persisted metadata.
 - Measurement and quality_warning events add simulated. Fixture-generated
@@ -479,7 +482,7 @@ and need review before integration:
     missing key fails soft: the cue is still sent with `audio_url: null` and
     the session keeps running. No cue data is persisted.
 
-### Multi-exercise catalog (additive, PROPOSED)
+### Multi-exercise catalog (additive, accepted 2026-12-17)
 
 - `GET /api/v1/exercises` (public to an authenticated patient or clinician; no
   parameters) returns the enabled catalog entries. Each entry:
@@ -517,7 +520,7 @@ and need review before integration:
   projected 2D estimates from one camera view.
 - Completed sessions store an additive `metrics.angle_trace` array (capped
   at 3600 samples) of per-frame `{timestamp_ms, angle_deg, rep_count,
-  state, usable}` records for the Recovery Twin replay. Angles are the same
+  state, usable}` records for the movement replay. Angles are the same
   projected estimates as the live stream; no frames or keypoints are
   stored. Sessions completed before this key existed have no trace. The
   frontend maps engine states onto its three-state replay shape
