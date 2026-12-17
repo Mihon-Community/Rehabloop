@@ -232,11 +232,40 @@ Carried over from `ml/data/dataset_report.md`, none of them fixed here:
   Serving pins `scikit-learn==1.9.1` / `joblib==1.6.0` to match training —
   a 1.9.1→1.10 skew was observed at first deployment and produced
   `InconsistentVersionWarning`s.
-- **Consumed by:** nothing. No backend, frontend or clinical path reads
-  shadow predictions. Fixture-mode predictions are labelled
-  `simulated_input` and measure plumbing/latency only.
-- **Deployment wiring still open (Steve's review):** compose currently has
-  no env/volume for the bundle. Proposed mirror of the existing MoveNet
-  pattern: `EXERCISE_SHADOW_MODEL_PATH` env + optional
+- **Consumed by:** the backend summary pattern (Phase 3c, `a902b7d`):
+  session summaries carry an `exercise_pattern` verdict counted from
+  real-input shadow windows of the session's exercise (only the
+  shoulder-family bundle's vocabulary — see "Shoulder-family bundle"
+  below — is interpreted; this 9-class bundle's predictions remain
+  measurement telemetry). Fixture-mode predictions are labelled `simulated_input`
+  and measure plumbing/latency only; they never count toward the verdict.
+- **Deployment wiring (Steve approved 2026-12-17):** `docker-compose.yml`
+  sets `EXERCISE_SHADOW_MODEL_PATH` (default
+  `/shadow-models/shoulder_family_v1.joblib`) and mounts
   `${EXERCISE_SHADOW_MODEL_ROOT:-./ml/models/shadow}:/shadow-models:ro`
-  volume on `vision_service`.
+  on `vision_service`, mirroring the MoveNet pattern. Absent bundle =
+  shadow disabled (logged, fail-closed).
+
+## Shoulder-family bundle (Phase 3b, 2026-12-17)
+
+Binary family-vs-rest classifier over the same 147 bodycentric features:
+MobiPhysio E01 Abduction + E02 Adduction ("shoulder_abduction_family")
+versus the other seven classes ("other"). Training/evaluation script:
+`ml/src/training/train_family_model.py`; leave-one-participant-out
+results (674 clips / 9 participants): accuracy 0.958, family precision
+0.941, recall 0.883, F1 0.911, ROC AUC 0.988
+(`ml/experiments/family_model.json`).
+
+- **Artifact:** `ml/models/shadow/shoulder_family_v1.joblib` (gitignored,
+  863,819 bytes, SHA-1 `12a8183d7a42fac277b23a1da395c664b5882e0f` — see
+  the results JSON).
+- **Serving:** same `vision_service/app/exercise_shadow.py` slot as the
+  9-class bundle above; whichever bundle `EXERCISE_SHADOW_MODEL_PATH`
+  names is loaded. The compose default names this family bundle.
+- **Consumed by:** the backend summary `exercise_pattern` verdict
+  (Phase 3c). Only `shoulder_abduction` sessions get a verdict, and
+  only when the mounted bundle is this family bundle (the backend
+  checks the snapshot's model path; any other bundle yields `null`).
+- **Limits:** male-only val/test folds in the source sample, so
+  cross-gender generalisation is unclaimable; agreement on real
+  RehabLoop footage remains unmeasured (human check outstanding).

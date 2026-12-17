@@ -19,6 +19,12 @@ services:
       MAX_FRAME_RATE: ${MAX_FRAME_RATE:-10}
       # Fixture replay sequence (dev/testing). Empty uses clean_8_reps.json.
       FIXTURE_SEQUENCE_PATH: ${FIXTURE_SEQUENCE_PATH:-}
+      # Shadow exercise classifier (Phase 2/3): observes raw keypoints beside
+      # the production path; its movement-pattern verdict reaches session
+      # summaries (docs/api_contract.md). The bundle is a gitignored local
+      # training artifact — absent bundle means shadow disabled (logged,
+      # fail-closed), never a serving failure. Steve approved 2026-12-17.
+      EXERCISE_SHADOW_MODEL_PATH: ${EXERCISE_SHADOW_MODEL_PATH:-/shadow-models/shoulder_family_v1.joblib}
     volumes:
       # Source bind mount for live reload; checkpoints are NEVER written here.
       - ./vision_service:/app
@@ -26,6 +32,8 @@ services:
       - ./fixtures:/fixtures:ro
       # Optional local model directory; empty fixture installs can use fixtures/.
       - ${MOVENET_MODEL_ROOT:-./fixtures}:/models:ro
+      # Shadow classifier bundles (gitignored training artifacts), read-only.
+      - ${EXERCISE_SHADOW_MODEL_ROOT:-./ml/models/shadow}:/shadow-models:ro
     ports:
       - "8001:8001"
     healthcheck:
