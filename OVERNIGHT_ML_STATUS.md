@@ -121,6 +121,26 @@ target, no injury/clinical/recovery/progression inference of any kind.
   the CC0 licence, because integration is a separate decision nobody has
   made.
 
+## Phase 0 (evaluation integrity): DONE 2026-12-17
+
+Lennox approved the "actually an AI application" programme (see the
+2026-12-17 section appended at the end of `TASK_TRACKER.md` for the
+four-problem frontend work this followed; the ML programme itself is
+tracked here). Phase 0 replaced the single-participant val/test reads with
+leave-one-participant-out CV over all 674 clips / 9 participants
+(`ml/src/training/cross_validation.py`, results in
+`ml/experiments/cross_validation.json` and `CROSS_VALIDATION.md`).
+
+- Pooled out-of-fold accuracy 0.844 (macro F1 0.838-0.841), fold spread
+  0.78-0.91. Phase 2's 0.617 test figure was a hard-participant draw, as
+  suspected at the time.
+- The `clip_frames` duration shortcut is worth 0.000 pooled under LOPO and
+  has been removed from `features.py` (full = 147 features). The Phase 2
+  research checkpoint predates the removal (still research-only,
+  gitignored).
+- Person-crop re-extraction experiment deferred with recorded reasoning
+  (see `CROSS_VALIDATION.md`); raw videos retained.
+
 ## The one blocked decision — history (resolved 2026-11-26 23:59, commit c4a22a9)
 
 The mission brief's core objective — exercise recognition, repetition-phase

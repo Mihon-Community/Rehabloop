@@ -391,7 +391,10 @@ def run_final(config: str, feature_set: FeatureSet, space: CoordSpace) -> dict[s
 # MobiPhysio's classes have systematically different clip durations (E08 runs
 # to the 320-frame sampling cap, E04 averages ~156 frames), so a classifier can
 # partly shortcut the task by reading duration. These are the columns that leak
-# it, used by the duration-shortcut diagnostic below.
+# it, used by the duration-shortcut diagnostic below. Phase 0 update:
+# ``clip_frames`` was removed from ``features.py`` entirely after LOPO-CV
+# showed it contributed nothing pooled, so the diagnostic now finds no
+# columns to drop and both arms are identical. Kept for the Phase 2 record.
 DURATION_PROXY_FEATURES: tuple[str, ...] = ("clip_frames",)
 
 

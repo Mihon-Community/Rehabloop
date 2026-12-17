@@ -10,7 +10,7 @@ statistics plus a few whole-clip descriptors.
 Design constraints, deliberately chosen for ~512 training clips:
 
 * Feature count stays in the tens-to-low-hundreds range, never thousands.
-  Two sizes are offered (``compact`` ~60, ``full`` ~145) so the smaller one
+  Two sizes are offered (``compact`` 59, ``full`` 147) so the smaller one
   can be selected on validation data if the larger overfits.
 * Every statistic is confidence-weighted. MoveNet SinglePose Lightning always
   emits 17 coordinates whether or not it found the joint, so an unweighted mean
@@ -211,9 +211,12 @@ def feature_names(feature_set: FeatureSet) -> list[str]:
         names.append("motion_share_upper")
         names.append("motion_share_lower")
         names.append("motion_share_trunk")
+    # ``clip_frames`` (sequence length) was removed in Phase 0: MobiPhysio's
+    # classes have systematically different clip durations, so length leaks
+    # the label. Leave-one-participant-out CV showed it contributed nothing
+    # pooled (0.844 either way) while widening fold spread, so it goes.
     names.extend(
         [
-            "clip_frames",
             "clip_mean_confidence",
             "clip_min_keypoint_confidence",
             "clip_frac_above_gate",
@@ -295,7 +298,6 @@ def clip_features(
     parts.append(
         np.array(
             [
-                float(frames),
                 float(confidence.mean()),
                 float(confidence.mean(axis=0).min()),
                 float((confidence >= PRODUCTION_GATE).mean()),
