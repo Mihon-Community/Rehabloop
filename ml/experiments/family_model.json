@@ -1,0 +1,64 @@
+{
+  "stage": "family_model",
+  "generated_utc": "2026-12-17T11:40:29+00:00",
+  "protocol": "leave-one-participant-out over 674 clips / 9 participants (binary family vs rest)",
+  "pooled": {
+    "accuracy": 0.9584569732937686,
+    "family_precision": 0.9407894736842105,
+    "family_recall": 0.8827160493827161,
+    "family_f1": 0.910828025477707,
+    "roc_auc": 0.9884018132716049,
+    "family_clips": 162,
+    "other_clips": 512
+  },
+  "folds": [
+    {
+      "participant": "P02",
+      "n_test": 81,
+      "accuracy": 0.8888888888888888
+    },
+    {
+      "participant": "P04",
+      "n_test": 81,
+      "accuracy": 1.0
+    },
+    {
+      "participant": "P05",
+      "n_test": 81,
+      "accuracy": 0.9629629629629629
+    },
+    {
+      "participant": "P07",
+      "n_test": 81,
+      "accuracy": 0.9876543209876543
+    },
+    {
+      "participant": "P08",
+      "n_test": 80,
+      "accuracy": 0.95
+    },
+    {
+      "participant": "P09",
+      "n_test": 54,
+      "accuracy": 0.9259259259259259
+    },
+    {
+      "participant": "P10",
+      "n_test": 54,
+      "accuracy": 0.9444444444444444
+    },
+    {
+      "participant": "P21",
+      "n_test": 81,
+      "accuracy": 0.9753086419753086
+    },
+    {
+      "participant": "P22",
+      "n_test": 81,
+      "accuracy": 0.9753086419753086
+    }
+  ],
+  "bundle": "ml/models/shadow/shoulder_family_v1.joblib",
+  "bundle_bytes": 863819,
+  "model_sha1": "12a8183d7a42fac277b23a1da395c664b5882e0f"
+}

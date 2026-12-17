@@ -83,3 +83,38 @@ licence verification. No dataset with unclear terms will be used to fill
 the gap (AGENTS.md), and synthetic fixtures cannot substitute: they are
 generated from the catalogue geometry itself, so a classifier trained on
 them would only learn to recognise our own generator.
+
+## Addendum 2026-12-17 — Mendeley upper-limb probe: licence OK, footage unusable
+
+The Mendeley route was taken (Lennox delegated the choice; CPU-only
+constraint). Licence verified on the dataset page before download:
+**CC BY 4.0**, DOI `10.17632/49h9dcwx5v.1` — see
+`ml/data/mendeley_upper_limb_license_review.md`. The landscape doc's
+original dataset ID (`98xk78zsyj`) no longer resolves; the live record
+above carries the same 491-video corpus.
+
+A bounded probe (18 clips, 3 per folder, ~90 MB) was downloaded and
+inspected **before** any training use. Findings:
+
+- Filenames decode as `subject_exercise_??_rep` (subjects 01–06,
+  exercises 01–04). Every folder's mid-clip frame is a **forearm/hand
+  close-up** with the person out of frame (bottle lifts, fist clenches,
+  wrist extension over a book) — the camera is aimed at the tabletop
+  exercise, not the body.
+- Production MoveNet on full frames: mean keypoint confidence
+  0.099–0.189 (MobiPhysio corpus: 0.487). Arm-cropping to the visible
+  limb made it worse (0.045–0.122): SinglePose fits a miniature
+  hallucinated body onto the arm/table edge. There is no preprocessing
+  that recovers full-body COCO-17 features from this footage, because
+  most of the body was never filmed.
+- The four exercises are hand/wrist/forearm strengthening movements.
+  None is elbow flexion, shoulder flexion, shoulder abduction or knee
+  extension as RehabLoop's catalogue performs them.
+
+**Decision:** the corpus is not used for training, in whole or part. The
+probe clips and extracted sequences are retained outside Git solely as
+the record of this check. Phase 3 therefore proceeds on the one mappable
+family — shoulder abduction (E01/E02) — with the remaining catalogue
+exercises gated on WLU credentials or another licence-verified,
+full-body-framed corpus. The `complete`/`incomplete` labels were never
+touched.
