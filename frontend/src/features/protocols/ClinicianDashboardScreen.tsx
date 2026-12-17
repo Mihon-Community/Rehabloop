@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDemo } from '../../app/demoStore';
 import { MetricCard } from '../../components/MetricCard';
@@ -12,14 +12,23 @@ import { StatusPill } from '../../components/StatusPill';
 import { TrendChart } from '../../components/TrendChart';
 import { ApiError } from '../../lib/api';
 import {
+  bandRangeLabels,
   demoPatients,
   demoProtocols,
+  emptyProtocolDraft,
+  filterEnabledExercises,
   isUuid,
   loadAssignedPatients,
   loadFollowUpOverview,
+  loadExercises,
   loadPatientProtocol,
   loadProgress,
+  newProtocolDraft,
+  protocolDraftProblem,
+  resolveProtocolExercise,
   saveProtocolVersion,
+  withCatalogDefaults,
+  withExercise,
 } from '../../lib/data';
 import { formatSessionDate } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
@@ -42,6 +51,7 @@ import {
   Users,
 } from '@/components/icon';
 import { Badge, Button, Card, Input, Textarea } from '@/components/base';
+import { inputVariants } from '@/components/ui/input';
 import { SharedRecordsPanel } from './SharedRecordsPanel';
 import { useSessionLinks } from '../sessions/sessionLinks';
 
@@ -81,10 +91,6 @@ function dayCount(days: number | null | undefined): string {
 }
 
 /** Screen 7 — patient list, protocol versioning, session review and trends. */
-/** A blank draft for a live patient with no protocol yet: nothing pre-filled. */
-function emptyProtocolDraft(): DemoProtocol {
-  return { id: 'new-protocol', name: 'Seated knee extension', version: 0, approved: false };
-}
 
 export function ClinicianDashboardScreen() {
   const links = useSessionLinks();
@@ -92,6 +98,13 @@ export function ClinicianDashboardScreen() {
   const { role, setRole } = useDemo();
   const patients = useAsync(() => loadAssignedPatients(), []);
   const followUp = useAsync(() => loadFollowUpOverview(), []);
+  // The catalog is the only source of exercise ids, names, joints, camera views
+  // and band directions. Disabled entries are not selectable.
+  const exercises = useAsync(loadExercises, []);
+  const enabledExercises = useMemo(
+    () => filterEnabledExercises(exercises.data ?? []),
+    [exercises.data],
+  );
   const [chosenPatientId, setPatientId] = useState<string | undefined>(undefined);
   const [noPatients, setNoPatients] = useState(false);
   const [revoked, setRevoked] = useState(false);
@@ -128,12 +141,35 @@ export function ClinicianDashboardScreen() {
         : Promise.resolve({ data: demoProtocols[0], source: 'simulated' }),
     [patientId],
   );
+  // While the catalog loads, a patient with no protocol gets a blank new
+  // placeholder. It is replaced by the first enabled exercise only while it is
+  // still pristine, so a draft the clinician has started is never re-bound.
+  const pristineNewDraft = useRef<DemoProtocol | null>(null);
   useEffect(() => {
     if (patientProtocol.status !== 'ready') return;
-    setDraft(patientProtocol.data ?? emptyProtocolDraft());
     setSaveOutcome(null);
     setConfirmed(false);
-  }, [patientProtocol.status, patientProtocol.data]);
+    if (patientProtocol.data) {
+      pristineNewDraft.current = null;
+      setDraft(patientProtocol.data);
+      return;
+    }
+    const placeholder = emptyProtocolDraft();
+    pristineNewDraft.current = placeholder;
+    setDraft(placeholder);
+  }, [patientProtocol.status, patientProtocol.data, patientId]);
+  useEffect(() => {
+    if (exercises.status !== 'ready') return;
+    if (draft === pristineNewDraft.current) {
+      const first = enabledExercises[0];
+      if (!first) return;
+      pristineNewDraft.current = newProtocolDraft(first, 'left');
+      setDraft(pristineNewDraft.current);
+      return;
+    }
+    const defaulted = withCatalogDefaults(draft, enabledExercises);
+    if (defaulted !== draft) setDraft(defaulted);
+  }, [draft, enabledExercises, exercises.status]);
   const selected = patientList.find((p) => p.patient_id === patientId);
   const selectedFollowUp = followUp.data?.patients.find((p) => p.patient_id === patientId);
   const patientName = nameOrPlaceholder(selected?.display_name);
@@ -155,9 +191,25 @@ export function ClinicianDashboardScreen() {
     ? 'simulated'
     : 'live';
   const intervalError = intervalProblem(draft.follow_up_interval_days);
+  const resolvedExercise = resolveProtocolExercise(draft, enabledExercises);
+  const bandLabels = bandRangeLabels(resolvedExercise?.direction ?? 'opens');
+  const draftProblem = protocolDraftProblem(draft, enabledExercises);
+  const catalogProblem = exercises.status === 'error' ? exercises.error : null;
+  const saveBlocked = draftProblem !== null || catalogProblem !== null || intervalError !== null;
+
+  function startNewProtocol() {
+    const first = enabledExercises[0];
+    const next = first ? newProtocolDraft(first, 'left') : emptyProtocolDraft();
+    // A catalog-backed new draft is not pristine; a placeholder stays so the
+    // catalog can bind it once it arrives.
+    pristineNewDraft.current = first ? null : next;
+    setDraft(next);
+    setSaveOutcome(null);
+    setConfirmed(false);
+  }
 
   async function saveDraft() {
-    if (!patientId || intervalError) return;
+    if (!patientId || intervalError || draftProblem) return;
     setSaving(true);
     setSaveOutcome(null);
     try {
@@ -512,9 +564,112 @@ export function ClinicianDashboardScreen() {
                     Current version: {draft.version}. Saving creates version {draft.version + 1}.
                   </p>
                 </div>
-                <Badge variant="record">{draft.id}</Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={startNewProtocol}>
+                    New protocol
+                  </Button>
+                  <Badge variant="record">{draft.id}</Badge>
+                </div>
               </div>
               <div className="form-grid">
+                {draft.id === 'new-protocol' ? (
+                  <>
+                    <label>
+                      Exercise
+                      <select
+                        className={inputVariants()}
+                        value={draft.exercise_type ?? ''}
+                        onChange={(event) => {
+                          const next = enabledExercises.find(
+                            (exercise) => exercise.id === event.target.value,
+                          );
+                          if (next) setDraft(withExercise(draft, next));
+                        }}
+                      >
+                        <option value="" disabled>
+                          {enabledExercises.length > 0
+                            ? 'Choose an enabled exercise'
+                            : 'No enabled exercises available'}
+                        </option>
+                        {enabledExercises.map((exercise) => (
+                          <option key={exercise.id} value={exercise.id}>
+                            {exercise.name} — {exercise.measured_joint} (
+                            {exercise.direction === 'opens' ? 'opening' : 'closing'};{' '}
+                            {exercise.camera_view === 'side' ? 'side' : 'front'} view)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="full-width">
+                      Protocol name
+                      <Input
+                        value={draft.name}
+                        onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                        aria-describedby="protocol-name-hint"
+                      />
+                      <span id="protocol-name-hint" className="meta">
+                        Defaults to the exercise name; a new protocol can be renamed.
+                      </span>
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      Exercise (fixed for this protocol)
+                      <Input
+                        readOnly
+                        value={
+                          resolvedExercise
+                            ? `${resolvedExercise.name} — ${resolvedExercise.measured_joint}, ${
+                                resolvedExercise.direction === 'opens' ? 'opening' : 'closing'
+                              }`
+                            : 'Not in the exercise catalog'
+                        }
+                      />
+                    </label>
+                    <label className="full-width">
+                      Protocol name (fixed for this protocol)
+                      <Input readOnly value={draft.name} />
+                    </label>
+                  </>
+                )}
+                <label>
+                  Target side
+                  <select
+                    className={inputVariants()}
+                    value={draft.side ?? ''}
+                    onChange={(event) => {
+                      const side = event.target.value;
+                      setDraft({
+                        ...draft,
+                        side: side === 'left' || side === 'right' ? side : undefined,
+                      });
+                    }}
+                  >
+                    <option value="">Choose a side</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                  </select>
+                </label>
+                <label className="full-width">
+                  Camera view (read-only)
+                  <Input
+                    readOnly
+                    value={
+                      draft.camera_view === 'side'
+                        ? 'Side view'
+                        : draft.camera_view === 'front'
+                          ? 'Front view'
+                          : 'Not set'
+                    }
+                  />
+                  <span className="meta">
+                    The exercise&rsquo;s camera view; included in the saved parameters.
+                  </span>
+                </label>
+                <div className="full-width">
+                  <p className="meta">{bandLabels.helpText}</p>
+                </div>
                 <label>
                   Target repetitions (count)
                   <Input
@@ -528,7 +683,7 @@ export function ClinicianDashboardScreen() {
                   />
                 </label>
                 <label>
-                  Target range minimum (° projected estimate)
+                  {bandLabels.targetRangeLabel} — minimum (° projected estimate)
                   <Input
                     type="number"
                     min="0"
@@ -540,7 +695,7 @@ export function ClinicianDashboardScreen() {
                   />
                 </label>
                 <label>
-                  Target range maximum (° projected estimate)
+                  {bandLabels.targetRangeLabel} — maximum (° projected estimate)
                   <Input
                     type="number"
                     min="0"
@@ -552,7 +707,7 @@ export function ClinicianDashboardScreen() {
                   />
                 </label>
                 <label>
-                  Rest range minimum (° projected estimate)
+                  {bandLabels.restRangeLabel} — minimum (° projected estimate)
                   <Input
                     type="number"
                     min="0"
@@ -568,7 +723,7 @@ export function ClinicianDashboardScreen() {
                   />
                 </label>
                 <label>
-                  Rest range maximum (° projected estimate)
+                  {bandLabels.restRangeLabel} — maximum (° projected estimate)
                   <Input
                     type="number"
                     min="0"
@@ -641,6 +796,22 @@ export function ClinicianDashboardScreen() {
                     <dd className="vitals-value capitalize">{draft.side}</dd>
                   </div>
                   <div className="min-w-0">
+                    <dt className="vitals-label">Exercise</dt>
+                    <dd className="vitals-value">
+                      {resolvedExercise?.name ?? draft.exercise_type ?? 'Not chosen'}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="vitals-label">Direction</dt>
+                    <dd className="vitals-value">
+                      {resolvedExercise
+                        ? resolvedExercise.direction === 'opens'
+                          ? 'Opening'
+                          : 'Closing'
+                        : 'Not set'}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
                     <dt className="vitals-label">Target reps</dt>
                     <dd className="vitals-value">{draft.target_reps}</dd>
                   </div>
@@ -674,12 +845,22 @@ export function ClinicianDashboardScreen() {
                 />
                 I confirm this protocol change is appropriate for this individual patient.
               </label>
+              {draftProblem ? (
+                <Card triage="caution" className="mt-4" role="status">
+                  <p className="meta">{draftProblem}</p>
+                </Card>
+              ) : null}
+              {catalogProblem ? (
+                <Card triage="caution" className="mt-4" role="status">
+                  <p className="meta">{catalogProblem}</p>
+                </Card>
+              ) : null}
               <div className="button-row">
                 <Button
                   type="button"
                   variant="confirm"
                   size="lg"
-                  disabled={!confirmed || saving || intervalError !== null}
+                  disabled={!confirmed || saving || saveBlocked}
                   onClick={() => void saveDraft()}
                 >
                   <ClipboardCheck aria-hidden="true" />

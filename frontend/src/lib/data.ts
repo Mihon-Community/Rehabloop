@@ -339,17 +339,185 @@ export function isUuid(value: string): boolean {
 }
 
 /**
+ * Keep only catalog entries the backend accepts for a new or edited protocol.
+ *
+ * The catalog can carry disabled entries (retired or not-yet-live exercises);
+ * the editor must not offer them, and a draft built on one must not save.
+ */
+export function filterEnabledExercises(exercises: Exercise[]): Exercise[] {
+  return exercises.filter((exercise) => exercise.enabled === true);
+}
+
+/**
+ * The exercise a draft belongs to, resolved through the catalog.
+ *
+ * A new draft carries the exercise explicitly. An existing protocol whose
+ * parameters predate `exercise_type` is read by the backend as knee extension
+ * (its default), so the editor resolves that rather than blocking the edit.
+ * An unknown id fails closed: the caller shows the problem and disables save
+ * instead of guessing a joint or a band direction.
+ */
+export function resolveProtocolExercise(
+  draft: DemoProtocol,
+  exercises: Exercise[],
+): Exercise | undefined {
+  const exerciseType = draft.exercise_type ?? (isUuid(draft.id) ? 'knee_extension' : undefined);
+  return exercises.find((exercise) => exercise.id === exerciseType);
+}
+
+/**
+ * Fill the fields a catalog-backed draft is missing without overwriting anything
+ * the clinician or the stored protocol already says. Used when the catalog
+ * arrives after the draft (or after an older protocol row without
+ * `exercise_type`/camera), so the editor shows the real exercise and camera.
+ */
+export function withCatalogDefaults(draft: DemoProtocol, exercises: Exercise[]): DemoProtocol {
+  // A new draft is never silently bound to the first exercise: the screen
+  // adopts the catalog entry explicitly when it creates the draft.
+  if (draft.id === 'new-protocol') return draft;
+  if (!isUuid(draft.id)) return draft;
+  const exercise = resolveProtocolExercise(draft, exercises);
+  if (!exercise) return draft;
+  if (draft.exercise_type && draft.camera_view && draft.measured_joint) return draft;
+  return {
+    ...draft,
+    exercise_type: draft.exercise_type ?? exercise.id,
+    camera_view: draft.camera_view ?? exercise.camera_view,
+    measured_joint: draft.measured_joint ?? exercise.measured_joint,
+  };
+}
+
+/** A blank new-protocol draft before the catalog is available. */
+export function emptyProtocolDraft(): DemoProtocol {
+  return { id: 'new-protocol', name: 'New protocol', version: 0, approved: false };
+}
+
+/**
+ * A new-protocol draft bound to one catalog entry: the exercise is fixed, the
+ * name defaults to the exercise name and the camera to the exercise's view.
+ * No clinical bands are invented here — the clinician supplies them.
+ */
+export function newProtocolDraft(
+  exercise: Exercise,
+  side: 'left' | 'right' = 'left',
+): DemoProtocol {
+  return {
+    id: 'new-protocol',
+    name: exercise.name,
+    side,
+    version: 0,
+    approved: false,
+    camera_view: exercise.camera_view,
+    exercise_type: exercise.id,
+    measured_joint: exercise.measured_joint,
+  };
+}
+
+/**
+ * Bind a draft to a different catalog exercise, used when the clinician picks a
+ * new one for a protocol that does not exist yet. The name and camera are the
+ * exercise's defaults; band values are left as the clinician entered them.
+ */
+export function withExercise(draft: DemoProtocol, exercise: Exercise): DemoProtocol {
+  return {
+    ...draft,
+    exercise_type: exercise.id,
+    measured_joint: exercise.measured_joint,
+    camera_view: exercise.camera_view,
+    name: exercise.name,
+  };
+}
+
+/** Direction-specific wording for the two band pairs. */
+export interface BandRangeLabels {
+  restRangeLabel: string;
+  targetRangeLabel: string;
+  helpText: string;
+}
+
+/**
+ * The rest range is the start position; the target range is the full range.
+ * Whether that is the lower or the higher angle depends on the exercise's
+ * direction, so the labels cannot be shared across exercises: for an opening
+ * movement the target is the larger angle, for a closing movement it is the
+ * smaller one.
+ */
+export function bandRangeLabels(direction: Exercise['direction']): BandRangeLabels {
+  return direction === 'opens'
+    ? {
+        restRangeLabel: 'Rest range — start (lower angles)',
+        targetRangeLabel: 'Target range — full (higher angles)',
+        helpText:
+          'Opening exercise: the target range is the larger (full) angle and the rest range is the smaller (start) angle.',
+      }
+    : {
+        restRangeLabel: 'Rest range — start (higher angles)',
+        targetRangeLabel: 'Target range — full (lower angles)',
+        helpText:
+          'Closing exercise: the target range is the smaller (full) angle and the rest range is the larger (start) angle.',
+      };
+}
+
+/**
+ * Client-side guard for the editor: every required value must be present and
+ * the target band must lie beyond the rest band in the direction the exercise
+ * moves. Returns a user-facing message, or null when the draft is savable.
+ *
+ * The backend re-checks this with 422; the UI disables save so the clinician
+ * gets the reason instead of a failed request. Direction is read from the
+ * catalog, never inferred from the numbers.
+ */
+export function protocolDraftProblem(draft: DemoProtocol, exercises: Exercise[]): string | null {
+  const exercise = resolveProtocolExercise(draft, exercises);
+  if (!draft.exercise_type) {
+    return isUuid(draft.id)
+      ? 'The exercise for this protocol is not in the catalog; choose it again.'
+      : 'Choose an enabled exercise for this protocol.';
+  }
+  if (!exercise) return 'The exercise is not in the catalog; choose it again.';
+  if (!draft.side) return 'Choose the target side (left or right).';
+  if (draft.target_reps === undefined) return 'Enter the target repetitions.';
+  if (draft.target_angle_min_deg === undefined || draft.target_angle_max_deg === undefined) {
+    return 'Enter both the target range minimum and maximum.';
+  }
+  if (draft.rest_angle_min_deg === undefined || draft.rest_angle_max_deg === undefined) {
+    return 'Enter both the rest range minimum and maximum.';
+  }
+  if (draft.target_angle_min_deg >= draft.target_angle_max_deg) {
+    return 'The target range minimum must be lower than its maximum.';
+  }
+  if (draft.rest_angle_min_deg >= draft.rest_angle_max_deg) {
+    return 'The rest range minimum must be lower than its maximum.';
+  }
+  if (exercise.direction === 'opens') {
+    if (draft.target_angle_min_deg <= draft.rest_angle_max_deg) {
+      return 'For this opening exercise, the target range must start above the rest range.';
+    }
+  } else if (draft.target_angle_max_deg >= draft.rest_angle_min_deg) {
+    return 'For this closing exercise, the target range must end below the rest range.';
+  }
+  return null;
+}
+
+/**
  * Display protocol -> the flat `parameters` map the backend validates
  * (`_protocol_configuration`). Only values the clinician actually entered are
  * sent: a missing rest or target value is left out so the server's own 422
  * names it, rather than this mapper inventing a clinical setting.
  *
- * A PATCH replaces the whole `parameters` map on the server, so keys the editor
- * does not control (for example dwell or minimum-rep timing) fall back to the
- * backend defaults when a protocol is saved from here.
+ * `exercise_type` and `side` are always part of the contract: without them the
+ * server would fall back to knee_extension/left, silently converting an elbow
+ * protocol. When `currentParameters` is supplied (the stored parameters of the
+ * protocol being versioned) they are the base, so a key this editor does not
+ * know about is not dropped; the backend also merges the patch into the stored
+ * map and rejects a different `exercise_type`.
  */
-export function toProtocolParameters(draft: DemoProtocol): Record<string, unknown> {
-  const next: Record<string, unknown> = {};
+export function toProtocolParameters(
+  draft: DemoProtocol,
+  currentParameters: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...currentParameters };
+  if (draft.exercise_type) next.exercise_type = draft.exercise_type;
   if (draft.side) next.side = draft.side;
   if (draft.rest_angle_min_deg !== undefined) next.rest_min_deg = draft.rest_angle_min_deg;
   if (draft.rest_angle_max_deg !== undefined) next.rest_max_deg = draft.rest_angle_max_deg;
@@ -383,16 +551,24 @@ export interface ProtocolSaveResult {
 export async function saveProtocolVersion(args: {
   patientId: string;
   draft: DemoProtocol;
+  /**
+   * The stored parameters of the protocol being versioned, when the caller has
+   * them. They are the base of the patch so a key this editor does not know
+   * about is not dropped client-side; the backend merge is the real guard.
+   */
+  currentParameters?: Record<string, unknown>;
 }): Promise<ProtocolSaveResult> {
-  const { patientId, draft } = args;
+  const { patientId, draft, currentParameters } = args;
   // A real protocol id means "new version of this protocol"; anything else
   // (a fixture id) starts a new protocol for the patient.
   const saved = isUuid(draft.id)
-    ? await api.updateProtocol(draft.id, { parameters: toProtocolParameters(draft) })
+    ? await api.updateProtocol(draft.id, {
+        parameters: toProtocolParameters(draft, currentParameters),
+      })
     : await api.createProtocol({
         patient_id: patientId,
         protocol_name: draft.name,
-        parameters: toProtocolParameters(draft),
+        parameters: toProtocolParameters(draft, currentParameters),
       });
   return { protocol: toProtocolView(saved), persisted: saved.persisted === true };
 }

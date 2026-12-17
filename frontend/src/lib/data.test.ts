@@ -11,7 +11,20 @@ vi.mock('./api', async () => {
 });
 
 import { api } from './api';
-import { loadProtocols, loadSession, toProtocolView } from './data';
+import {
+  bandRangeLabels,
+  emptyProtocolDraft,
+  filterEnabledExercises,
+  loadProtocols,
+  loadSession,
+  newProtocolDraft,
+  protocolDraftProblem,
+  resolveProtocolExercise,
+  toProtocolParameters,
+  toProtocolView,
+  withCatalogDefaults,
+  withExercise,
+} from './data';
 
 const liveProtocol: Protocol = {
   id: '00000000-0000-0000-0000-000000000101',
@@ -157,5 +170,281 @@ describe('toProtocolView', () => {
     expect(view.side).toBeUndefined();
     expect(view.instructions).toBeUndefined();
     expect(view.stop_instructions).toBeUndefined();
+  });
+});
+
+describe('protocol editor catalog helpers', () => {
+  const knee: Exercise = {
+    id: 'knee_extension',
+    name: 'Seated knee extension',
+    measured_joint: 'knee',
+    landmarks: {
+      left: ['selected_hip', 'selected_knee', 'selected_ankle'],
+      right: ['selected_hip', 'selected_knee', 'selected_ankle'],
+    },
+    camera_view: 'side',
+    direction: 'opens',
+    visibility: 'leg',
+    cue_ids: ['start_position'],
+    mapping_version: 'rehabloop-knee-map-1.0',
+    movenet_mapping_version: 'rehabloop-movenet-knee-map-1.0',
+    analytics_version: 'knee-extension-engine-0.1.0',
+    enabled: true,
+  };
+
+  const elbow: Exercise = {
+    ...knee,
+    id: 'elbow_flexion',
+    name: 'Elbow flexion',
+    measured_joint: 'elbow',
+    camera_view: 'side',
+    direction: 'closes',
+  };
+
+  const shoulder: Exercise = {
+    ...knee,
+    id: 'shoulder_abduction',
+    name: 'Shoulder abduction',
+    measured_joint: 'shoulder',
+    camera_view: 'front',
+    direction: 'opens',
+  };
+
+  const disabled: Exercise = {
+    ...elbow,
+    id: 'retired_flexion',
+    name: 'Retired flexion',
+    enabled: false,
+  };
+
+  const catalog = [knee, elbow, shoulder, disabled];
+
+  it('filters disabled exercises out of the editor choices', () => {
+    expect(filterEnabledExercises(catalog).map((e) => e.id)).toEqual([
+      'knee_extension',
+      'elbow_flexion',
+      'shoulder_abduction',
+    ]);
+    expect(filterEnabledExercises([disabled])).toEqual([]);
+  });
+
+  it('newProtocolDraft defaults the name, side and camera from the exercise', () => {
+    expect(newProtocolDraft(knee)).toMatchObject({
+      id: 'new-protocol',
+      name: 'Seated knee extension',
+      side: 'left',
+      camera_view: 'side',
+      exercise_type: 'knee_extension',
+      measured_joint: 'knee',
+      version: 0,
+    });
+    expect(newProtocolDraft(shoulder, 'right')).toMatchObject({
+      name: 'Shoulder abduction',
+      side: 'right',
+      camera_view: 'front',
+      exercise_type: 'shoulder_abduction',
+    });
+  });
+
+  it('withExercise rebinds the name, camera and exercise but keeps entered bands', () => {
+    const draft = {
+      ...newProtocolDraft(knee, 'left'),
+      target_reps: 8,
+      rest_angle_min_deg: 66,
+      rest_angle_max_deg: 77,
+    };
+    const next = withExercise(draft, elbow);
+    expect(next).toMatchObject({
+      exercise_type: 'elbow_flexion',
+      measured_joint: 'elbow',
+      camera_view: 'side',
+      name: 'Elbow flexion',
+      target_reps: 8,
+      rest_angle_min_deg: 66,
+    });
+  });
+
+  it('toProtocolParameters sends exercise_type and side for a new protocol', () => {
+    expect(toProtocolParameters(newProtocolDraft(knee, 'left'))).toEqual({
+      exercise_type: 'knee_extension',
+      side: 'left',
+      camera: 'side',
+    });
+  });
+
+  it('toProtocolParameters keeps unknown current keys and overrides known ones', () => {
+    const params = toProtocolParameters(
+      {
+        ...newProtocolDraft(elbow, 'right'),
+        target_reps: 10,
+        rest_angle_min_deg: 150,
+        rest_angle_max_deg: 165,
+        target_angle_min_deg: 30,
+        target_angle_max_deg: 120,
+        hold_duration_seconds: 0.5,
+      },
+      { dwell_ms: 250, minimum_rep_ms: 800, side: 'left', exercise_type: 'knee_extension' },
+    );
+
+    expect(params).toMatchObject({
+      exercise_type: 'elbow_flexion',
+      side: 'right',
+      dwell_ms: 250,
+      minimum_rep_ms: 800,
+      hold_ms: 500,
+    });
+    expect(params.target_min_deg).toBe(30);
+  });
+
+  it('protocolDraftProblem accepts a valid opening band pair', () => {
+    expect(
+      protocolDraftProblem(
+        {
+          ...newProtocolDraft(knee, 'left'),
+          target_reps: 8,
+          target_angle_min_deg: 105,
+          target_angle_max_deg: 121,
+          rest_angle_min_deg: 66,
+          rest_angle_max_deg: 77,
+        },
+        catalog,
+      ),
+    ).toBeNull();
+  });
+
+  it('protocolDraftProblem rejects an opening pair that starts below the rest range', () => {
+    expect(
+      protocolDraftProblem(
+        {
+          ...newProtocolDraft(knee, 'left'),
+          target_reps: 8,
+          target_angle_min_deg: 50,
+          target_angle_max_deg: 70,
+          rest_angle_min_deg: 66,
+          rest_angle_max_deg: 77,
+        },
+        catalog,
+      ),
+    ).toBe('For this opening exercise, the target range must start above the rest range.');
+  });
+
+  it('protocolDraftProblem rejects a closing pair that ends above the rest range', () => {
+    expect(
+      protocolDraftProblem(
+        {
+          ...newProtocolDraft(elbow, 'left'),
+          target_reps: 8,
+          target_angle_min_deg: 40,
+          target_angle_max_deg: 60,
+          rest_angle_min_deg: 20,
+          rest_angle_max_deg: 30,
+        },
+        catalog,
+      ),
+    ).toBe('For this closing exercise, the target range must end below the rest range.');
+  });
+
+  it('protocolDraftProblem accepts a valid closing band pair', () => {
+    expect(
+      protocolDraftProblem(
+        {
+          ...newProtocolDraft(elbow, 'left'),
+          target_reps: 8,
+          target_angle_min_deg: 30,
+          target_angle_max_deg: 120,
+          rest_angle_min_deg: 150,
+          rest_angle_max_deg: 165,
+        },
+        catalog,
+      ),
+    ).toBeNull();
+  });
+
+  it('protocolDraftProblem requires an exercise, side and every band', () => {
+    expect(
+      protocolDraftProblem(
+        { id: 'new-protocol', name: 'New protocol', version: 0, approved: false },
+        catalog,
+      ),
+    ).toBe('Choose an enabled exercise for this protocol.');
+    expect(
+      protocolDraftProblem({ ...newProtocolDraft(knee, 'left'), side: undefined }, catalog),
+    ).toBe('Choose the target side (left or right).');
+    expect(
+      protocolDraftProblem({ ...newProtocolDraft(knee, 'left'), target_reps: undefined }, catalog),
+    ).toBe('Enter the target repetitions.');
+    expect(
+      protocolDraftProblem(
+        {
+          ...newProtocolDraft(knee, 'left'),
+          target_reps: 8,
+          target_angle_min_deg: 110,
+          target_angle_max_deg: 125,
+        },
+        catalog,
+      ),
+    ).toBe('Enter both the rest range minimum and maximum.');
+  });
+
+  it('resolves a legacy edit without exercise_type to the backend knee default', () => {
+    expect(
+      resolveProtocolExercise(
+        {
+          id: '00000000-0000-0000-0000-000000000101',
+          name: 'Old knee',
+          version: 2,
+          approved: true,
+        },
+        catalog,
+      ),
+    ).toBe(knee);
+    expect(
+      resolveProtocolExercise(
+        { id: 'new-protocol', name: 'New protocol', version: 0, approved: false },
+        catalog,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('withCatalogDefaults fills a legacy edit without touching entered values', () => {
+    const draft = {
+      id: '00000000-0000-0000-0000-000000000101',
+      name: 'Old knee',
+      version: 2,
+      approved: true,
+      side: 'right' as const,
+      target_reps: 8,
+      rest_angle_min_deg: 66,
+      rest_angle_max_deg: 77,
+      target_angle_min_deg: 105,
+      target_angle_max_deg: 121,
+    };
+    expect(withCatalogDefaults(draft, catalog)).toMatchObject({
+      exercise_type: 'knee_extension',
+      camera_view: 'side',
+      measured_joint: 'knee',
+      side: 'right',
+      target_reps: 8,
+    });
+  });
+
+  it('bandRangeLabels name the rest and target ranges per direction', () => {
+    expect(bandRangeLabels('opens')).toMatchObject({
+      restRangeLabel: 'Rest range — start (lower angles)',
+      targetRangeLabel: 'Target range — full (higher angles)',
+    });
+    expect(bandRangeLabels('closes')).toMatchObject({
+      restRangeLabel: 'Rest range — start (higher angles)',
+      targetRangeLabel: 'Target range — full (lower angles)',
+    });
+  });
+
+  it('emptyProtocolDraft is a blank new-protocol draft with no invented exercise', () => {
+    expect(emptyProtocolDraft()).toEqual({
+      id: 'new-protocol',
+      name: 'New protocol',
+      version: 0,
+      approved: false,
+    });
   });
 });

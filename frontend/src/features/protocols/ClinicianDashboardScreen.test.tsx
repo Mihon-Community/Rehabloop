@@ -2,11 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DemoContext, type DemoState } from '../../app/demoStore';
-import type { DemoProtocol, FollowUpOverview, FollowUpPatient } from '../../types';
+import type { DemoProtocol, Exercise, FollowUpOverview, FollowUpPatient } from '../../types';
 
 vi.mock('@/lib/data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/data')>()),
   loadAssignedPatients: vi.fn(),
+  loadExercises: vi.fn(),
   loadFollowUpOverview: vi.fn(),
   loadPatientProtocol: vi.fn(),
   loadProgress: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock('@/lib/data', async (importOriginal) => ({
 
 import {
   loadAssignedPatients,
+  loadExercises,
   loadFollowUpOverview,
   loadPatientProtocol,
   loadProgress,
@@ -157,11 +159,51 @@ function mockLive() {
   vi.mocked(loadPatientProtocol).mockResolvedValue({ data: LIVE_PROTOCOL, source: 'live' });
 }
 
+const CATALOG: Exercise[] = [
+  {
+    id: 'knee_extension',
+    name: 'Seated knee extension',
+    measured_joint: 'knee',
+    landmarks: {
+      left: ['selected_hip', 'selected_knee', 'selected_ankle'],
+      right: ['selected_hip', 'selected_knee', 'selected_ankle'],
+    },
+    camera_view: 'side',
+    direction: 'opens',
+    visibility: 'leg',
+    cue_ids: ['start_position'],
+    mapping_version: 'rehabloop-knee-map-1.0',
+    movenet_mapping_version: 'rehabloop-movenet-knee-map-1.0',
+    analytics_version: 'knee-extension-engine-0.1.0',
+    enabled: true,
+  },
+  {
+    id: 'elbow_flexion',
+    name: 'Elbow flexion',
+    measured_joint: 'elbow',
+    landmarks: {
+      left: ['left_shoulder', 'left_elbow', 'left_wrist'],
+      right: ['right_shoulder', 'right_elbow', 'right_wrist'],
+    },
+    camera_view: 'side',
+    direction: 'closes',
+    visibility: 'arm',
+    cue_ids: ['start_position'],
+    mapping_version: 'rehabloop-multi-map-1.0',
+    movenet_mapping_version: 'rehabloop-movenet-multi-map-1.0',
+    analytics_version: 'elbow-flexion-engine-0.1.0',
+    enabled: true,
+  },
+];
+
 beforeEach(() => {
   vi.resetAllMocks();
   // Tests that build their own mocks still need the editor's protocol load to resolve.
   vi.mocked(loadPatientProtocol).mockResolvedValue({ data: null, source: 'simulated' });
   vi.mocked(loadSharedRecords).mockResolvedValue({ data: [], source: 'live' });
+  // The editor resolves the exercise (and its band direction) from the catalog;
+  // without it every save is blocked as "not in the catalog".
+  vi.mocked(loadExercises).mockResolvedValue({ data: CATALOG, source: 'live' });
 });
 
 describe('ClinicianDashboardScreen — assigned patients and follow-up', () => {
@@ -351,7 +393,14 @@ describe('ClinicianDashboardScreen — protocol editor uses the real protocol', 
     const { draft, patientId } = vi.mocked(saveProtocolVersion).mock.calls[0][0];
     expect(patientId).toBe(PATIENT_A);
     // A version of the patient's real protocol, with their values, never demo ones.
-    expect(draft).toMatchObject({ id: LIVE_PROTOCOL.id, target_reps: 12, rest_angle_min_deg: 66 });
+    // The legacy row carries no exercise_type; the editor resolves it from the
+    // catalog (backend default knee_extension) so the save keeps the exercise.
+    expect(draft).toMatchObject({
+      id: LIVE_PROTOCOL.id,
+      target_reps: 12,
+      rest_angle_min_deg: 66,
+      exercise_type: 'knee_extension',
+    });
   });
 
   it('starts an empty draft for a live patient with no protocol', async () => {
