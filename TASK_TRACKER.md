@@ -1003,9 +1003,10 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   raw line duplicated — with a synthetic verdict injected at the network
   layer (screenshots in %TEMP%\rehabloop-muse\pattern-{before,after}.png).
   Frontend gates: lint 0 errors (5 pre-existing warnings), 260/260
-  tests, build + typecheck green. `format:check` still flags
-  RecoveryTwinScreen.tsx — pre-existing drift on an untouched file,
-  left alone rather than reformatting 646 lines of Steve's code.
+  tests, build + typecheck green. At that point `format:check` still
+  flagged the former RecoveryTwinScreen.tsx (pre-existing drift); the
+  rename pass's Prettier run has since formatted it and the check is
+  green.
 - Demo sign-ins re-verified (patient/clinician roles). ElevenLabs: 0 new
   calls. Nothing pushed.
 
@@ -1048,8 +1049,8 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   `OVERNIGHT_VOICE_STATUS.md`: the original 19 phrases took 19 calls on
   2026-12-13 (cache later rebuilt); arm phrases took 4 calls; today's
   prewarm took 2. The current counter file reads 6/80 for the rebuilt
-  cache. `prewarm_voice_cues.py` was not type-clean when written; it is
-  re-verified in the sweep below.
+  cache. `prewarm_voice_cues.py` was not type-clean when written; it was
+  re-verified in today's sweep (runs clean, 0 calls, all 26 cached).
 - Known limitations carried forward: fixture replay restarts only on a
   genuinely new stream by design (single-user cursor) — the frontend
   remount over-count is fixed (`a1edd9c`, unit-tested in
@@ -1065,6 +1066,15 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   `AGENTS.md` is the repo guide and remaining doc references now point
   there. `docs/RehabLoop_App_Overview.pptx` is the user's gitignored
   file and was left untouched.
+- Sweep (same day): backend 274 passed / 1 skipped (275 collected),
+  vision 66/66, frontend 264/264, lint 0 errors, typecheck/format/build
+  green, ml ruff clean, compose config valid, no secrets or bundles
+  tracked. One real loophole found and fixed: the command palette sent
+  signed-in users to the demo protocol id (`a977c09`, regression-tested
+  in both live and demo modes); navigation elsewhere already resolved
+  real ids. Live browser check: the baseline table renders from the real
+  latest summary, `/twin` redirects to `/replay`, and the rig serves
+  HTTP 200; the only 404 is the pre-existing favicon.
 - Still open (human/Lennox only): rotate `SUPABASE_SERVICE_ROLE_KEY` and
   `NVIDIA_API_KEY` (both were printed into an early local transcript;
   needs console access and cannot be verified from here); real-person
