@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -339,7 +340,9 @@ class SupabaseRepository:
         sessions = await self._assemble_sessions(rows)
         return sessions[0] if sessions else None
 
-    async def _assemble_sessions(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    async def _assemble_sessions(
+        self, rows: list[dict[str, Any]], *, include_traces: bool = True
+    ) -> list[dict[str, Any]]:
         """Attach protocol, metrics and flags to session rows in three batched
         reads, regardless of how many sessions there are."""
         if not rows:
@@ -372,11 +375,28 @@ class SupabaseRepository:
         protocols = {str(protocol["id"]): protocol for protocol in protocol_rows or []}
         metrics: dict[str, dict[str, Any]] = {}
         for metric in metric_rows or []:
-            metrics.setdefault(str(metric["session_id"]), {})[metric["metric_key"]] = (
+            value = (
                 metric["numeric_value"]
                 if metric["numeric_value"] is not None
                 else metric["text_value"]
             )
+            if metric["metric_key"] == "angle_trace":
+                # Stored as JSON text (see _save_angle_trace). List responses
+                # skip it so a history listing stays small; the twin fetches
+                # a single session to read the trace.
+                if not include_traces:
+                    continue
+                if isinstance(value, str):
+                    try:
+                        parsed = json.loads(value)
+                    except ValueError:
+                        _logger.warning("Stored angle_trace for a session is not valid JSON")
+                        continue
+                    if not isinstance(parsed, list):
+                        _logger.warning("Stored angle_trace for a session is not a list")
+                        continue
+                    value = parsed
+            metrics.setdefault(str(metric["session_id"]), {})[metric["metric_key"]] = value
         flags: dict[str, list[str]] = {}
         for flag in flag_rows or []:
             flags.setdefault(str(flag["session_id"]), []).append(flag["flag_code"])
@@ -523,11 +543,24 @@ class SupabaseRepository:
             for key, value in metrics.items()
             if isinstance(value, (int, float)) and not isinstance(value, bool)
         }
+        # The completion RPC stores numeric metrics only; persist the
+        # per-frame angle trace alongside them as JSON text so the twin can
+        # replay this session later (no schema change).
+        raw_trace = metrics.get("angle_trace")
+        stored_trace: list[Any] | None = (
+            raw_trace if isinstance(raw_trace, list) and raw_trace else None
+        )
+        if stored_trace is not None:
+            await self._save_angle_trace(session_id, stored_trace)
         session.update(
             {
                 "status": row.get("status", "completed"),
                 "ended_at": row.get("ended_at", ended_at),
-                "metrics": {**session["metrics"], **numeric_metrics},
+                "metrics": {
+                    **session["metrics"],
+                    **numeric_metrics,
+                    **({"angle_trace": stored_trace} if stored_trace is not None else {}),
+                },
                 "quality_flags": sorted(set(session["quality_flags"]) | set(quality_flags)),
                 "raw_video_stored": False,
                 "persisted": True,
@@ -541,7 +574,7 @@ class SupabaseRepository:
             "sessions",
             params={"select": "*", "patient_id": f"eq.{patient_id}", "order": "created_at.desc"},
         )
-        return await self._assemble_sessions(rows or [])
+        return await self._assemble_sessions(rows or [], include_traces=False)
 
     async def list_rep_events(self, session_id: str) -> list[dict[str, Any]]:
         rows = await self._request(
@@ -636,6 +669,30 @@ class SupabaseRepository:
                 body=rows,
                 prefer="resolution=merge-duplicates,return=minimal",
             )
+
+    async def _save_angle_trace(self, session_id: str, trace: list[Any]) -> None:
+        """Store the per-frame angle trace as one JSON text metric.
+
+        session_metrics has numeric_value/text_value columns, so the trace
+        (a list of measured samples) rides in text_value under the
+        angle_trace key; _assemble_sessions parses it back. Kept out of
+        _save_metrics so routine numeric checkpoints never rewrite it.
+        """
+        await self._request(
+            "POST",
+            "session_metrics",
+            params={"on_conflict": "session_id,metric_key"},
+            body=[
+                {
+                    "session_id": session_id,
+                    "metric_key": "angle_trace",
+                    "numeric_value": None,
+                    "text_value": json.dumps(trace),
+                    "unit": None,
+                }
+            ],
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
 
     async def _save_flags(self, session_id: str, flags: list[str]) -> None:
         rows = [{"session_id": session_id, "flag_code": flag, "severity": "info"} for flag in flags]
