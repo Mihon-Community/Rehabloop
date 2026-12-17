@@ -272,3 +272,54 @@ the 2026-11-25 work, which is already committed and pushed to
   review. Vision: ruff/mypy/pytest green except the pre-existing
   `test_multi_person_fixture_is_not_reported_as_one_detected_person`
   assertion (fixture reports person_count 1), which is unrelated.
+
+## 2026-12-17 — follow-up audit fixes (shoulder direction, arm MoveNet, protocol edits)
+
+- Shoulder direction corrected: `shoulder_abduction` and `shoulder_flexion`
+  are now `opens` (arm at the side ≈12°, rising to ≈96° at shoulder height in
+  the regenerated fixtures, both sides/all variants; knee and elbow fixture
+  files byte-identical). No mirroring for shoulders. Demo protocols
+  `…0103`/`…0104` bands changed to rest 0–25 / target 84–108 in the seed and
+  in the live rows (demonstration-only synthetic-geometry values; `…0101`,
+  `…0102` and `0116b246-…` untouched). Geometry verified numerically and by a
+  rendered rest/peak overlay.
+- Arm MoveNet: additive `rehabloop-movenet-multi-map-1.0` YAML (model-card
+  COCO-17 indices, both sides); knee YAML/version untouched. `/infer` honours
+  the exercise/side hint in MoveNet mode (elbow shoulder/elbow/wrist;
+  shoulders hip/shoulder/elbow for the requested side), reports the mapping
+  actually used, and fails closed (503) on unknown exercise/side in both
+  modes; a missing hint keeps the legacy knee behaviour exactly. Backend
+  parity test pins catalog vs vision-reported mapping versions for every
+  enabled exercise in both modes. Real-model synthetic-video replay: shoulder
+  landmarks tracked with valid peak confidences but 0 reps completed on the
+  fixed demo bands; the drawn side-view elbow stayed mostly below the
+  confidence gate (0 reps). See `docs/movenet_pipeline_status.md`.
+- Protocol updates: `PATCH /protocols/{id}` merges into current parameters —
+  missing `exercise_type`/`side` keeps the current value, unknown keys
+  survive, a different `exercise_type` is 422 (create a new protocol instead).
+  Frontend editor (needs Steve's review): catalog exercise selector (enabled
+  only), side selector, direction-aware band labels, save merges and sends
+  `exercise_type`/`side`; exercise fixed once a protocol exists.
+- Knee identity: golden files recorded from the engine at `18f9c87` for all
+  nine knee fixtures (temporary worktree removed afterwards); today's knee
+  path is asserted identical on old per-frame fields, old metric keys/values
+  and rep events.
+- Demo sign-in incident: the documented passwords stopped working on
+  2026-12-14 (audit window 03:21–03:38 UTC). Root cause of that original
+  change is unknown — no password-changing call was found in repo scripts,
+  shell history, or the overnight agent transcript, and auth logs for the
+  window are no longer available. A later agent reset both accounts via the
+  GoTrue admin API (2026-12-14 04:04 UTC) but set the patient password to a
+  non-documented value (clinician documented password worked; patient did
+  not). Both passwords were reset to the documented values on 2026-12-17 via
+  the admin API and verified: password sign-in plus `GET /api/v1/me` return
+  the expected roles for both synthetic accounts.
+- Fixture pause/resume: the live screen now persists the frame sequence per
+  session across remounts (like timestamps), so a remount no longer looks
+  like a new stream to the fixture replay. The replay restart on a
+  non-increasing sequence remains correct for genuinely new streams
+  (fixture-only limitation, documented in `docs/camera-setup.md`).
+- Voice cache: all enabled-exercise cue phrases are already cached (24 of 26
+  whitelist phrases; only the disabled stretch cues `bend_leg`/`return_leg`
+  lack audio). No prewarm API calls were needed (see
+  `OVERNIGHT_EXERCISES_STATUS.md` for the exact counts).

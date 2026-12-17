@@ -786,3 +786,43 @@ Known open items:
 Commits on `feature/lennox` (not pushed): fb21fd4, 41ef9c6, 96803f3,
 2a0428a, 06e6454, d306a52, f9fcce7, 5baa311, 0039f7e, 62f5caf, dc02597
 (plus the earlier 0983ac8/6a32d91/f13318a/d4ad92c/ee4073a).
+
+## 2026-12-17 - follow-up audit fixes (supersedes the caveats above)
+
+Picked up where the previous agent session stopped midway (uncommitted
+half-edits in the fixture generator, vision hint and frontend editor).
+Fixes, in audit order; details and exact evidence in
+`OVERNIGHT_EXERCISES_STATUS.md`:
+
+- Shoulder direction: both shoulder exercises are now `opens` — arm at the
+  side ≈12° rising to ≈96° — with regenerated fixtures (knee/elbow files
+  byte-identical), updated tests, and demo bands rest 0–25 / target 84–108
+  for `…0103`/`…0104` in the seed and live rows (demonstration-only).
+- Arm MoveNet: additive multi-map YAML; `/infer` returns the catalog triplet
+  for the requested exercise/side in MoveNet mode, fails closed on unknown
+  hints, and reports the mapping actually used (parity test vs catalog).
+  Real-model synthetic-video replay tracked shoulder landmarks (valid peak
+  confidences) but completed 0 reps on the fixed demo bands; the drawn
+  side-view elbow stayed below the confidence gate (0 reps). Honest wiring
+  evidence only — see `docs/movenet_pipeline_status.md`.
+- Protocol editing: backend PATCH merges parameters (missing
+  `exercise_type`/`side` keeps current; different `exercise_type` 422).
+  Frontend editor (needs Steve's review) gained the enabled-exercise
+  selector, side selector, direction-aware band labels and merge-on-save;
+  exercise fixed once a protocol exists. Clinician E2E created a new elbow
+  protocol through the selector and edited it with `exercise_type` preserved.
+- Demo sign-in: original 2026-12-14 breakage cause unknown (no culprit call
+  found in repo scripts, shell history or agent transcripts; auth logs for
+  the window unavailable). A later reset set the patient password to a
+  non-documented value; both documented passwords were reset via the GoTrue
+  admin API on 2026-12-17 and verified by sign-in + `/me` role checks.
+- Missing tests: knee identity goldens from `18f9c87` (temporary worktree
+  removed) assert per-frame/metrics/rep-event equality; vision hint tests
+  cover legacy no-hint behaviour, per-exercise/side selection, fail-closed
+  unknowns and mocked MoveNet arm landmarks. Fixture pause/resume
+  over-count: the live screen now persists the frame sequence per session
+  across remounts (like timestamps); the replay restart remains correct for
+  genuinely new streams (fixture-only, documented).
+- Voice: every enabled-exercise cue phrase is already cached (24/26
+  whitelist; only disabled-stretch `bend_leg`/`return_leg` missing); the
+  prewarm dry-run made 0 API calls.

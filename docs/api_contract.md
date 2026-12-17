@@ -459,7 +459,16 @@ and need review before integration:
   engine configuration but records `unknown` provenance. Bands are always
   clinician-supplied; the engine has no built-in angle bands and rejects a
   missing target/rest pair with 422. Closing exercises are mirrored internally
-  for the state machine but always report real measured angles.
+  for the state machine but always report real measured angles. The shoulder
+  exercises are opening movements (arm at the side is a small
+  hip–shoulder–elbow angle that opens as the arm rises) and are not mirrored.
+- `PATCH /api/v1/protocols/{id}` merges the supplied parameters into the
+  current parameters instead of replacing them wholesale: a missing
+  `exercise_type` or `side` keeps the current value, and keys the editor does
+  not control (for example dwell/timing or unknown extras) survive. Supplying a
+  different `exercise_type` is rejected with 422 — the exercise is fixed for a
+  protocol; create a new protocol to change it. Changing `side` is allowed and
+  creates the new version.
 - `GET /api/v1/sessions/{id}`, the start/complete responses and each
   `progress.sessions[]` item add `exercise_type`, `measured_joint`, `side` and
   `camera_view`. Session metrics add generic `projected_angle_min_deg`,
@@ -470,5 +479,15 @@ and need review before integration:
   keys in the same shape as the knee rep-events response; the angles remain
   projected 2D estimates from one camera view.
 - The `/infer` exercise/side hint is an internal backend-to-vision request.
-  Clients must not send it; the vision service uses it only to select a
-  labelled fixture in fixture mode and ignores it in MoveNet mode.
+  Clients must not send it. In fixture mode the vision service uses the hint to
+  select the labelled synthetic sequence for that exercise and side. In MoveNet
+  mode the hint selects the mapping and the landmarks returned for the
+  requested side: knee extension uses the knee mapping
+  (`rehabloop-movenet-knee-map-1.0`, selected hip/knee/ankle); elbow flexion
+  uses the multi mapping (`rehabloop-movenet-multi-map-1.0`) and returns
+  shoulder/elbow/wrist; shoulder abduction and flexion use the multi mapping
+  and return hip/shoulder/elbow. A request without the hint behaves exactly as
+  before (knee extension at `MOVENET_TARGET_SIDE`). An unknown exercise or side
+  fails closed with 503 `VISION_UNAVAILABLE`. The response `mapping_version`
+  always reports the mapping actually used, and a backend parity test pins it
+  to the catalog version recorded for the session in both modes.

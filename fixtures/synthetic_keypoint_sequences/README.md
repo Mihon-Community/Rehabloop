@@ -35,6 +35,14 @@ shoulder–elbow plane, not by mirroring x coordinates. Each arm fixture carries
 its `exercise_type`, `side` and the full three-keypoint triplet so the engine
 can be exercised without a protocol row.
 
+Shoulder geometry (corrected 2026-12-17): both shoulder exercises are
+*opening* movements measured at the hip–shoulder–elbow angle. At rest the arm
+hangs at the side (angle ≈12°, elbow below the shoulder); a rep raises the arm
+out (abduction, front view) or forward (flexion, side view) to ≈96°, about
+horizontal, then returns. The forearm/wrist points follow the moved elbow so
+the full skeleton stays coherent. Elbow flexion is unchanged: a *closing*
+movement from ≈180° (arm straight) to ≈110°. Knee fixtures are unchanged.
+
 ## Regenerating
 
 ```powershell

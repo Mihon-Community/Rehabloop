@@ -28,6 +28,10 @@ patient home and leaves non-camera routes available.
 - Keep the camera steady and side-on, with one person and the hip, knee, and
   ankle on the selected side visible. The checklist is user-confirmed; the UI
   cannot validate the camera angle by itself.
+- For shoulder abduction (front view) and shoulder flexion (side view), start
+  with the arm at your side, hanging down, then raise it out to the side or
+  forward. The measured hip–shoulder–elbow angle is small with the arm at the
+  side and opens as the arm rises (about 90° when the arm is horizontal).
 - The live screen displays repetition counts, rounded projected 2D knee-angle
   estimates, quality feedback, and a landmark overlay when all three selected
   hip/knee/ankle landmarks are valid and usable. It shows a SIMULATED badge
@@ -53,5 +57,9 @@ visible and an 8 fps fake camera, an elbow flexion session reached live and
 completed 8 reps (170° peak, usable frames, zero warnings). A hidden tab
 throttles the frame timer to 1/s; the backend then correctly reports
 TEMPORAL_GAP, so keep the browser tab foreground for live checks. Pause/resume
-produced no timestamp warnings; the fixture replay restarts its labelled
-sequence on a WebSocket reconnect, so a simulated run can over-count reps.
+produced no timestamp warnings. The live screen now persists both the frame
+timestamp and the frame sequence per session across remounts, so a remounted
+screen no longer looks like a new stream to the fixture replay (which restarts
+its labelled sequence on a non-increasing sequence — that restart remains the
+correct behaviour for a genuinely new stream and is fixture-only; real camera
+frames are never replayed).

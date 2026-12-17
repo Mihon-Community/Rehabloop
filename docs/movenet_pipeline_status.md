@@ -135,3 +135,41 @@ otherwise need new tests: `dropout.json` (temporary landmark/person loss),
   fixture path and the real WebSocket harness for shoulder/elbow exercises
   were exercised. Frontend 215/215 after a 20 s lazy-route timeout removed the
   timing flake; backend/vision suites green at the last full gate.
+
+## 2026-12-17 — arm exercises in MoveNet mode
+
+- Additive mapping `vision_service/config/movenet_keypoint_mapping_multi.yaml`
+  (`rehabloop-movenet-multi-map-1.0`): COCO-17 indices from the official
+  MoveNet SinglePose model card (source recorded in the YAML) for
+  shoulder/elbow/wrist/hip/knee/ankle on both sides. The knee YAML and its
+  version (`rehabloop-movenet-knee-map-1.0`) are untouched, so knee sessions
+  keep comparing with older ones.
+- `/infer` in MoveNet mode now honours the backend exercise/side hint: elbow
+  flexion returns shoulder/elbow/wrist and both shoulder exercises return
+  hip/shoulder/elbow for the requested side, reporting the multi-map version;
+  knee returns the selected hip/knee/ankle trio from the knee map. A request
+  without the hint is unchanged (knee at `MOVENET_TARGET_SIDE`). Unknown
+  exercise/side values fail closed (503) in both modes. A backend parity test
+  pins the catalog-recorded mapping version to the vision-reported version for
+  every enabled exercise in both modes.
+- Real-model check (CPU overlay, `VISION_MODE=movenet` for that run only)
+  against generated synthetic arm videos
+  (`vision_service/scripts/generate_synthetic_test_video.py --exercise ...`,
+  replayed through `backend/scripts/replay_video_session.py` with the demo
+  bands; bands were not tuned to the result):
+  - Shoulder abduction (front-view drawing, left): MoveNet tracked the raised
+    arm — peak-frame confidences hip 0.728 / shoulder 0.878 / elbow 0.718, all
+    valid; replay over 64 frames: angle 16.6–92.8°, 93.8% usable frames,
+    triplet confidence mean 0.761 (min 0.534), but the smoothed angle only
+    briefly entered the fixed demo target band and confidence dips reset the
+    state machine, so **0 reps** completed.
+  - Elbow flexion (side-view drawing, right): confidences stayed mostly below
+    the 0.6 gate (elbow 0.506 at rest / 0.374 at peak; replay mean 0.466,
+    6.2% usable), angle range 151.2–153.6°, **0 reps**. MoveNet does not
+    reliably track this cartoon side-view elbow drawing.
+  - Visual overlay of the abduction peak frame shows the returned
+    left_shoulder/left_elbow/left_hip crosshairs on the raised-arm joints.
+  These are wiring checks on synthetic drawings, not pose-accuracy or
+  clinical validation, and real-person MoveNet behaviour remains unverified.
+  The stack was returned to fixture mode afterwards (all containers healthy,
+  `VISION_MODE=fixture`, backend `AUTH_MODE=supabase`).
