@@ -30,10 +30,13 @@ import {
 } from '../../components/ui/dialog';
 import { api, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
 import {
+  frameSequenceStorageKey,
   frameTimestampStorageKey,
   nextFrameTimestamp,
   readLastFrameTimestamp,
+  readNextFrameSequence,
   writeLastFrameTimestamp,
+  writeNextFrameSequence,
 } from '../../lib/stream';
 import { isUuid } from '../../lib/data';
 import {
@@ -138,6 +141,7 @@ export function LiveSessionScreen() {
   // can reset component refs, and restarting the clock makes the backend reject
   // the first frames with TEMPORAL_GAP or NON_MONOTONIC_TIMESTAMP.
   const timestampStorageKey = frameTimestampStorageKey(sessionId);
+  const sequenceStorageKey = frameSequenceStorageKey(sessionId);
   const lastTimestampRef = useRef<number>(-1);
   const manualCloseRef = useRef(false);
 
@@ -271,10 +275,14 @@ export function LiveSessionScreen() {
 
   // Recover the last frame timestamp after a remount so the first frame on a
   // new socket is never older than the engine's last accepted timestamp.
+  // The frame sequence is recovered the same way: resetting it to 0 would
+  // look like a new stream to the vision fixture replay, which would restart
+  // its labelled sequence and re-count reps already counted in this session.
   useEffect(() => {
     if (!timestampStorageKey || typeof window === 'undefined') return;
     lastTimestampRef.current = readLastFrameTimestamp(timestampStorageKey);
-  }, [timestampStorageKey]);
+    sequenceRef.current = readNextFrameSequence(sequenceStorageKey);
+  }, [timestampStorageKey, sequenceStorageKey]);
 
   // The socket effect is created once per stream; keep it calling the latest
   // handler (e.g. after a mute toggle) without reconnecting.
@@ -352,6 +360,7 @@ export function LiveSessionScreen() {
               }),
             );
             sequenceRef.current += 1;
+            writeNextFrameSequence(sequenceStorageKey, sequenceRef.current);
           },
           Math.round(1000 / FRAME_RATE),
         );
@@ -462,6 +471,7 @@ export function LiveSessionScreen() {
 
       manualCloseRef.current = false;
       sequenceRef.current += 1;
+      writeNextFrameSequence(sequenceStorageKey, sequenceRef.current);
       sessionStartAtRef.current = Math.min(sessionStartAtRef.current, Date.now());
       setActiveCameraStream(newStream);
       setCameraStream(newStream);

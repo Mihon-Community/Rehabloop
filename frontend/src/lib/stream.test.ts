@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { demoMeasurements, demoWarnings } from './mocks/fixtures';
 import {
+  frameSequenceStorageKey,
   frameTimestampStorageKey,
   initialStreamState,
   nextFrameTimestamp,
   readLastFrameTimestamp,
+  readNextFrameSequence,
   reduceStreamEvent,
   writeLastFrameTimestamp,
+  writeNextFrameSequence,
 } from './stream';
 
 describe('frame timestamp persistence', () => {
@@ -17,6 +20,22 @@ describe('frame timestamp persistence', () => {
     expect(readLastFrameTimestamp(key)).toBe(1234);
     expect(readLastFrameTimestamp(frameTimestampStorageKey('session-2'))).toBe(-1);
     expect(readLastFrameTimestamp(undefined)).toBe(-1);
+  });
+});
+
+describe('frame sequence persistence', () => {
+  it('keys by session and survives remounts', () => {
+    const key = frameSequenceStorageKey('session-1');
+    expect(key).toBe('rehab-loop-frame-seq:session-1');
+    // A new session starts at sequence 0; after frames were sent the next
+    // sequence is recovered instead of resetting, so a remount cannot look
+    // like a new stream to the fixture replay.
+    expect(readNextFrameSequence(key)).toBe(0);
+    writeNextFrameSequence(key, 137);
+    expect(readNextFrameSequence(key)).toBe(137);
+    expect(readNextFrameSequence(frameSequenceStorageKey('session-2'))).toBe(0);
+    expect(readNextFrameSequence(undefined)).toBe(0);
+    expect(readNextFrameSequence('')).toBe(0);
   });
 });
 

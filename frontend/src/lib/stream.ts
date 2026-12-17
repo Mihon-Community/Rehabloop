@@ -31,6 +31,31 @@ export function nextFrameTimestamp(elapsedMs: number, previousMs: number): numbe
   return Math.max(elapsedMs, previousMs + 1);
 }
 
+/**
+ * Frame sequence persistence, mirroring the timestamp helpers above.
+ *
+ * The sequence counter must survive a remount for the same reason the
+ * timestamp does: the vision fixture replay restarts its labelled sequence
+ * when it sees a non-increasing sequence, so a remounted live screen that
+ * reset its counter to 0 would replay reps already counted in this session
+ * (fixture-mode over-count). A genuinely new session has a new session id
+ * and therefore starts at 0. The stored value is the NEXT sequence to send.
+ */
+export function frameSequenceStorageKey(sessionId: string | undefined): string {
+  return sessionId ? `rehab-loop-frame-seq:${sessionId}` : '';
+}
+
+/** Read the next frame sequence for a session, or 0 when absent. */
+export function readNextFrameSequence(key: string | undefined): number {
+  const stored = readLastFrameTimestamp(key);
+  return stored > 0 ? stored : 0;
+}
+
+/** Persist the next frame sequence for a session. */
+export function writeNextFrameSequence(key: string | undefined, sequence: number): void {
+  writeLastFrameTimestamp(key, sequence);
+}
+
 export function isVoiceCueEvent(event: { type: string }): event is VoiceCueEvent {
   return event.type === 'voice_cue';
 }
