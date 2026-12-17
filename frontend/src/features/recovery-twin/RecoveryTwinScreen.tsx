@@ -109,7 +109,13 @@ export function RecoveryTwinScreen() {
 
   // A shared empty array, not a fresh `[]`, so memos and the replay loop's
   // effect are not rebuilt on every render while there is no trace.
-  const isKnee = !data?.metrics?.exercise_type || data.metrics.exercise_type === 'knee_extension';
+  /* Provenance lives top-level on the session (the backend derives it at
+     read time); metrics.exercise_type is never persisted for live sessions,
+     so gating on it alone passed every arm session through as "knee". The
+     metrics fallback only covers legacy/demo shapes that nest it there. */
+  const exerciseType = data?.exercise_type ?? data?.metrics?.exercise_type;
+  const measuredJoint = data?.measured_joint ?? data?.metrics?.measured_joint;
+  const isKnee = !exerciseType || exerciseType === 'knee_extension';
   const trace: AngleSample[] = data?.angle_trace ?? EMPTY_TRACE;
   const lastFrame = Math.max(trace.length - 1, 0);
   const sample = trace[index];
@@ -629,7 +635,7 @@ export function RecoveryTwinScreen() {
           </>
         ) : (
           <StateMessage kind="empty" title="3D view is available for knee extension only">
-            This session measured an {data?.metrics.measured_joint ?? 'other'} joint, so the knee
+            This session measured an {measuredJoint ?? 'other'} joint, so the knee
             recovery twin is not shown. The measured angles and the session result are still
             available above; no knee rig is drawn for a non-knee session.
           </StateMessage>

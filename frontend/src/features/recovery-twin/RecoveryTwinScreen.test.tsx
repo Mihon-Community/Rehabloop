@@ -31,6 +31,8 @@ const sample = (overrides: Partial<AngleSample> = {}): AngleSample => ({
 });
 
 function sessionWith(trace: AngleSample[], exerciseType?: string): SessionDetail {
+  /* Real API shape: provenance is top-level; live metrics never carry
+     exercise_type (the backend persists numeric metrics only). */
   return {
     session_id: 'session-demo-1',
     protocol_version: 2,
@@ -39,7 +41,22 @@ function sessionWith(trace: AngleSample[], exerciseType?: string): SessionDetail
     quality_flags: [],
     angle_trace: trace,
     events: [],
-    metrics: exerciseType ? { exercise_type: exerciseType, measured_joint: 'elbow' } : undefined,
+    ...(exerciseType ? { exercise_type: exerciseType, measured_joint: 'elbow' } : {}),
+  } as unknown as SessionDetail;
+}
+
+function legacySessionWithMetricsExercise(trace: AngleSample[]): SessionDetail {
+  /* Pre-provenance demo shape: exercise nested inside metrics. The gate
+     must still honour it rather than replaying an arm session as a knee. */
+  return {
+    session_id: 'session-demo-1',
+    protocol_version: 2,
+    model_version: 'fixture-simulated',
+    keypoint_mapping_version: 'fixture-knee-map',
+    quality_flags: [],
+    angle_trace: trace,
+    events: [],
+    metrics: { exercise_type: 'elbow_flexion', measured_joint: 'elbow' },
   } as unknown as SessionDetail;
 }
 
@@ -67,6 +84,23 @@ const timeline = () => screen.getByLabelText(/timeline/i);
 describe('Recovery Twin — non-knee sessions', () => {
   it('shows the non-knee state instead of a knee rig', async () => {
     await renderScreen([sample({ timestamp_ms: 0, angle_deg: 112.5 })], 'elbow_flexion');
+    expect(
+      await screen.findByText('3D view is available for knee extension only'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-this session')).not.toBeInTheDocument();
+  });
+
+  it('honours the legacy metrics-nested exercise shape', async () => {
+    avatarAngles.length = 0;
+    vi.mocked(loadSession).mockResolvedValue({
+      data: legacySessionWithMetricsExercise([sample({ timestamp_ms: 0, angle_deg: 112.5 })]),
+      source: 'simulated',
+    } as never);
+    render(
+      <MemoryRouter>
+        <RecoveryTwinScreen />
+      </MemoryRouter>,
+    );
     expect(
       await screen.findByText('3D view is available for knee extension only'),
     ).toBeInTheDocument();
