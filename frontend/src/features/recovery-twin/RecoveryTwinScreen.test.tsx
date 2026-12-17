@@ -19,6 +19,7 @@ vi.mock('../../lib/data', () => ({ loadSession: vi.fn() }));
 import { loadSession } from '../../lib/data';
 import { RecoveryTwinScreen } from './RecoveryTwinScreen';
 import { demoCompareTrace } from '../../lib/mocks/fixtures';
+import { SessionLinksContext } from '../sessions/sessionLinks';
 
 const sample = (overrides: Partial<AngleSample> = {}): AngleSample => ({
   timestamp_ms: 0,
@@ -195,5 +196,50 @@ describe('Recovery Twin — earlier-session comparison', () => {
     await renderScreen([sample({ timestamp_ms: 0, angle_deg: 100 })]);
     openCompare();
     expect(screen.getByText(/not a measure of recovery/i)).toBeInTheDocument();
+  });
+});
+
+describe('Recovery Twin — session states', () => {
+  it('shows the empty state for a signed-in account with no completed session', async () => {
+    avatarAngles.length = 0;
+    vi.mocked(loadSession).mockResolvedValue({ data: undefined, source: 'live' } as never);
+    render(
+      <MemoryRouter>
+        <SessionLinksContext.Provider value={{ mode: 'live', refresh: () => undefined }}>
+          <RecoveryTwinScreen />
+        </SessionLinksContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('No completed session to replay yet')).toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-this session')).not.toBeInTheDocument();
+  });
+
+  it('shows an honest empty state when the session has no stored trace', async () => {
+    avatarAngles.length = 0;
+    vi.mocked(loadSession).mockResolvedValue({
+      data: sessionWith([]),
+      source: 'simulated',
+    } as never);
+    render(
+      <MemoryRouter>
+        <RecoveryTwinScreen />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText('No angle trace is available for this session'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-this session')).not.toBeInTheDocument();
+  });
+
+  it('shows a retryable error when the session cannot be loaded', async () => {
+    avatarAngles.length = 0;
+    vi.mocked(loadSession).mockRejectedValue(new Error('network down'));
+    render(
+      <MemoryRouter>
+        <RecoveryTwinScreen />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Could not load session')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
   });
 });
