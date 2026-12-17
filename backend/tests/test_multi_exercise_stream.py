@@ -509,6 +509,51 @@ def test_new_exercise_stream_emits_arm_voice_cues(tmp_path) -> None:
     assert all(cue["text"] == cue_text(cue["cue_id"]) for cue in cues)
 
 
+def test_completed_session_stores_angle_trace_for_replay() -> None:
+    data = generated_fixtures()["elbow_flexion_clean.json"]
+    settings = _settings(max_frame_rate=60)
+    client = TestClient(
+        create_app(
+            settings,
+            repository=InMemoryRepository(),
+            vision_client=SyntheticVisionClient(data["frames"], data["mapping_version"]),
+        )
+    )
+    protocol_id = _create_protocol(client, "elbow_flexion", "left")
+    session_id, token = _create_and_start(client, protocol_id)
+    sent = data["frames"][:40]
+    with client.websocket_connect(
+        f"/api/v1/sessions/{session_id}/stream?token={token}"
+    ) as websocket:
+        for source in sent:
+            websocket.send_json(
+                {
+                    "type": "frame",
+                    "session_id": session_id,
+                    "sequence": source["sequence"],
+                    "timestamp_ms": source["timestamp_ms"],
+                    "image_b64": "c3ludGljZXI",
+                }
+            )
+            time.sleep(0.02)
+            _next_non_cue(websocket, [])
+    completed = client.post(f"/api/v1/sessions/{session_id}/complete", headers=PATIENT, json={})
+    assert completed.status_code == 200, completed.text
+    detail = client.get(f"/api/v1/sessions/{session_id}", headers=PATIENT)
+    assert detail.status_code == 200
+    trace = detail.json()["metrics"]["angle_trace"]
+    assert len(trace) == len(sent)
+    assert [sample["timestamp_ms"] for sample in trace] == [f["timestamp_ms"] for f in sent]
+    assert all(
+        set(sample) == {"timestamp_ms", "angle_deg", "rep_count", "state", "usable"}
+        for sample in trace
+    )
+    assert all(
+        sample["angle_deg"] is None or isinstance(sample["angle_deg"], float) for sample in trace
+    )
+    assert any(sample["usable"] and sample["angle_deg"] is not None for sample in trace)
+
+
 def test_arm_summary_names_the_measured_joint() -> None:
     from app.services.nvidia_summary import deterministic_summary
     from app.services.schemas_metrics import SessionMetrics

@@ -90,6 +90,10 @@ class SessionService:
         self._voice_cues: dict[str, list[VoiceCue]] = {}
         self._voice_simulated: dict[str, bool] = {}
         self._voice_last_timestamp: dict[str, int] = {}
+        # Per-frame angle samples for the Recovery Twin replay, stored with
+        # the final metrics at completion (additive metrics key, no schema
+        # change). Capped so a very long session cannot grow unboundedly.
+        self._angle_traces: dict[str, list[dict[str, Any]]] = {}
 
     async def create_protocol(self, user: AuthUser, body: CreateProtocolRequest) -> dict[str, Any]:
         if user.role != "clinician":
@@ -303,6 +307,9 @@ class SessionService:
             metrics = engine.metrics()
             quality_flags.extend(engine.quality_flags)
             rep_events = _rep_event_rows(engine)
+            angle_trace = self._angle_traces.get(session_id)
+            if angle_trace:
+                metrics["angle_trace"] = angle_trace
         else:
             # Engine lost (restart): keep the last checkpoint and say so.
             metrics = session["metrics"]
@@ -369,6 +376,7 @@ class SessionService:
         self._voice_selectors.pop(session_id, None)
         self._voice_simulated.pop(session_id, None)
         self._voice_last_timestamp.pop(session_id, None)
+        self._angle_traces.pop(session_id, None)
         if drop_cues:
             self._voice_cues.pop(session_id, None)
         task = self._checkpoints.pop(session_id, None)
@@ -437,6 +445,20 @@ class SessionService:
         cue = self._voice_cue(session_id, result)
         if cue is not None:
             self._voice_cues.setdefault(session_id, []).append(cue)
+        trace_angle = result.projected_angle_deg
+        if trace_angle is None:
+            trace_angle = result.projected_knee_angle_deg
+        trace = self._angle_traces.setdefault(session_id, [])
+        if len(trace) < 3600:
+            trace.append(
+                {
+                    "timestamp_ms": frame.timestamp_ms,
+                    "angle_deg": round(trace_angle, 2) if trace_angle is not None else None,
+                    "rep_count": result.rep_count,
+                    "state": result.state,
+                    "usable": result.usable,
+                }
+            )
         await self._record_activity(session_id, engine)
         confidence_values = [
             point.confidence
