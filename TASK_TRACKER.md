@@ -897,3 +897,47 @@ and logs under `%TEMP%\rehabloop-muse\`, outside git). Frontend commits say
   real-camera MoveNet sessions (VISION_MODE=movenet) for overlay alignment
   and voice timing with a person in frame, and audible playback verification
   in a real browser (headless Chromium cannot prove speaker output).
+
+## 2026-12-17 - ML programme: make RehabLoop actually an AI application
+
+Lennox approved phases 0-4 (details in `OVERNIGHT_ML_STATUS.md`, which is
+the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
+
+- Phase 0 (evaluation integrity): leave-one-participant-out CV over all
+  674 MobiPhysio clips / 9 participants gives pooled accuracy 0.844
+  (fold spread 0.78-0.91), superseding Phase 2's single-participant reads
+  (0.815 val / 0.617 test). The `clip_frames` duration shortcut is worth
+  0.000 pooled and was removed (147 features). Person-crop re-extraction
+  deferred with recorded reasoning. See `ml/experiments/CROSS_VALIDATION.md`.
+- Phase 1 (taxonomy): measured joint-angle probe shows only E01/E02
+  (abduction/adduction) maps onto the catalogue, as the shoulder-abduction
+  family (17-147 degree sweep). E08 (both-leg flexion) was rejected as a
+  knee_extension stand-in (opposite-direction movement). elbow_flexion,
+  shoulder_flexion and knee_extension have no MobiPhysio coverage;
+  retraining onto the product taxonomy is blocked on licensed data:
+  WLU (MIT, closest match) needs Kaggle credentials that do not exist
+  here, and the next candidate (Mendeley upper-limb, listed CC BY) needs
+  on-page licence verification before download. See
+  `ml/experiments/TAXONOMY_MAPPING.md`. Needs Lennox: Kaggle credentials
+  or a go-ahead on the Mendeley route.
+- Phase 4 (personal baselines, `01a2042`, PROPOSED needs Steve's review):
+  session summaries carry a baseline distribution (median/middle-half/
+  range, per-metric n) over all earlier comparable completed sessions,
+  from the third comparable session; deterministic distribution lines are
+  appended to `observed_values`. No ranked change, no recovery/progression
+  wording. Verified live on the demo patient (18 earlier knee sessions).
+  Frontend display of the structured field is Steve-review territory;
+  the text lines render through the existing observed-values list.
+- Phase 2 (shadow deployment, `ff19839`): classifier retrained on all 674
+  clips and wired into the vision service beside the production path
+  (background worker; measured ~135 ms median per prediction off-path at
+  live cadence, 0 drops paced; ~236 ms synchronous `predict_proba` is why
+  it is off-path). Disabled by default (`EXERCISE_SHADOW_MODEL_PATH`
+  unset); `/infer` contract unchanged; failures degrade to logged no-ops.
+  Serving sklearn/joblib pinned to training versions (1.9.1/1.6.0) after
+  an observed 1.10 skew. Compose env/volume wiring is proposed for Steve
+  in `ml/models/MODEL_PROVENANCE.md`, not applied. Agreement on real
+  movement still needs a human MoveNet session; fixture predictions are
+  plumbing/latency checks only.
+- Phase 3 (user-visible auto-suggestion) is pending the Phase 1 data
+  decision; only the shoulder-abduction family is mappable today.
