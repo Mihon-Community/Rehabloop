@@ -826,3 +826,74 @@ Fixes, in audit order; details and exact evidence in
 - Voice: every enabled-exercise cue phrase is already cached (24/26
   whitelist; only disabled-stretch `bend_leg`/`return_leg` missing); the
   prewarm dry-run made 0 API calls.
+
+## 2026-12-17 - voice sync, overlay, twin 3D and twin screen fixes
+
+Four reported problems fixed and measured in the fixture stack
+(playwright-core + cached Chromium, fake camera, simulated pose; screenshots
+and logs under `%TEMP%\rehabloop-muse\`, outside git). Frontend commits say
+"needs Steve's review"; nothing pushed.
+
+- Voice sync out of sync with video (`feaab1e`): instrumented per-cue
+  timings first — frame-to-cue-event ~136 ms, but each cue's MP3 was fetched
+  on arrival (median ~442 ms), so sound landed ~560-770 ms after the frame,
+  and the queue played stale cues late. Fix: preload + WebAudio-decode the
+  session's cue set once at session start, drop cues older than 700 ms,
+  supersede pending cues, keep rep pre-emption, skip leading silence
+  (measured 21-74 ms in the cached MP3s). After: frame-to-sound ~117-135 ms,
+  steady-state receive-to-play 0 ms (first cue falls back to network while
+  preloading). Evidence: `voice-before-log.json`, `voice-after-log.json`,
+  `voice-before-live.png`, `voice-after-live.png`.
+- Joint marker overlay confusing (`10a7ae6`): landmarks were mapped onto a
+  fixed 4:3 viewBox while the video used `object-fit: cover`, so a 16:9
+  webcam's crop misaligned every marker. Fix: map full-frame landmarks
+  through the same centre-crop into the preview box (mirror-aware), EMA
+  smoothing, limb segments, angle arc labelled as an estimate, rep-phase
+  colours, one-line legend, and a target sector drawn only from the
+  session protocol's clinician-supplied band (nothing invented when absent).
+  Verified for knee and shoulder_abduction via rendered overlays
+  (`overlay-after-*.png`).
+- Twin 3D "isn't working, looks bad" (`c216338`): diagnosed in Chromium —
+  GLB served fine (200, `model/gltf-binary`), WebGL context created, no
+  console errors; the defects were geometric. The authored bench sat ~0.72
+  units below the figure, so the seated rig floated above its bench plate,
+  and the thigh capsule stopped short of the knee sphere. Node-transform
+  edits only (binary geometry untouched; exact edits + licence recorded in
+  `frontend/public/models/README.md`): seat raised to the thigh underside,
+  post re-seated on a new floor plate, thigh x-scale 1.05 closes the knee
+  gap, default camera elevation lowered (0.45 -> 0.3) toward the measured
+  plane. Before/after: `twin-canvas-before.png`, `twin-canvas-after-*.png`.
+  Arm exercises intentionally keep the knee-only gate: the rig is a seated
+  single-leg schematic in the sagittal plane; a frontal-plane shoulder or
+  elbow replay needs a new standing rig, and rotating this asset would
+  misrepresent the measured joint. Vercel serving could not be confirmed
+  here (no deployed URL in the repo; `frontend/vercel.json` has not changed
+  and static files take precedence over its rewrite — Steve to confirm on
+  the deployment).
+- Recovery Twin not working (`3cc421e`, `b770061`, `a5bda0c`, `d981a01`,
+  `073baed`): root cause was data, not rendering. Live sessions stored no
+  per-frame trace, and even after the backend began storing one the
+  Supabase repository stripped it (numeric-only metrics write). The trace
+  now persists at completion as JSON text under the existing `angle_trace`
+  metric key (no schema change; excluded from session-list payloads), and
+  the twin replays it (`toAngleTrace` drops malformed samples, never
+  invents motion). A second live bug found by driving an elbow session:
+  the twin gate read `metrics.exercise_type`, which live sessions never
+  carry, so arm sessions replayed on the knee rig; the gate now prefers
+  the top-level provenance the API actually returns. States verified live:
+  fresh knee session replays (65 frames), no-session empty state, signed-out
+  redirect to sign-in, non-knee gate (`twin-elbow-gate-after.png`). Safety
+  sweep: every "recovery" mention is the feature name or an explicit
+  "not evidence of recovery" disclaimer; no improvement/progression copy.
+  The "Recovery Twin" name itself is flagged for Steve (suggested rename to
+  a replay/measurement name); not renamed here.
+- Tests added: voice preload/stale-drop, overlay cover-crop/mirror mapping,
+  WebGL 2D fallback, twin empty/no-trace/error states, Supabase trace
+  round-trip. Gates: frontend lint 0 errors (5 pre-existing warnings),
+  vitest 258/258 (one timeout flake on a loaded first run, green on rerun),
+  build green (three.js stays a lazy 908 kB chunk); backend ruff/format/
+  mypy clean, pytest 259 passed + 1 skipped. ElevenLabs: 0 new calls this
+  task (4 lifetime of the 80 cap used previously). Still needs a human:
+  real-camera MoveNet sessions (VISION_MODE=movenet) for overlay alignment
+  and voice timing with a person in frame, and audible playback verification
+  in a real browser (headless Chromium cannot prove speaker output).
