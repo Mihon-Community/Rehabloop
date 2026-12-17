@@ -346,10 +346,15 @@ describe('LiveSessionScreen', () => {
 
     const overlay = await screen.findByTestId('pose-overlay');
     expect(overlay).toBeInTheDocument();
-    expect(overlay.querySelector('[data-joint="selected_hip"]')).toHaveAttribute('cx', '0.8');
-    expect(overlay.querySelector('[data-joint="selected_knee"]')).toHaveAttribute('cy', '1.5');
-    expect(overlay.querySelector('[data-joint="selected_ankle"]')).toHaveAttribute('cx', '1.68');
-    expect(overlay.querySelector('[data-segment="thigh"]')).toHaveAttribute('x2', '2');
+    // 4:3 video into the 400x300 overlay box: x*400, y*300.
+    expect(overlay.querySelector('[data-joint="selected_hip"]')).toHaveAttribute('cx', '80');
+    expect(overlay.querySelector('[data-joint="selected_knee"]')).toHaveAttribute('cy', '150');
+    expect(overlay.querySelector('[data-joint="selected_ankle"]')).toHaveAttribute('cx', '168');
+    expect(overlay.querySelector('[data-segment="thigh"]')).toHaveAttribute('x2', '200');
+    // Angle arc + estimate label at the knee; no target zone without a band.
+    expect(overlay.querySelector('[data-testid="pose-angle-arc"]')).toBeInTheDocument();
+    expect(screen.getByTestId('pose-angle-label')).toHaveTextContent(/° est\.$/);
+    expect(overlay.querySelector('[data-testid="pose-target-zone"]')).not.toBeInTheDocument();
   });
 
   it('draws the catalog triplet for an elbow session', async () => {
@@ -383,11 +388,46 @@ describe('LiveSessionScreen', () => {
 
     expect(await screen.findByText('Projected elbow angle estimate')).toBeInTheDocument();
     const overlay = await screen.findByTestId('pose-overlay');
-    expect(overlay.querySelector('[data-joint="left_shoulder"]')).toHaveAttribute('cx', '0.8');
-    expect(overlay.querySelector('[data-joint="left_elbow"]')).toHaveAttribute('cx', '2');
-    expect(overlay.querySelector('[data-joint="left_wrist"]')).toHaveAttribute('cx', '2.6');
+    expect(overlay.querySelector('[data-joint="left_shoulder"]')).toHaveAttribute('cx', '80');
+    expect(overlay.querySelector('[data-joint="left_elbow"]')).toHaveAttribute('cx', '200');
+    expect(overlay.querySelector('[data-joint="left_wrist"]')).toHaveAttribute('cx', '260');
     expect(overlay.querySelector('[data-segment="upper arm"]')).toBeInTheDocument();
     expect(overlay.querySelector('[data-segment="forearm"]')).toBeInTheDocument();
+  });
+
+  it('shades the protocol target zone on the overlay when the route carries a band', async () => {
+    renderLive({
+      exerciseType: 'elbow_flexion',
+      side: 'left',
+      landmarkNames: ['left_shoulder', 'left_elbow', 'left_wrist'],
+      protocolBands: { targetMinDeg: 95, targetMaxDeg: 115 },
+    });
+
+    expect(await screen.findByText('Streaming')).toBeInTheDocument();
+    MockWebSocket.instances[0].emit({
+      type: 'measurement',
+      sequence: 3,
+      timestamp_ms: 300,
+      projected_knee_angle_deg: 0,
+      projected_angle_deg: 112.5,
+      exercise_type: 'elbow_flexion',
+      measured_joint: 'elbow',
+      side: 'left',
+      rep_count: 0,
+      state: 'EXTENDING',
+      quality: { usable: true, reason: null, confidence: 0.9 },
+      model_version: 'fixture-simulated',
+      simulated: true,
+      landmarks: {
+        left_shoulder: { x: 0.2, y: 0.4, confidence: 0.95, valid: true },
+        left_elbow: { x: 0.5, y: 0.5, confidence: 0.95, valid: true },
+        left_wrist: { x: 0.65, y: 0.75, confidence: 0.95, valid: true },
+      },
+    });
+
+    const overlay = await screen.findByTestId('pose-overlay');
+    expect(overlay.querySelector('[data-testid="pose-target-zone"]')).toBeInTheDocument();
+    expect(screen.getByText(/Shaded = target range/)).toBeInTheDocument();
   });
 
   it('plays a voice cue by fetching its authenticated MP3', async () => {

@@ -175,6 +175,16 @@
   border-radius: 1px;
   background: var(--camera-text);
 }
+.sess-legend i.arc {
+  background: transparent;
+  border: 2px solid var(--camera-text);
+  border-color: transparent var(--camera-text) transparent transparent;
+}
+.sess-legend i.zone {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--camera-point) 35%, transparent);
+  border: 1px solid var(--camera-point);
+}
 
 /* Checklist */
 .sess-checklist {

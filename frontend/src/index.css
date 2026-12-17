@@ -1152,9 +1152,14 @@ input[type='range'] {
   fill: var(--camera-point);
 }
 .pose-overlay text {
-  fill: var(--camera-text);
-  stroke: none;
-  font-size: 11px;
+  /* SVG text is sized in viewBox units (400x300), so 13px tracks the box
+     size instead of blowing up as it did in the old 4x3 viewBox. */
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 3px;
+  paint-order: stroke fill;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .twin-grid {

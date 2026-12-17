@@ -67,6 +67,11 @@ function readString(parameters: Record<string, unknown>, key: string): string | 
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+function readNumber(parameters: Record<string, unknown>, key: string): number | undefined {
+  const value = parameters[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 function landmarkLabel(name: string): string {
   return name.replace(/^(selected_|left_|right_)/, '').replace(/_/g, ' ');
 }
@@ -284,6 +289,15 @@ export function CameraSetupScreen() {
       const detail = await api.getSession(started.session_id).catch(() => null);
       const startedAt = started.started_at ?? detail?.started_at ?? new Date().toISOString();
 
+      // Forward the clinician-supplied target band (only when both bounds
+      // are actually in this protocol) so the live overlay can shade the
+      // target zone. Nothing is invented when they are absent.
+      const targetMinDeg = readNumber(selectedProtocol.parameters, 'target_min_deg');
+      const targetMaxDeg = readNumber(selectedProtocol.parameters, 'target_max_deg');
+      const protocolBands =
+        targetMinDeg !== undefined && targetMaxDeg !== undefined
+          ? { targetMinDeg, targetMaxDeg }
+          : undefined;
       keepStreamOnUnmount.current = true;
       setSessionId(started.session_id);
       navigate(`/sessions/${started.session_id}/live`, {
@@ -295,6 +309,7 @@ export function CameraSetupScreen() {
           exerciseType: exercise?.id ?? 'knee_extension',
           side,
           landmarkNames: landmarkNames ?? ['selected_hip', 'selected_knee', 'selected_ankle'],
+          protocolBands,
         },
       });
       // Fallback: if the setup route is still mounted after the live route

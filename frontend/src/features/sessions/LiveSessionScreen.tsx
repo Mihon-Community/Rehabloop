@@ -59,6 +59,18 @@ import type {
   VoiceCueEvent,
 } from '../../types';
 import { exerciseTriplet, loadExercises, type Exercise } from '../../lib/data';
+import {
+  arcPath,
+  emaPoint,
+  interiorAngleDeg,
+  mapLandmarkToBox,
+  OVERLAY_BOX_HEIGHT,
+  OVERLAY_BOX_WIDTH,
+  phaseColor,
+  sectorPath,
+  signedSweep,
+  type BoxPoint,
+} from '../../lib/poseOverlay';
 import { useSessionLinks } from './sessionLinks';
 
 type LiveRouteState = {
@@ -68,6 +80,12 @@ type LiveRouteState = {
   exerciseType?: string;
   side?: 'left' | 'right';
   landmarkNames?: [string, string, string];
+  /**
+   * Target angle band copied from the session's clinician-supplied protocol
+   * parameters at setup time. Absent on deep links/remounts without state:
+   * the overlay then shows no target zone rather than inventing one.
+   */
+  protocolBands?: { targetMinDeg: number; targetMaxDeg: number };
   /** Server session start, so frame timestamps stay monotonic after a remount. */
   startedAt?: string;
 };
@@ -77,42 +95,146 @@ function PoseOverlay({
   usable,
   landmarkNames = ['selected_hip', 'selected_knee', 'selected_ankle'],
   segmentLabels = ['thigh', 'shin'],
+  videoSize,
+  mirrored = false,
+  state,
+  band,
 }: {
   landmarks?: Record<string, StreamLandmark>;
   usable: boolean;
   landmarkNames?: [string, string, string];
   segmentLabels?: [string, string];
+  videoSize?: { width: number; height: number } | null;
+  mirrored?: boolean;
+  state?: string;
+  band?: { targetMinDeg: number; targetMaxDeg: number } | null;
 }) {
   const [a, b, c] = landmarkNames;
-  const first = landmarks?.[a];
-  const second = landmarks?.[b];
-  const third = landmarks?.[c];
-  if (!usable || !first?.valid || !second?.valid || !third?.valid) return null;
-  // The camera is 4:3 and the overlay matches that box; coordinates are the
-  // backend's normalized 0-1 frame points.
-  const x = (point: StreamLandmark) => point.x * 4;
-  const y = (point: StreamLandmark) => point.y * 3;
+  // EMA smoothing per landmark so the guide does not jitter frame to frame.
+  const smoothedRef = useRef(new Map<string, BoxPoint>());
+  const namesKeyRef = useRef('');
+  const namesKey = landmarkNames.join('|');
+  if (namesKeyRef.current !== namesKey) {
+    namesKeyRef.current = namesKey;
+    smoothedRef.current = new Map();
+  }
+  const points = ([a, b, c] as const).map((name) => {
+    const landmark = landmarks?.[name];
+    if (!usable || !landmark?.valid) {
+      smoothedRef.current.delete(name);
+      return null;
+    }
+    const mapped = mapLandmarkToBox(landmark, videoSize, mirrored);
+    const smoothed = emaPoint(smoothedRef.current.get(name), mapped, 0.45);
+    smoothedRef.current.set(name, smoothed);
+    return smoothed;
+  });
+  if (!points[0] || !points[1] || !points[2]) return null;
+  const [first, second, third] = points as [BoxPoint, BoxPoint, BoxPoint];
+  const color = phaseColor(state);
+  const angleDeg = interiorAngleDeg(first, second, third);
+  const dirToFirst = Math.atan2(first.y - second.y, first.x - second.x);
+  const dirToThird = Math.atan2(third.y - second.y, third.x - second.x);
+  const sweep = signedSweep(dirToFirst, dirToThird);
+  const len1 = Math.hypot(first.x - second.x, first.y - second.y);
+  const len2 = Math.hypot(third.x - second.x, third.y - second.y);
+  const arcRadius = Math.min(44, Math.max(14, Math.min(len1, len2) * 0.3));
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const bandSector =
+    band && Math.abs(sweep) > 0.001
+      ? sectorPath(
+          second,
+          Math.min(72, Math.max(20, Math.min(len1, len2) * 0.55)),
+          dirToFirst + Math.sign(sweep) * toRad(band.targetMinDeg),
+          Math.sign(sweep) * toRad(Math.max(0, band.targetMaxDeg - band.targetMinDeg)),
+        )
+      : null;
+  const labelAngle = dirToFirst + sweep / 2;
+  const labelRadius = arcRadius + 15;
+  const labelX = second.x + labelRadius * Math.cos(labelAngle);
+  const labelY = second.y + labelRadius * Math.sin(labelAngle);
   return (
-    <svg className="pose-overlay" viewBox="0 0 4 3" aria-hidden="true" data-testid="pose-overlay">
+    <svg
+      className="pose-overlay"
+      viewBox={`0 0 ${OVERLAY_BOX_WIDTH} ${OVERLAY_BOX_HEIGHT}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      data-testid="pose-overlay"
+      data-angle-deg={Math.round(angleDeg)}
+    >
+      {bandSector ? (
+        <path
+          d={bandSector}
+          data-testid="pose-target-zone"
+          fill={color}
+          fillOpacity={0.18}
+          stroke="none"
+        />
+      ) : null}
       <line
         data-segment={segmentLabels[0]}
-        x1={x(first)}
-        y1={y(first)}
-        x2={x(second)}
-        y2={y(second)}
-        strokeWidth={0.06}
+        x1={first.x}
+        y1={first.y}
+        x2={second.x}
+        y2={second.y}
+        stroke={color}
+        strokeWidth={5}
+        strokeLinecap="round"
       />
       <line
         data-segment={segmentLabels[1]}
-        x1={x(second)}
-        y1={y(second)}
-        x2={x(third)}
-        y2={y(third)}
-        strokeWidth={0.06}
+        x1={second.x}
+        y1={second.y}
+        x2={third.x}
+        y2={third.y}
+        stroke={color}
+        strokeWidth={5}
+        strokeLinecap="round"
       />
-      <circle data-joint={a} cx={x(first)} cy={y(first)} r={0.12} />
-      <circle data-joint={b} cx={x(second)} cy={y(second)} r={0.12} />
-      <circle data-joint={c} cx={x(third)} cy={y(third)} r={0.12} />
+      <path
+        d={arcPath(second, arcRadius, dirToFirst, sweep)}
+        data-testid="pose-angle-arc"
+        fill="none"
+        stroke={color}
+        strokeWidth={3}
+      />
+      <circle
+        data-joint={a}
+        cx={first.x}
+        cy={first.y}
+        r={9}
+        fill="#ffffff"
+        stroke={color}
+        strokeWidth={3}
+      />
+      <circle
+        data-joint={b}
+        cx={second.x}
+        cy={second.y}
+        r={11}
+        fill="#ffffff"
+        stroke={color}
+        strokeWidth={3}
+      />
+      <circle
+        data-joint={c}
+        cx={third.x}
+        cy={third.y}
+        r={9}
+        fill="#ffffff"
+        stroke={color}
+        strokeWidth={3}
+      />
+      <text
+        className="angle-label"
+        x={labelX}
+        y={labelY}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        data-testid="pose-angle-label"
+      >
+        {`${Math.round(angleDeg)}° est.`}
+      </text>
     </svg>
   );
 }
@@ -133,6 +255,7 @@ export function LiveSessionScreen() {
   const { refresh: refreshSessionLinks } = useSessionLinks();
   const routeState = (location.state ?? {}) as LiveRouteState;
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const sequenceRef = useRef(0);
   const sessionStartAtRef = useRef(
@@ -666,6 +789,12 @@ export function LiveSessionScreen() {
                       muted
                       playsInline
                       aria-label="Live camera preview"
+                      onLoadedMetadata={(event) =>
+                        setVideoSize({
+                          width: event.currentTarget.videoWidth,
+                          height: event.currentTarget.videoHeight,
+                        })
+                      }
                     />
                   ) : (
                     <div className="camera-placeholder">
@@ -678,6 +807,9 @@ export function LiveSessionScreen() {
                       usable={latest.quality.usable}
                       landmarkNames={landmarkNames}
                       segmentLabels={segmentLabels}
+                      videoSize={videoSize}
+                      state={latest.state}
+                      band={routeState.protocolBands ?? null}
                     />
                   ) : null}
                 </div>
@@ -688,6 +820,14 @@ export function LiveSessionScreen() {
                   <span>
                     <i className="line" aria-hidden="true" /> Limb segment
                   </span>
+                  <span>
+                    <i className="arc" aria-hidden="true" /> Angle (estimate)
+                  </span>
+                  {routeState.protocolBands ? (
+                    <span>
+                      <i className="zone" aria-hidden="true" /> Shaded = target range
+                    </span>
+                  ) : null}
                 </div>
               </div>
               <p className="meta">
