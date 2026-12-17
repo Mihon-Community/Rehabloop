@@ -159,6 +159,8 @@ export interface SummaryPayload {
   persisted?: boolean;
   /** null: no comparable earlier session, or a summary cached before this existed. */
   comparison?: SummaryComparison | null;
+  /** null: no shadow pattern verdict for this session (see ExercisePatternSummary). */
+  exercise_pattern?: ExercisePatternSummary | null;
 }
 
 /**
@@ -177,6 +179,22 @@ export interface SummaryComparison {
   analytics_version: string;
   metrics: Partial<SessionSummary['metrics']>;
   quality_flags: string[];
+}
+
+/**
+ * Shadow movement-pattern verdict for a session. Counts over the vision
+ * service's shadow-classifier windows recorded during the session: how
+ * many windows were analysed, how many matched the pattern family, and
+ * the median confidence of the matching windows. Pattern description
+ * only — no clinical meaning is attached. Null for simulated-input
+ * sessions, exercises without a family bundle, and summaries cached
+ * before this field existed.
+ */
+export interface ExercisePatternSummary {
+  pattern_class: string;
+  n_windows: number;
+  family_windows: number;
+  median_confidence: number | null;
 }
 
 /** GET /patients/{id}/progress. Items omit the session start time (not in the API yet). */

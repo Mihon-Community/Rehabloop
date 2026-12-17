@@ -87,6 +87,7 @@ export function SessionResultScreen() {
 
   const session = sessionState.data;
   const summary = summaryState.phase === 'ready' ? summaryState.result : null;
+  const pattern = summary?.data.exercise_pattern ?? null;
   const links = useSessionLinks();
   const [sharing, setSharing] = useState(false);
   const realSessionId = session && isUuid(session.session_id) ? session.session_id : undefined;
@@ -460,10 +461,27 @@ export function SessionResultScreen() {
                 </div>
                 <h4 className="mt-4 mb-2">Measurements</h4>
                 <ul className="mb-4 list-disc space-y-2 pl-5">
-                  {summary.data.observed_values.map((value) => (
-                    <li key={value}>{value}</li>
-                  ))}
+                  {summary.data.observed_values
+                    // The backend's pattern line is superseded by the structured
+                    // Movement pattern section below; never show both.
+                    .filter((value) => !pattern || !value.startsWith('Shadow pattern check:'))
+                    .map((value) => (
+                      <li key={value}>{value}</li>
+                    ))}
                 </ul>
+                {pattern ? (
+                  <>
+                    <h4 className="mt-4 mb-2">Movement pattern</h4>
+                    <p className="mb-4">
+                      {pattern.family_windows} of {pattern.n_windows} analysed movement windows
+                      recorded during this session matched the{' '}
+                      {pattern.pattern_class.replace(/_/g, ' ')}.
+                      {pattern.median_confidence != null
+                        ? ` Median confidence of the matching windows: ${pattern.median_confidence.toFixed(2)}.`
+                        : ''}
+                    </p>
+                  </>
+                ) : null}
                 <p className="meta">Data quality: {summary.data.data_quality_note}</p>
                 <p className="meta">Clinician review: {summary.data.clinician_review_note}</p>
                 {summary.data.disclaimer ? <p className="meta">{summary.data.disclaimer}</p> : null}

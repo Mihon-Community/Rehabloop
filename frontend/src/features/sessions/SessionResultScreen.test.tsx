@@ -174,6 +174,48 @@ describe('session result report', () => {
       deterministicSummary(demoSessionDetail).observed_values.length,
     );
   });
+
+  it('shows the structured movement-pattern verdict instead of the raw pattern line', async () => {
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: {
+        ...deterministicSummary(demoSessionDetail),
+        observed_values: [
+          '6 of 8 configured repetitions were counted.',
+          'Shadow pattern check: 3 of 4 movement windows recorded during this session matched the shoulder abduction family. Median confidence of the matching windows: 0.80.',
+        ],
+        exercise_pattern: {
+          pattern_class: 'shoulder_abduction_family',
+          n_windows: 4,
+          family_windows: 3,
+          median_confidence: 0.8,
+        },
+      },
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(await screen.findByRole('heading', { name: 'Movement pattern' })).toBeInTheDocument();
+    expect(screen.getByText(/3 of 4 analysed movement windows/)).toBeInTheDocument();
+    expect(screen.getByText(/matched the shoulder abduction family/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Median confidence of the matching windows: 0\.80/),
+    ).toBeInTheDocument();
+    // The backend's own line is superseded by the structured section.
+    expect(screen.queryByText(/Shadow pattern check:/)).not.toBeInTheDocument();
+  });
+
+  it('shows no movement-pattern section without a verdict', async () => {
+    vi.mocked(loadSummary).mockResolvedValue({
+      data: { ...deterministicSummary(demoSessionDetail), exercise_pattern: null },
+      source: 'live',
+      fallback: false,
+    });
+    renderResult();
+
+    expect(await screen.findByRole('heading', { name: 'Measurements' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Movement pattern' })).not.toBeInTheDocument();
+  });
 });
 
 describe('session result repetitions', () => {
