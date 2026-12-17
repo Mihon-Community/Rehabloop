@@ -17,6 +17,16 @@ LANDMARK_COLORS = {
     "selected_knee": (230, 150, 30),
     "selected_ankle": (210, 45, 45),
 }
+ARM_COLORS = [(40, 160, 60), (230, 150, 30), (210, 45, 45)]
+
+
+def _arm_frame_b64(exercise_type: str, phase: float) -> str:
+    from generate_synthetic_test_video import arm_frame_image
+
+    image = arm_frame_image(exercise_type, phase)
+    stream = BytesIO()
+    image.save(stream, format="JPEG", quality=94)
+    return base64.b64encode(stream.getvalue()).decode("ascii")
 
 
 def main() -> int:
@@ -28,19 +38,40 @@ def main() -> int:
         default=Path(tempfile.gettempdir()) / "rehabloop-movenet-synthetic-overlay.png",
         help="Output PNG path (defaults to the system temp directory)",
     )
+    parser.add_argument(
+        "--exercise-type",
+        choices=["elbow_flexion", "shoulder_abduction"],
+        default=None,
+        help="arm mode: overlay one synthetic arm frame with the hinted triplet",
+    )
+    parser.add_argument("--side", choices=["left", "right"], default="left")
+    parser.add_argument(
+        "--arm-phase",
+        type=float,
+        default=1.0,
+        help="arm pose phase 0=rest, 1=peak (default 1)",
+    )
     args = parser.parse_args()
     base_url = args.url.rstrip("/")
-    encoded_frame = synthetic_frame()
+    if args.exercise_type is not None:
+        encoded_frame = _arm_frame_b64(args.exercise_type, args.arm_phase)
+        payload: dict[str, Any] = {
+            "sequence": 1,
+            "timestamp_ms": 100,
+            "image_b64": encoded_frame,
+            "exercise_type": args.exercise_type,
+            "side": args.side,
+        }
+    else:
+        encoded_frame = synthetic_frame()
+        payload = {"sequence": 1, "timestamp_ms": 100, "image_b64": encoded_frame}
 
     try:
         health = request_json(f"{base_url}/health")
         if health.get("mode") != "movenet" or health.get("simulated") is not False:
             print("Overlay review failed: expected real MoveNet mode, not a fixture response.")
             return 1
-        result = request_json(
-            f"{base_url}/infer",
-            {"sequence": 1, "timestamp_ms": 100, "image_b64": encoded_frame},
-        )
+        result = request_json(f"{base_url}/infer", payload)
     except Exception as exc:  # noqa: BLE001 - this script has no credentials or patient input
         print(f"Overlay review failed: service request error ({type(exc).__name__}).")
         return 1
@@ -50,7 +81,13 @@ def main() -> int:
     landmarks: dict[str, Any] = result.get("landmarks", {})
     valid_count = 0
 
-    for name, color in LANDMARK_COLORS.items():
+    if args.exercise_type is not None:
+        color_items = [
+            (name, ARM_COLORS[index % len(ARM_COLORS)]) for index, name in enumerate(landmarks)
+        ]
+    else:
+        color_items = list(LANDMARK_COLORS.items())
+    for name, color in color_items:
         point = landmarks.get(name)
         if not isinstance(point, dict) or not point.get("valid"):
             continue
@@ -72,10 +109,17 @@ def main() -> int:
     image.save(args.output, format="PNG")
     print(f"output={args.output}")
     print(f"model={health.get('model')}; simulated={result.get('simulated')}")
-    print(f"selected_leg_landmarks_valid={valid_count}/3")
-    if valid_count != 3:
-        print("Synthetic overlay is incomplete; keep the mapping review open.")
-        return 1
+    if args.exercise_type is not None:
+        print(f"mapping_version={result.get('mapping_version')}")
+        print(f"arm_landmarks_valid={valid_count}/{len(landmarks)}")
+        if valid_count != len(landmarks) or not landmarks:
+            print("Synthetic arm overlay is incomplete; keep the mapping review open.")
+            return 1
+    else:
+        print(f"selected_leg_landmarks_valid={valid_count}/3")
+        if valid_count != 3:
+            print("Synthetic overlay is incomplete; keep the mapping review open.")
+            return 1
     print("Synthetic overlay saved; this is not clinical validation.")
     return 0
 

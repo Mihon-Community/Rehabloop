@@ -7,6 +7,12 @@ README.md. This script bypasses session consent/auth checks and is for local
 engineering validation only; it must never be pointed at a deployed service or
 anything resembling real patient data. Rep-config angle bands must come from an
 actual clinician-approved protocol — this script invents no clinical numbers.
+
+The optional --exercise-type/--side/--direction/--mirror-angles options
+select the catalog triplet and angle direction for the local engine and
+pass the hint to the vision service. They are script-local engineering
+validation only: angle bands still arrive as CLI arguments and are never
+invented here. Omitting them keeps the original knee behaviour unchanged.
 """
 
 from __future__ import annotations
@@ -26,6 +32,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.schemas.stream import FrameEvent  # noqa: E402
+from app.services.exercise_catalog import require_exercise  # noqa: E402
 from app.services.movement_engine import MovementEngine, ProjectedPoint, RepConfig  # noqa: E402
 from app.services.vision_client import VisionClient, VisionUnavailableError  # noqa: E402
 
@@ -66,19 +73,58 @@ def iter_sampled_frames(
         capture.release()
 
 
-async def run(args: argparse.Namespace) -> int:
-    config = RepConfig(
-        rest_min_deg=args.rest_min_deg,
-        rest_max_deg=args.rest_max_deg,
-        target_min_deg=args.target_min_deg,
-        target_max_deg=args.target_max_deg,
-        dwell_ms=args.dwell_ms,
-        hold_ms=args.hold_ms,
-        min_rep_duration_ms=args.min_rep_duration_ms,
+def _resolve_geometry(
+    args: argparse.Namespace,
+) -> tuple[str, str, str, bool, tuple[str, str, str], str, str]:
+    """Resolve exercise/side/direction/mirror/triplet; defaults are the knee path."""
+    exercise_id = args.exercise_type or "knee_extension"
+    side = args.side or "left"
+    exercise = require_exercise(exercise_id)
+    direction = args.direction or exercise.direction
+    mirror_angles = direction == "closes" if args.mirror_angles is None else args.mirror_angles
+    triplet = exercise.triplet(side)  # type: ignore[arg-type] -- argparse restricts side
+    return (
+        exercise_id,
+        side,
+        exercise.measured_joint,
+        mirror_angles,
+        triplet,
+        direction,
+        exercise.camera_view,
     )
+
+
+async def run(args: argparse.Namespace) -> int:
+    exercise_id, side, measured_joint, mirror_angles, landmark_names, direction, camera_view = (
+        _resolve_geometry(args)
+    )
+    if mirror_angles:
+        # Closing exercises run on the mirrored axis, exactly as the session
+        # service mirrors clinician bands before building the engine. The
+        # CLI bands stay in real-angle terms.
+        config = RepConfig(
+            rest_min_deg=180.0 - args.rest_max_deg,
+            rest_max_deg=180.0 - args.rest_min_deg,
+            target_min_deg=180.0 - args.target_max_deg,
+            target_max_deg=180.0 - args.target_min_deg,
+            dwell_ms=args.dwell_ms,
+            hold_ms=args.hold_ms,
+            min_rep_duration_ms=args.min_rep_duration_ms,
+        )
+    else:
+        config = RepConfig(
+            rest_min_deg=args.rest_min_deg,
+            rest_max_deg=args.rest_max_deg,
+            target_min_deg=args.target_min_deg,
+            target_max_deg=args.target_max_deg,
+            dwell_ms=args.dwell_ms,
+            hold_ms=args.hold_ms,
+            min_rep_duration_ms=args.min_rep_duration_ms,
+        )
     client = VisionClient(args.vision_url)
     engine: MovementEngine | None = None
     processed = 0
+    triplet_confidences: list[float] = []
     try:
         for sequence, timestamp_ms, frame_bytes in iter_sampled_frames(
             args.video_path, args.sample_fps, args.max_frames
@@ -91,10 +137,14 @@ async def run(args: argparse.Namespace) -> int:
                 image_b64=encoded,
             )
             try:
-                vision = await client.infer(frame)
+                vision = await client.infer_exercise(frame, exercise_id, side)
             except VisionUnavailableError as exc:
                 print(f"Replay failed at frame {sequence}: {exc}")
                 return 1
+            for name in landmark_names:
+                point = vision.landmarks.get(name)
+                if point is not None:
+                    triplet_confidences.append(point.confidence)
             if engine is None:
                 # Match the real session_service: the engine's expected model/mapping
                 # versions come from the vision service actually in use, not a guess.
@@ -105,6 +155,13 @@ async def run(args: argparse.Namespace) -> int:
                     smoothing_alpha=args.smoothing_alpha,
                     model_version=vision.model,
                     mapping_version=vision.mapping_version,
+                    exercise_type=exercise_id,
+                    measured_joint=measured_joint,
+                    side=side,
+                    landmark_names=landmark_names,
+                    angle_direction=direction,
+                    mirror_angles=mirror_angles,
+                    camera_view=camera_view,
                 )
             landmarks = {
                 name: ProjectedPoint(
@@ -132,6 +189,12 @@ async def run(args: argparse.Namespace) -> int:
     for key, value in engine.metrics().items():
         print(f"{key}={value}")
     print(f"quality_flags={engine.quality_flags}")
+    if args.exercise_type is not None and triplet_confidences:
+        # Arm-mode confidence summary only; the default knee output is unchanged.
+        mean_confidence = sum(triplet_confidences) / len(triplet_confidences)
+        print(f"triplet_confidence_count={len(triplet_confidences)}")
+        print(f"triplet_confidence_mean={round(mean_confidence, 3)}")
+        print(f"triplet_confidence_min={round(min(triplet_confidences), 3)}")
     print(NON_CLINICAL_NOTE)
     return 0
 
@@ -152,6 +215,20 @@ def main() -> int:
     parser.add_argument("--min-rep-duration-ms", type=int, default=250)
     parser.add_argument("--min-confidence", type=float, default=0.6)
     parser.add_argument("--smoothing-alpha", type=float, default=0.4)
+    parser.add_argument(
+        "--exercise-type",
+        choices=["knee_extension", "elbow_flexion", "shoulder_abduction", "shoulder_flexion"],
+        default=None,
+        help="catalog exercise hint for the vision service and engine (default: knee)",
+    )
+    parser.add_argument("--side", choices=["left", "right"], default=None)
+    parser.add_argument("--direction", choices=["opens", "closes"], default=None)
+    parser.add_argument(
+        "--mirror-angles",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="mirror closing angles internally (default: on for closes exercises)",
+    )
     args = parser.parse_args()
 
     if not args.video_path.is_file():

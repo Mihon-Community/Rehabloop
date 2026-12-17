@@ -1,0 +1,55 @@
+version: rehabloop-movenet-multi-map-1.0
+status: SYNTHETIC_VISUAL_REVIEWED_PENDING_CLINICAL_VALIDATION
+keypoint_format: COCO-17
+source: https://storage.googleapis.com/movenet/MoveNet.SinglePose%20Model%20Card.pdf
+notes: >-
+  COCO-17 indices published by Google's official MoveNet SinglePose model card.
+  Both sides are mapped for shoulder/elbow/wrist (arm exercises) and
+  hip/knee/ankle (knee exercises). The side and exercise come from the /infer
+  hint; MOVENET_TARGET_SIDE remains the default for old requests without a
+  hint. A generated arm overlay was reviewed as a synthetic visual check only;
+  clinical validation remains pending.
+required_confidence: 0.6
+sides:
+  left:
+    shoulder: 5
+    elbow: 7
+    wrist: 9
+    hip: 11
+    knee: 13
+    ankle: 15
+  right:
+    shoulder: 6
+    elbow: 8
+    wrist: 10
+    hip: 12
+    knee: 14
+    ankle: 16
+landmarks:
+  selected_hip:
+    index: 11
+    official_name: left_hip
+  selected_knee:
+    index: 13
+    official_name: left_knee
+  selected_ankle:
+    index: 15
+    official_name: left_ankle
+  left_shoulder:
+    index: 5
+    official_name: left_shoulder
+  left_elbow:
+    index: 7
+    official_name: left_elbow
+  left_wrist:
+    index: 9
+    official_name: left_wrist
+  right_shoulder:
+    index: 6
+    official_name: right_shoulder
+  right_elbow:
+    index: 8
+    official_name: right_elbow
+  right_wrist:
+    index: 10
+    official_name: right_wrist

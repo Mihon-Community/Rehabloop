@@ -23,7 +23,9 @@ from .fixture_replay import (
 )
 from .keypoint_adapter import (
     MOVENET_MAPPING_PATH,
+    MOVENET_MULTI_MAPPING_PATH,
     KeypointMappingError,
+    Mapping,
     load_mapping,
     map_raw_keypoints,
 )
@@ -34,10 +36,20 @@ class PoseRunner(Protocol):
     def infer(self, image_b64: str) -> list[dict[str, Any]]: ...
 
 
+# The only exercise ids the vision service can honour. Disabled catalog
+# entries (mini_squat, seated_hip_flexion) are unknown here and fail closed,
+# exactly like a bogus id, instead of silently replaying the knee sequence.
+SUPPORTED_EXERCISES = frozenset(
+    {"knee_extension", "elbow_flexion", "shoulder_abduction", "shoulder_flexion"}
+)
+SUPPORTED_SIDES = frozenset({"left", "right"})
+
+
 class InferenceEngine:
     def __init__(self, settings: VisionSettings) -> None:
         self.settings = settings
         self.mapping = load_mapping(MOVENET_MAPPING_PATH)
+        self.multi_mapping = load_mapping(MOVENET_MULTI_MAPPING_PATH)
         self.runner: PoseRunner | None = None
         if settings.mode == "movenet":
             from .movenet_runner import MoveNetRunner
@@ -88,14 +100,84 @@ class InferenceEngine:
             self._fixture_replays[key] = replay
         return replay
 
+    def _select_movenet_mapping(
+        self, exercise_type: str | None, side: str | None
+    ) -> tuple[Mapping, tuple[str, ...], str]:
+        """Choose the mapping, landmark names and version for a /infer hint.
+
+        Old requests without a hint use the knee mapping and the configured
+        target side; a hint selects the arm multi-map or the knee map for
+        the requested side. Unknown exercises/ sides fail closed.
+        """
+        exercise = exercise_type or "knee_extension"
+        target_side = side or self.settings.movenet_target_side
+        if target_side not in ("left", "right"):
+            raise VisionUnavailableError(
+                "vision service unavailable: unsupported target side="
+                f"{target_side!r}; use left or right"
+            )
+        if exercise == "knee_extension":
+            return (
+                self.mapping,
+                ("selected_hip", "selected_knee", "selected_ankle"),
+                self.mapping.version,
+            )
+        if exercise == "elbow_flexion":
+            # Catalog elbow triplet: shoulder/elbow/wrist on the hinted side.
+            return (
+                self.multi_mapping,
+                (
+                    f"{target_side}_shoulder",
+                    f"{target_side}_elbow",
+                    f"{target_side}_wrist",
+                ),
+                self.multi_mapping.version,
+            )
+        if exercise in {"shoulder_abduction", "shoulder_flexion"}:
+            # Catalog shoulder triplet: hip/shoulder/elbow (measured at the
+            # shoulder), NOT shoulder/elbow/wrist.
+            return (
+                self.multi_mapping,
+                (
+                    f"{target_side}_hip",
+                    f"{target_side}_shoulder",
+                    f"{target_side}_elbow",
+                ),
+                self.multi_mapping.version,
+            )
+        raise VisionUnavailableError(
+            "vision service unavailable: "
+            f"unknown exercise_type {exercise!r}; expected knee_extension or an arm exercise"
+        )
+
+    @staticmethod
+    def _validate_hint(exercise_type: str | None, side: str | None) -> None:
+        """Fail closed on an explicit hint this service cannot honour.
+
+        A missing hint (None) is the legacy request and keeps the old
+        defaults in both modes; a present-but-unknown value must never fall
+        back to the knee sequence, the left fixture, or another joint.
+        """
+        if exercise_type is not None and exercise_type not in SUPPORTED_EXERCISES:
+            raise VisionUnavailableError(
+                "vision service unavailable: "
+                f"unknown exercise_type {exercise_type!r}; expected knee_extension "
+                "or an enabled arm exercise"
+            )
+        if side is not None and side not in SUPPORTED_SIDES:
+            raise VisionUnavailableError(
+                f"vision service unavailable: unsupported side={side!r}; use left or right"
+            )
+
     def infer(
         self,
         sequence: int,
         timestamp_ms: int,
         image_b64: str,
-        exercise_type: str = "knee_extension",
-        side: str = "left",
+        exercise_type: str | None = None,
+        side: str | None = None,
     ) -> InferenceResponse:
+        self._validate_hint(exercise_type, side)
         started = time.perf_counter()
         # Decode only to validate that a frame was supplied; never persist bytes.
         try:
@@ -104,10 +186,15 @@ class InferenceEngine:
             raise VisionUnavailableError(
                 "vision service unavailable: invalid frame payload"
             ) from exc
+        effective_exercise = exercise_type or "knee_extension"
+        if self.simulated:
+            effective_side = side or "left"
+        else:
+            effective_side = side or self.settings.movenet_target_side
         mapping_version: str
         if self.simulated:
             assert self.fixture is not None
-            replay = self._fixture_replay(exercise_type, side)
+            replay = self._fixture_replay(effective_exercise, effective_side)
             frame = replay.next_frame(sequence, timestamp_ms)
             mapping_version = replay.sequence.mapping_version
             # person_detected is a boolean contract; only exactly one labelled
@@ -134,16 +221,15 @@ class InferenceEngine:
             }
         else:
             assert self.runner is not None
-            mapping_version = self.mapping.version
+            mapping, names, mapping_version = self._select_movenet_mapping(exercise_type, side)
             try:
                 raw = self.runner.infer(image_b64)
-                side = self.settings.movenet_target_side
-                mapped = map_raw_keypoints(raw, self.mapping, side)
+                mapped = map_raw_keypoints(raw, mapping, effective_side, names)
             except KeypointMappingError as exc:
                 raise VisionUnavailableError(f"vision service unavailable: {exc}") from exc
             for values in mapped.values():
                 values["valid"] = (
-                    float(values["confidence"]) >= self.mapping.required_confidence
+                    float(values["confidence"]) >= mapping.required_confidence
                     and 0.0 <= float(values["x"]) <= 1.0
                     and 0.0 <= float(values["y"]) <= 1.0
                 )
@@ -152,8 +238,9 @@ class InferenceEngine:
             quality = {
                 "source": "movenet-singlepose-lightning",
                 "person_detected": person,
-                "side": side,
-                "mapping_source": self.mapping.source,
+                "side": effective_side,
+                "exercise_type": effective_exercise,
+                "mapping_source": mapping.source,
             }
 
         return InferenceResponse(

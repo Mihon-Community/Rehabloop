@@ -11,6 +11,9 @@ from pydantic import BaseModel
 MOVENET_MAPPING_PATH = (
     Path(__file__).resolve().parent.parent / "config" / "movenet_keypoint_mapping.yaml"
 )
+MOVENET_MULTI_MAPPING_PATH = (
+    Path(__file__).resolve().parent.parent / "config" / "movenet_keypoint_mapping_multi.yaml"
+)
 REQUIRED_LANDMARKS = ("selected_hip", "selected_knee", "selected_ankle")
 
 
@@ -28,9 +31,54 @@ class Mapping(BaseModel):
 
     @property
     def is_placeholder(self) -> bool:
-        return "PLACEHOLDER" in self.status.upper() or any(
-            self.landmarks.get(name, {}).get("index") is None for name in REQUIRED_LANDMARKS
-        )
+        if "PLACEHOLDER" in self.status.upper():
+            return True
+        if self.sides is not None:
+            # A side-table mapping only needs the knee trio to be resolvable;
+            # arm joints are optional for knee-only mappings, but a missing
+            # side or a missing knee joint is fail-closed. A missing arm
+            # joint still fails closed later: resolve() raises for it.
+            if any(side not in self.sides for side in ("left", "right")):
+                return True
+            return any(
+                joint not in self.sides[side]
+                for side in ("left", "right")
+                for joint in ("hip", "knee", "ankle")
+            )
+        return any(self.landmarks.get(name, {}).get("index") is None for name in REQUIRED_LANDMARKS)
+
+    def resolve(self, name: str, side: str) -> int:
+        """Resolve one landmark name for a side from the mapping tables.
+
+        Accepts the catalog's ``selected_hip``/``selected_knee``/``selected_ankle``
+        names and the named COCO-17 arm names (``left_shoulder``, ...). The
+        side table is authoritative when present; anything unresolved raises
+        rather than falling back to a different joint.
+        """
+        if self.sides is not None:
+            if side not in self.sides:
+                raise KeypointMappingError(f"unsupported target side={side!r}; use left or right")
+            side_map = self.sides[side]
+            if name.startswith("selected_"):
+                key = name[len("selected_") :]
+            elif name.startswith(("left_", "right_")):
+                named_side = name.split("_", 1)[0]
+                if named_side != side:
+                    # Never silently return the other side's joint for a
+                    # name that pins a side.
+                    raise KeypointMappingError(
+                        f"raw keypoint {name!r} does not belong to side {side!r}"
+                    )
+                key = name.split("_", 1)[1]
+            else:
+                key = name
+            if key not in side_map:
+                raise KeypointMappingError(f"raw keypoint {name!r} is not mapped for side {side!r}")
+            return int(side_map[key])
+        landmark = self.landmarks.get(name)
+        if landmark is None or landmark.get("index") is None:
+            raise KeypointMappingError(f"raw keypoint {name!r} is not mapped")
+        return int(landmark["index"])
 
 
 def load_mapping(path: Path = MOVENET_MAPPING_PATH) -> Mapping:
@@ -40,7 +88,10 @@ def load_mapping(path: Path = MOVENET_MAPPING_PATH) -> Mapping:
 
 
 def map_raw_keypoints(
-    raw: list[dict[str, Any]], mapping: Mapping, side: str = "left"
+    raw: list[dict[str, Any]],
+    mapping: Mapping,
+    side: str = "left",
+    names: tuple[str, ...] = REQUIRED_LANDMARKS,
 ) -> dict[str, Any]:
     """Map raw model keypoints. Refuse when indices are unresolved."""
     if mapping.is_placeholder:
@@ -48,20 +99,9 @@ def map_raw_keypoints(
             "keypoint mapping indices are placeholders; resolve them from the official "
             "model specification before real inference"
         )
-    indices: dict[str, int]
-    if mapping.sides:
-        if side not in mapping.sides:
-            raise KeypointMappingError(f"unsupported target side={side!r}; use left or right")
-        side_map = mapping.sides[side]
-        indices = {
-            "selected_hip": side_map["hip"],
-            "selected_knee": side_map["knee"],
-            "selected_ankle": side_map["ankle"],
-        }
-    else:
-        indices = {name: int(mapping.landmarks[name]["index"]) for name in REQUIRED_LANDMARKS}
+    indices = {name: mapping.resolve(name, side) for name in names}
     result: dict[str, Any] = {}
-    for name in REQUIRED_LANDMARKS:
+    for name in names:
         index = indices[name]
         if index < 0 or index >= len(raw):
             raise KeypointMappingError(f"raw keypoint index {index} for {name} is out of range")
