@@ -191,6 +191,80 @@ exists yet, proposed under Steve's review in `ml/models/MODEL_PROVENANCE.md`):
   catalogue at all (Phase 1) — everything else the shadow emits is
   dataset-taxonomy telemetry until Phase 3's data decision lands.
 
+## Phase 3 (first user-visible pattern): DONE 2026-12-17, shoulder family only
+
+**Phase 3a — Mendeley route rejected on probe evidence.** The Mendeley
+upper-limb dataset's licence verified clean on-page (CC BY 4.0, live
+record `49h9dcwx5v`, 491 videos) — see
+`ml/data/mendeley_upper_limb_license_review.md`. The footage itself is
+unusable for this product: forearm close-ups with the person out of
+frame. MoveNet mean confidence 0.10–0.19 on those clips; an arm-crop
+variant was worse (0.045–0.122). Corpus not kept, probe retained outside
+Git. Licence was never the blocker; framing was.
+
+**Phase 3b — shoulder-family classifier** (`b2b857d`). Binary
+family-vs-rest model (MobiPhysio E01+E02 vs the other seven classes),
+same HGB/full/bodycentric configuration, evaluated leave-one-participant-
+out over 674 clips (`ml/src/training/train_family_model.py`, results in
+`ml/experiments/family_model.json`):
+
+- Pooled LOPO accuracy 0.958, family precision 0.941, recall 0.883,
+  F1 0.911, ROC AUC 0.988. Per-fold accuracy 0.889–1.000 — the lowest
+  fold is one participant's movement style, reported as-is.
+- Bundle: `ml/models/shadow/shoulder_family_v1.joblib` (gitignored,
+  863,819 bytes, SHA-1 in the results JSON). Classes are
+  `other` / `shoulder_abduction_family` — the only vocabulary the
+  backend interprets today.
+
+**Phase 3c — pattern field in summaries** (`a902b7d`, PROPOSED needs
+Steve's review in `docs/api_contract.md`). Session summaries gain an
+optional `exercise_pattern` (`pattern_class`, `n_windows`,
+`family_windows`, `median_confidence`) plus one deterministic
+observed-values line. The backend reads the vision shadow snapshot at
+summary time (best-effort; any failure → `null`, never a failed summary)
+and counts only real-input windows (`simulated_input: false`) whose hint
+matches the session's exercise (only `shoulder_abduction` has a family
+bundle) and whose `recorded_at` falls inside the session's
+[started_at, ended_at] window; at least three windows required. Vision
+predictions gained `recorded_at` for this attribution. Frontend display
+is Steve's to build from the PROPOSED field.
+
+Live proof (fixture stack restored afterwards; temp compose override
+used for the proof only, deleted after):
+
+- Fixture mode with the family bundle mounted: 72 paced `/infer` frames
+  → 5 shadow predictions, all `simulated_input: true`, recorded_at set;
+  backend container's `VisionClient.shadow_snapshot()` returned the same
+  5 over the compose network. (An unpaced burst produced 0 — the bounded
+  worker queue drops overflow windows by design, counted in the snapshot.)
+- MoveNet mode (CPU overlay) replaying a generated synthetic
+  shoulder-abduction video (96 frames, ~36 ms/frame, person detected on
+  all): 3 predictions, 0 dropped, all `simulated_input: false`, hint
+  `shoulder_abduction/left`, latencies 16–70 ms. All three classified
+  `other` — a drawn stick figure is not MobiPhysio footage, so this
+  proves the plumbing, not recognition. Recognition agreement on a real
+  person remains a human check.
+- Gates: backend 274 passed / 1 skipped (275 collected), vision 66/66,
+  ruff/format/mypy clean on both. Stack verified back to fixture mode
+  (`VISION_MODE=fixture`, `AUTH_MODE=supabase`, shadow unset) and healthy.
+
+**Deployment still needs Steve**: mounting the bundle in the tracked
+compose files (`EXERCISE_SHADOW_MODEL_PATH` +
+`./ml/models/shadow:/shadow-models:ro`) is proposed in
+`ml/models/MODEL_PROVENANCE.md`, not applied — compose changes need his
+review. Until then the pattern field is `null` in the deployed stack
+(shadow disabled), which is the safe default.
+
+Known limits: snapshot windows carry no session IDs, so attribution is
+by time window + exercise hint — sound for the single-user demo
+deployment, approximate under concurrent sessions. The E01–E09 shadow
+bundle and the family bundle share the one shadow slot; only the family
+bundle's vocabulary is interpreted. Cross-gender generalisation remains
+unclaimable from this sample (val/test are male-only; E07–E09 have zero
+female examples; the two female participants cover only 6 of 9 classes).
+Elbow, shoulder-flexion and knee still have
+no licensed training data — WLU remains blocked on Kaggle credentials.
+
 ## The one blocked decision — history (resolved 2026-11-26 23:59, commit c4a22a9)
 
 The mission brief's core objective — exercise recognition, repetition-phase

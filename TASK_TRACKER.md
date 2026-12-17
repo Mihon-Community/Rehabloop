@@ -939,5 +939,42 @@ the running record; commits `28e71cb`, `1c46f77`, `01a2042`, `ff19839`).
   in `ml/models/MODEL_PROVENANCE.md`, not applied. Agreement on real
   movement still needs a human MoveNet session; fixture predictions are
   plumbing/latency checks only.
-- Phase 3 (user-visible auto-suggestion) is pending the Phase 1 data
-  decision; only the shoulder-abduction family is mappable today.
+- Phase 3 (user-visible pattern): completed 2026-12-17 for the
+  shoulder-abduction family only — see the dated section below.
+
+## 2026-12-17 — ML programme Phase 3 complete (shoulder family); stack restored
+
+- Phase 3a (Mendeley): licence verified CC BY 4.0 on-page (record
+  `49h9dcwx5v`), but the footage is forearm close-ups — MoveNet mean
+  confidence 0.10–0.19, arm-crop worse. Route rejected on probe evidence;
+  corpus not kept (see `ml/data/mendeley_upper_limb_license_review.md`).
+- Phase 3b (`b2b857d`): binary shoulder-abduction-family classifier
+  (E01+E02 vs rest), leave-one-participant-out over 674 clips: accuracy
+  0.958, family precision 0.941 / recall 0.883 / F1 0.911, AUC 0.988
+  (`ml/experiments/family_model.json`). Bundle
+  `ml/models/shadow/shoulder_family_v1.joblib` (gitignored).
+- Phase 3c (`a902b7d`, PROPOSED needs Steve's review): summaries carry an
+  optional `exercise_pattern` verdict (window counts + median family
+  confidence) and one deterministic observed-values line. Backend reads
+  the vision shadow snapshot best-effort at summary time; only real-input
+  windows (`simulated_input: false`), hint-matched to the session's
+  exercise (shoulder_abduction only today), recorded inside the session
+  window count; ≥3 windows required. Vision predictions gained
+  `recorded_at`. Frontend display of the structured field is Steve's.
+- Live proof: fixture stack with bundle mounted recorded 5 simulated
+  predictions (backend container read the same snapshot over the compose
+  network); MoveNet CPU overlay replaying a generated synthetic
+  shoulder-abduction video recorded 3 real-input predictions (all
+  `other` — drawn figure, plumbing only; real-person agreement remains a
+  human check). Temp compose override deleted; stack verified back to
+  fixture mode (`VISION_MODE=fixture`, `AUTH_MODE=supabase`, shadow
+  unset), all three containers healthy.
+- Gates: backend 274 passed / 1 skipped (275 collected), vision 66/66,
+  ruff/format/mypy clean both services. No frontend changes this phase.
+- Still needs Steve: review of the PROPOSED `exercise_pattern` contract
+  addition and of the proposed compose env/volume for the shadow bundle
+  (`ml/models/MODEL_PROVENANCE.md`); until the compose wiring lands, the
+  deployed stack runs with shadow disabled and the field is `null`.
+- Still blocked: elbow/shoulder-flexion/knee training data (WLU needs
+  Kaggle credentials); cross-gender generalisation unclaimable from the
+  current sample. Full detail in `OVERNIGHT_ML_STATUS.md` Phase 3.
