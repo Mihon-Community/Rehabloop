@@ -29,7 +29,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { kneeRotationRadians, REST_POSE_ANGLE_DEG, type MovementDirection } from './angleMapping';
 import { KneeArc, type RigJoints } from './KneeArc';
 import { RotateCcw, ZoomIn, ZoomOut } from '@/components/icon';
-import '@/styles/twin.css';
+import '@/styles/movement-replay.css';
 
 const RIG_URL = '/models/twin-rig.glb';
 
@@ -44,7 +44,7 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
 /* No module-scope useGLTF.preload: it fired on chunk load, before the WebGL
    probe, so devices that show the SVG fallback still fetched the rig (and when
    the asset is absent the dev/preview server answers with index.html, which
-   failed to parse on every load). useGLTF inside TwinRig fetches and caches it
+   failed to parse on every load). useGLTF inside ReplayRig fetches and caches it
    only once a real canvas mounts. */
 
 /* WebGL support cannot change during a page's life, so it is probed once and
@@ -72,7 +72,7 @@ function cssColor(name: string, fallback: string): string {
   return value || fallback;
 }
 
-interface TwinPalette {
+interface ReplayPalette {
   primary: string;
   compare: string;
   neutral: string;
@@ -86,7 +86,7 @@ interface TwinPalette {
    comparison: it takes series slots 1 and 2, the pair validated for
    colour-blind separation in src/index.css. (It used slot 3, which measured
    dE 2.2 from slot 2 under deuteranopia.) */
-function makePalette(): TwinPalette {
+function makePalette(): ReplayPalette {
   return {
     primary: cssColor('--chart-1', '#129086'),
     compare: cssColor('--chart-2', '#c17f11'),
@@ -119,7 +119,7 @@ function SvgAvatar({
 }: {
   angle: number | null;
   variant: 'primary' | 'compare';
-  palette: TwinPalette;
+  palette: ReplayPalette;
   kind: 'measured' | 'target';
 }) {
   const color = variant === 'primary' ? palette.primary : palette.compare;
@@ -127,10 +127,10 @@ function SvgAvatar({
   const kneeX = 70 + ((angle ?? 72) / 100) * 60;
   const kneeY = 165 - ((angle ?? 72) / 100) * 55;
   return (
-    /* Sized here for the same reason as `.twin-fallback` above: the class has
+    /* Sized here for the same reason as `.replay-fallback` above: the class has
        no rules, and the default preserveAspectRatio keeps the schematic
        centred and undistorted inside the canvas box. */
-    <svg className="twin-fallback-svg h-full w-full" viewBox="0 0 200 200" role="presentation">
+    <svg className="replay-fallback-svg h-full w-full" viewBox="0 0 200 200" role="presentation">
       <rect x="15" y="175" width="170" height="10" fill={palette.neutral} />
       <line
         x1="60"
@@ -193,7 +193,7 @@ function SvgAvatar({
  * camera's view plane and rotating the hinge group's world Z bends the leg
  * within that plane — the same axis the previous primitive rig animated.
  */
-function useTwinRigScene() {
+function useReplayRigScene() {
   const { scene } = useGLTF(RIG_URL);
   return useMemo(() => {
     const cloned = scene.clone(true);
@@ -244,7 +244,7 @@ function useTwinRigScene() {
  * does, so neither hardcodes the asset's units.
  */
 function RigStage({ shadowMapSize }: { shadowMapSize: number }) {
-  const { size } = useTwinRigScene();
+  const { size } = useReplayRigScene();
   // Half-diagonal plus a little, so the ortho frustum covers the rig at any
   // knee angle without wasting map on empty space.
   const shadowExtent = Math.hypot(size.x, size.y, size.z) * 0.62;
@@ -339,7 +339,7 @@ function FitView({ size }: { size: Vector3 }) {
  * that was never measured). When the angle is unavailable the rig holds its
  * last pose rather than easing toward a fabricated default.
  */
-function TwinRig({
+function ReplayRig({
   angle,
   color,
   palette,
@@ -351,14 +351,14 @@ function TwinRig({
 }: {
   angle: number | null;
   color: string;
-  palette: TwinPalette;
+  palette: ReplayPalette;
   missing: boolean;
   reducedMotion: boolean;
   liveAngleRef?: LiveAngleRef;
   showArc: boolean;
   direction?: MovementDirection;
 }) {
-  const { cloned, lowerLeg, joints } = useTwinRigScene();
+  const { cloned, lowerLeg, joints } = useReplayRigScene();
   /* The canvas runs with frameloop="demand", where nothing is
      drawn unless something asks for a frame. Mutating three objects from an
      effect is invisible to the reconciler, so each effect below asks: without
@@ -623,7 +623,7 @@ function ViewerBridge({
  * Conflating the two wordings would let this component claim a measurement
  * that never happened, so every caller must say which one it is passing.
  */
-export default function TwinAvatar({
+export default function ReplayAvatar({
   angle,
   variant,
   kind = 'measured',
@@ -671,7 +671,7 @@ export default function TwinAvatar({
   const [armed, setArmed] = useState(false);
   const hintId = useId();
   const shadowMapSize = narrow ? 512 : 1024;
-  const [palette, setPalette] = useState<TwinPalette>(makePalette);
+  const [palette, setPalette] = useState<ReplayPalette>(makePalette);
 
   useEffect(() => {
     setPalette(makePalette());
@@ -733,10 +733,10 @@ export default function TwinAvatar({
       {webgl ? (
         <AvatarErrorBoundary
           fallback={
-            <div className="twin-fallback-wrap">
+            <div className="replay-fallback-wrap">
               <ReadySignal onReady={onReady} />
               <SvgAvatar angle={angle} variant={variant} palette={palette} kind={kind} />
-              <p className="twin-fallback-note" role="status">
+              <p className="replay-fallback-note" role="status">
                 3D model unavailable. Showing the 2D schematic; the measured values are still shown
                 beside it.
               </p>
@@ -760,7 +760,7 @@ export default function TwinAvatar({
                equal to the token. */
             flat
             /* Always on demand: nothing here moves on its own, so an idle
-               canvas renders nothing. TwinRig requests frames while its ease
+               canvas renders nothing. ReplayRig requests frames while its ease
                is in flight, OrbitControls requests them on change (including
                damping), and every effect that mutates the scene invalidates. */
             frameloop="demand"
@@ -778,7 +778,7 @@ export default function TwinAvatar({
                 empty rather than a placeholder mesh, since the skeleton/empty
                 canvas already communicates "loading" via the surrounding UI. */}
             <Suspense fallback={null}>
-              <TwinRig
+              <ReplayRig
                 angle={angle}
                 color={color}
                 palette={palette}
@@ -828,16 +828,16 @@ export default function TwinAvatar({
 
   if (!interactive) {
     return (
-      <div className="twin-canvas" role="img" aria-label={label}>
+      <div className="replay-canvas" role="img" aria-label={label}>
         {scene}
       </div>
     );
   }
 
   return (
-    <div className="twin-viewer twin-stage">
+    <div className="replay-viewer replay-stage">
       <div
-        className="twin-canvas"
+        className="replay-canvas"
         role="img"
         aria-label={label}
         aria-describedby={hintId}
@@ -863,18 +863,18 @@ export default function TwinAvatar({
         {scene}
       </div>
 
-      <div className="twin-viewer-bar twin-keys">
+      <div className="replay-viewer-bar replay-keys">
         {/* States every key the viewer already answers to: the zoom and reset
             shortcuts were otherwise discoverable only by trying them. */}
-        <p id={hintId} className="twin-viewer-hint">
+        <p id={hintId} className="replay-viewer-hint">
           Drag or use the arrow keys to rotate. Pinch, or focus the view and scroll, to zoom; the +
           and − keys zoom and 0 restores this view. Changing the view never changes a measurement.
         </p>
-        <div className="twin-viewer-actions">
+        <div className="replay-viewer-actions">
           <button
             type="button"
             onClick={() => apiRef.current?.zoomBy(1 / 1.2)}
-            className="icon-btn icon-btn-flush twin-viewer-button"
+            className="icon-btn icon-btn-flush replay-viewer-button"
             title="Zoom in"
             aria-label="Zoom in"
           >
@@ -883,7 +883,7 @@ export default function TwinAvatar({
           <button
             type="button"
             onClick={() => apiRef.current?.zoomBy(1.2)}
-            className="icon-btn icon-btn-flush twin-viewer-button"
+            className="icon-btn icon-btn-flush replay-viewer-button"
             title="Zoom out"
             aria-label="Zoom out"
           >
@@ -892,10 +892,10 @@ export default function TwinAvatar({
           <button
             type="button"
             onClick={() => apiRef.current?.reset()}
-            className="icon-btn twin-viewer-button twin-viewer-button-wide"
+            className="icon-btn replay-viewer-button replay-viewer-button-wide"
           >
             <RotateCcw className="size-4" />
-            <span className="twin-btn-label">Reset view</span>
+            <span className="replay-btn-label">Reset view</span>
           </button>
         </div>
       </div>

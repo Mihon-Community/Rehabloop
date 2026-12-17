@@ -26,7 +26,7 @@ import { ComparisonStrip, RangeCard, RepsCard, UsableCard, WygCard } from './Wha
 import { Workflow } from './Workflow';
 import '@/styles/landing.css';
 
-const TwinAvatar = lazy(() => import('@/features/recovery-twin/TwinAvatar'));
+const ReplayAvatar = lazy(() => import('@/features/movement-replay/ReplayAvatar'));
 
 interface Panel {
   title: string;
@@ -181,13 +181,13 @@ function SectionHeading({
 const standfirst = 'mt-3 max-w-[64ch] text-base leading-relaxed text-[var(--muted-foreground)]';
 
 /** Static schematic poster: painted instantly, replaced by the live canvas in view. */
-function TwinPoster() {
+function ReplayPoster() {
   return (
     <svg
       className="landing-poster"
       viewBox="0 0 240 160"
       role="img"
-      aria-label="Static schematic preview of the twin, simulated"
+      aria-label="Static schematic preview of the replay figure, simulated"
       preserveAspectRatio="xMidYMid slice"
     >
       <ellipse cx="120" cy="140" rx="64" ry="7" fill="var(--chart-paper)" />
@@ -207,7 +207,7 @@ function TwinPoster() {
 }
 
 /** Keeps the 3D chunk out of first paint: the canvas mounts only once in view. */
-function LazyTwin() {
+function LazyReplay() {
   const ref = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
@@ -233,17 +233,17 @@ function LazyTwin() {
   }, []);
 
   return (
-    <div ref={ref} className="landing-twin-frame relative">
+    <div ref={ref} className="landing-replay-frame relative">
       {live ? (
         <Suspense fallback={null}>
-          <TwinAvatar angle={84} variant="primary" onReady={onReady} />
+          <ReplayAvatar angle={84} variant="primary" onReady={onReady} />
         </Suspense>
       ) : null}
       {/* The poster stays until the 3D view has rendered (or fallen back), so
           the box never goes blank. Once live, the avatar carries the label. */}
       {ready ? null : (
         <div className="absolute inset-0" aria-hidden={live || undefined}>
-          <TwinPoster />
+          <ReplayPoster />
         </div>
       )}
     </div>
@@ -474,11 +474,11 @@ export function LandingPage() {
                 <RangeCard />
                 <WygCard
                   icon={Box}
-                  title="Recovery Twin"
+                  title="Movement Replay"
                   meta="Measured movement replay"
                   note="A schematic replay of the recorded angle, set beside an earlier session. Interactive when WebGL is available, with a labelled 2D fallback."
                 >
-                  <LazyTwin />
+                  <LazyReplay />
                   <ComparisonStrip />
                 </WygCard>
               </div>

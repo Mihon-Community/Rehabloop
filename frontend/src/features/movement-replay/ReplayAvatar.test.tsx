@@ -11,7 +11,7 @@ vi.mock('@/app/themeStore', () => ({
    a fresh copy after stubbing canvas support. */
 async function importAvatar() {
   vi.resetModules();
-  const module = await import('./TwinAvatar');
+  const module = await import('./ReplayAvatar');
   return module.default;
 }
 
@@ -19,12 +19,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('TwinAvatar — WebGL fallback', () => {
+describe('ReplayAvatar — WebGL fallback', () => {
   it('shows the labelled 2D schematic and no canvas when WebGL is unavailable', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    const TwinAvatar = await importAvatar();
+    const ReplayAvatar = await importAvatar();
 
-    render(<TwinAvatar angle={100} variant="primary" />);
+    render(<ReplayAvatar angle={100} variant="primary" />);
 
     expect(screen.getByText(/schematic 2D fallback — measured plane only/)).toBeInTheDocument();
     expect(document.querySelector('canvas')).toBeNull();
@@ -32,9 +32,9 @@ describe('TwinAvatar — WebGL fallback', () => {
 
   it('still announces the measured angle estimate in the accessible label', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    const TwinAvatar = await importAvatar();
+    const ReplayAvatar = await importAvatar();
 
-    render(<TwinAvatar angle={100} variant="primary" context="this session" />);
+    render(<ReplayAvatar angle={100} variant="primary" context="this session" />);
 
     expect(
       screen.getByRole('img', {
@@ -45,10 +45,10 @@ describe('TwinAvatar — WebGL fallback', () => {
 
   it('fires onReady so callers do not wait on a canvas that will never mount', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    const TwinAvatar = await importAvatar();
+    const ReplayAvatar = await importAvatar();
     const onReady = vi.fn();
 
-    render(<TwinAvatar angle={100} variant="primary" onReady={onReady} />);
+    render(<ReplayAvatar angle={100} variant="primary" onReady={onReady} />);
 
     expect(onReady).toHaveBeenCalled();
   });

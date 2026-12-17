@@ -201,11 +201,11 @@ export function isFixtureModel(modelVersion: string | undefined): boolean {
 }
 
 /**
- * Build the twin replay trace from the metrics the backend stored at
+ * Build the replay trace from the metrics the backend stored at
  * completion (`metrics.angle_trace`, additive and PROPOSED in
  * docs/api_contract.md). Malformed entries are dropped, never invented;
  * sessions completed before traces were stored simply yield [].
- * Engine states map onto the twin's three-state sample shape:
+ * Engine states map onto the replay's three-state sample shape:
  * TARGET_HOLD reads as EXTENDING (it is the far end of the movement),
  * anything else unusable reads as REST with its recorded usability.
  */

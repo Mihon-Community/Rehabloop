@@ -20,7 +20,7 @@ const tabs: Tab[] = [
   { to: '/', label: 'Overview', icon: Home, end: true },
   { to: '/home', label: 'My plan', icon: Activity },
   { to: '/setup', label: 'Capture', icon: Video },
-  { to: '/twin', label: 'Twin', icon: Box },
+  { to: '/replay', label: 'Replay', icon: Box },
 ];
 
 /**

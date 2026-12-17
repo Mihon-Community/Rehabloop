@@ -12,7 +12,7 @@ import { latestResultPath, useSessionLinks } from '../sessions/sessionLinks';
 import { ClipboardCheck, ClipboardList, Gauge, ShieldAlert } from '@/components/icon';
 import { Badge, Button, Card } from '@/components/base';
 
-const TwinAvatar = lazy(() => import('../recovery-twin/TwinAvatar'));
+const ReplayAvatar = lazy(() => import('../movement-replay/ReplayAvatar'));
 
 /** Screen 3 — protocol detail with the clinician gate and confirm-understanding step. */
 export function ProtocolDetailScreen() {
@@ -140,7 +140,7 @@ export function ProtocolDetailScreen() {
               </dl>
 
               {targetMax !== undefined ? (
-                <div className="twin-preview mt-4">
+                <div className="replay-preview mt-4">
                   <Suspense
                     fallback={
                       <p className="meta" role="status">
@@ -148,7 +148,7 @@ export function ProtocolDetailScreen() {
                       </p>
                     }
                   >
-                    <TwinAvatar angle={targetMax} variant="primary" kind="target" />
+                    <ReplayAvatar angle={targetMax} variant="primary" kind="target" />
                   </Suspense>
                   <div>
                     <p className="meta" style={{ marginTop: 0 }}>

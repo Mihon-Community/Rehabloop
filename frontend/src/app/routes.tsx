@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType } from 'react';
-import { Route, Routes, matchPath } from 'react-router-dom';
+import { Navigate, Route, Routes, matchPath } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RequireSession } from './RequireSession';
 import { SessionWatcher } from './SessionWatcher';
@@ -21,7 +21,7 @@ export const routeLoaders = {
   '/clinician': () => import('../features/protocols/ClinicianDashboardScreen'),
   '/follow-up': () => import('../features/follow-up/FollowUpScreen'),
   '/follow-up/:patientId': () => import('../features/follow-up/FollowUpScreen'),
-  '/twin': () => import('../features/recovery-twin/RecoveryTwinScreen'),
+  '/replay': () => import('../features/movement-replay/MovementReplayScreen'),
   '/settings': () => import('../features/settings/SettingsScreen'),
   '/notifications': () => import('../features/notifications/NotificationsScreen'),
   '/demo': () => import('../features/sessions/AuthScreen'),
@@ -80,7 +80,7 @@ const LatestSessionResult = lazyNamed(
 const SessionResultScreen = lazyNamed(routeLoaders['/sessions/:id/result'], 'SessionResultScreen');
 const ClinicianDashboardScreen = lazyNamed(routeLoaders['/clinician'], 'ClinicianDashboardScreen');
 const FollowUpScreen = lazyNamed(routeLoaders['/follow-up'], 'FollowUpScreen');
-const RecoveryTwinScreen = lazyNamed(routeLoaders['/twin'], 'RecoveryTwinScreen');
+const MovementReplayScreen = lazyNamed(routeLoaders['/replay'], 'MovementReplayScreen');
 const SettingsScreen = lazyNamed(routeLoaders['/settings'], 'SettingsScreen');
 const NotificationsScreen = lazyNamed(routeLoaders['/notifications'], 'NotificationsScreen');
 const PatientOnly = lazyNamed(routeLoaders['/patient-only'], 'PatientOnly');
@@ -146,7 +146,10 @@ export function AppRoutes() {
             <Route path="/clinician" element={page(ClinicianDashboardScreen)} />
             <Route path="/follow-up" element={page(FollowUpScreen)} />
             <Route path="/follow-up/:patientId" element={page(FollowUpScreen)} />
-            <Route path="/twin" element={page(RecoveryTwinScreen)} />
+            <Route path="/replay" element={page(MovementReplayScreen)} />
+            {/* Legacy path: the feature was renamed from Recovery Twin on
+                2026-12-17; old bookmarks and links keep working. */}
+            <Route path="/twin" element={<Navigate to="/replay" replace />} />
             <Route path="/notifications" element={page(NotificationsScreen)} />
             <Route path="/settings" element={page(SettingsScreen)} />
           </Route>

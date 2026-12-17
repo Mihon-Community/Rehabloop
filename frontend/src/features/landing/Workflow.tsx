@@ -57,8 +57,8 @@ const STEPS: WorkflowStep[] = [
     icon: ChartNoAxesCombined,
   },
   {
-    id: 'twin',
-    title: 'Recovery Twin replay and comparison',
+    id: 'replay',
+    title: 'Movement Replay replay and comparison',
     text: 'A schematic replay of the recorded angle, scrubbed frame by frame, set beside an earlier session at the same moments.',
     icon: Box,
   },
@@ -191,7 +191,7 @@ function Visual({ id }: { id: string }): ReactNode {
           ))}
         </svg>
       );
-    case 'twin':
+    case 'replay':
       return (
         <svg {...common}>
           <path

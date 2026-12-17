@@ -335,7 +335,7 @@ export interface AngleSample {
 
 export type SessionEvent = MeasurementEvent | QualityWarningEvent | VoiceCueEvent;
 
-/** GET /sessions/{id} plus the recorded angle trace used by the Recovery Twin. */
+/** GET /sessions/{id} plus the recorded angle trace used by the Movement Replay. */
 export interface SessionDetail extends SessionSummary {
   angle_trace: AngleSample[];
   events: SessionEvent[];

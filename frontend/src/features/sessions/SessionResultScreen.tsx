@@ -30,7 +30,7 @@ import {
 } from '@/components/icon';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card } from '@/components/base';
 
-const TwinAvatar = lazy(() => import('../recovery-twin/TwinAvatar'));
+const ReplayAvatar = lazy(() => import('../movement-replay/ReplayAvatar'));
 
 type SummaryState =
   | { phase: 'loading' }
@@ -427,7 +427,7 @@ export function SessionResultScreen() {
                 </p>
               </div>
             </div>
-            <div className="twin-preview">
+            <div className="replay-preview">
               <Suspense
                 fallback={
                   <p className="meta" role="status">
@@ -440,7 +440,7 @@ export function SessionResultScreen() {
                     A schematic preview is unavailable because no valid angle was recorded.
                   </p>
                 ) : (
-                  <TwinAvatar angle={peakAngle} variant="primary" />
+                  <ReplayAvatar angle={peakAngle} variant="primary" />
                 )}
               </Suspense>
               {peakAngle != null ? (
@@ -713,7 +713,7 @@ export function SessionResultScreen() {
           <Link to="/follow-up">View follow-up record</Link>
         </Button>
         <Button variant="ghost" size="lg" asChild>
-          <Link to="/twin">View Recovery Twin</Link>
+          <Link to="/replay">View Movement Replay</Link>
         </Button>
       </div>
     </div>

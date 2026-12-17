@@ -176,7 +176,7 @@ export function KneeArc({
         {label === null ? null : (
           /* Presentational: the same value is printed as text beside the view. */
           <Html center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <span className="twin-arc-label" aria-hidden="true">
+            <span className="replay-arc-label" aria-hidden="true">
               {Math.round(label)}°
             </span>
           </Html>

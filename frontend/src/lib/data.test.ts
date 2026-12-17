@@ -91,7 +91,7 @@ describe('loadSession fallback', () => {
 });
 
 describe('toAngleTrace', () => {
-  it('maps stored backend samples and engine states onto the twin shape', () => {
+  it('maps stored backend samples and engine states onto the replay shape', () => {
     const trace = toAngleTrace({
       angle_trace: [
         { timestamp_ms: 0, angle_deg: 72.5, rep_count: 0, state: 'REST', usable: true },

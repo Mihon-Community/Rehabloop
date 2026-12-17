@@ -44,7 +44,7 @@ export const navGroups: { name: string; items: NavItem[] }[] = [
     items: [
       { to: DEMO_PROTOCOL_PATH, label: 'Protocol', icon: ClipboardList },
       { to: '/follow-up', label: 'Follow-up record', icon: CalendarClock },
-      { to: '/twin', label: 'Recovery Twin', icon: Box },
+      { to: '/replay', label: 'Movement Replay', icon: Box },
     ],
   },
   {

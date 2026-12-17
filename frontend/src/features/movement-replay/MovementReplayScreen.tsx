@@ -29,11 +29,11 @@ import {
   Play,
   RotateCcw,
 } from '@/components/icon';
-import '@/styles/twin.css';
+import '@/styles/movement-replay.css';
 import { Alert, AlertDescription, AlertTitle, Badge, Button } from '@/components/base';
 
 const EMPTY_TRACE: AngleSample[] = [];
-const TwinAvatar = lazy(() => import('./TwinAvatar'));
+const ReplayAvatar = lazy(() => import('./ReplayAvatar'));
 
 /**
  * How far apart two frames may be and still count as the same moment when
@@ -71,24 +71,24 @@ function formatSeconds(ms: number): string {
    placeholder; it keeps the canvas box's footprint while the chunk arrives. */
 function ViewerLoading() {
   return (
-    <div className="twin-skeleton" role="status">
+    <div className="replay-skeleton" role="status">
       Loading 3D view…
     </div>
   );
 }
 
 /** Screen 8 — measured-angle replay with a visible gap for unusable frames. */
-export function RecoveryTwinScreen() {
+export function MovementReplayScreen() {
   const links = useSessionLinks();
-  const twinSessionId = latestResultSessionId(links);
+  const replaySessionId = latestResultSessionId(links);
   const resolving = links.mode === 'checking';
-  const noSession = !resolving && !twinSessionId;
+  const noSession = !resolving && !replaySessionId;
   const { status, data, source, error, reload } = useAsync<SessionDetail | undefined>(
     async (): Promise<DataResult<SessionDetail | undefined>> =>
-      twinSessionId
-        ? loadSession(twinSessionId)
+      replaySessionId
+        ? loadSession(replaySessionId)
         : { data: undefined, source: links.mode === 'live' ? 'live' : 'simulated' },
-    [twinSessionId, links.mode],
+    [replaySessionId, links.mode],
   );
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -103,9 +103,9 @@ export function RecoveryTwinScreen() {
   /* useId's colons are legal in id/for attributes but break querySelector, so
      the project strips them (same as TrendChart). */
   const rawId = useId().replace(/:/g, '');
-  const replayTitleId = `twin-replay-${rawId}`;
-  const timelineId = `twin-timeline-${rawId}`;
-  const timelineNoteId = `twin-timeline-note-${rawId}`;
+  const replayTitleId = `replay-${rawId}`;
+  const timelineId = `replay-timeline-${rawId}`;
+  const timelineNoteId = `replay-timeline-note-${rawId}`;
 
   // A shared empty array, not a fresh `[]`, so memos and the replay loop's
   // effect are not rebuilt on every render while there is no trace.
@@ -218,7 +218,7 @@ export function RecoveryTwinScreen() {
     <div className="screen-stack">
       <PageHeader
         eyebrow="Screen 8"
-        title="Recovery Twin"
+        title="Movement Replay"
         description="Replay a recorded session frame by frame. A comparison is available only for labelled demo traces until the API provides an earlier session trace."
         icon={<Box className="size-5" aria-hidden="true" />}
         badge={<SimulatedBadge source={source ?? 'simulated'} />}
@@ -257,7 +257,7 @@ export function RecoveryTwinScreen() {
           {error}
         </StateMessage>
       ) : null}
-      {status === 'ready' && !resolving && twinSessionId && trace.length === 0 ? (
+      {status === 'ready' && !resolving && replaySessionId && trace.length === 0 ? (
         <StateMessage kind="empty" title="No angle trace is available for this session">
           The API session summary does not include a frame-level trace yet. No motion is invented.
           {source === 'simulated' ? ' This is a labelled simulated record.' : null}
@@ -323,12 +323,12 @@ export function RecoveryTwinScreen() {
                 grid would sit in half the card with an empty column beside it.
                 The grid keeps minmax(0, 1fr) tracks, so neither canvas's wide
                 intrinsic size can widen the page. */}
-                <div className={showComparison ? 'twin-grid motion-stagger' : undefined}>
+                <div className={showComparison ? 'replay-grid motion-stagger' : undefined}>
                   <div className="min-w-0">
                     <h3 className="m-0">This session</h3>
                     <p className="meta">Measured frames from the recording you are reviewing.</p>
                     <Suspense fallback={<ViewerLoading />}>
-                      <TwinAvatar
+                      <ReplayAvatar
                         angle={angle}
                         variant="primary"
                         context="this session"
@@ -340,7 +340,7 @@ export function RecoveryTwinScreen() {
                     </Suspense>
                     {/* The readings sit here, as text, outside the canvas: the view
                     is never the only place a number appears. */}
-                    <dl className="vitals-strip twin-vitals mt-3">
+                    <dl className="vitals-strip replay-vitals mt-3">
                       <div className="min-w-0">
                         <dt className="vitals-label">Projected angle</dt>
                         <dd className="vitals-value">{formatAngle(angle)}</dd>
@@ -350,7 +350,7 @@ export function RecoveryTwinScreen() {
                         <dd className="vitals-value">{sample?.rep_count ?? 0}</dd>
                       </div>
                     </dl>
-                    <p className="twin-direction" aria-live="off">
+                    <p className="replay-direction" aria-live="off">
                       <ArrowRight
                         className={
                           direction === 'extending'
@@ -387,7 +387,7 @@ export function RecoveryTwinScreen() {
                         so the two frames shown are the same moment of the movement.
                       </p>
                       <Suspense fallback={<ViewerLoading />}>
-                        <TwinAvatar
+                        <ReplayAvatar
                           angle={compareAngle}
                           variant="compare"
                           context="earlier session"
@@ -395,7 +395,7 @@ export function RecoveryTwinScreen() {
                           liveAngleRef={compareLiveRef}
                         />
                       </Suspense>
-                      <dl className="vitals-strip twin-vitals mt-3">
+                      <dl className="vitals-strip replay-vitals mt-3">
                         <div className="min-w-0">
                           <dt className="vitals-label">Projected angle</dt>
                           <dd className="vitals-value">{formatAngle(compareAngle)}</dd>
@@ -452,7 +452,7 @@ export function RecoveryTwinScreen() {
                 {/* Playback transport: play/pause, single-frame stepping, return to
                 the first recorded frame, and the comparison toggle. */}
                 <div
-                  className="button-row twin-transport"
+                  className="button-row replay-transport"
                   role="group"
                   aria-label="Replay controls"
                 >
@@ -502,7 +502,7 @@ export function RecoveryTwinScreen() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="min-h-11 twin-compare-toggle"
+                    className="min-h-11 replay-compare-toggle"
                     onClick={() => setCompare((v) => !v)}
                     disabled={!canCompare}
                     title={
@@ -518,7 +518,7 @@ export function RecoveryTwinScreen() {
                 {/* Speed and smoothing change only how fast and how fluidly the
                 recorded frames are played; they add no data. */}
                 <div
-                  className="twin-transport flex flex-wrap items-center gap-3"
+                  className="replay-transport flex flex-wrap items-center gap-3"
                   role="group"
                   aria-label="Replay speed and smoothing"
                 >
@@ -560,7 +560,7 @@ export function RecoveryTwinScreen() {
                 {/* Explicit label/value pairing: the <label> names the slider, the
                 <output> restates the position for sighted users, and
                 aria-valuetext gives a keyboard user the same reading. */}
-                <div className="twin-timeline grid gap-2">
+                <div className="replay-timeline grid gap-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <label htmlFor={timelineId} className="text-sm font-semibold">
                       Timeline — recorded frames
@@ -613,7 +613,7 @@ export function RecoveryTwinScreen() {
                 {flagTips.length > 0 ? (
                   <>
                     <h3 className="m-0 mt-2">For this session</h3>
-                    <ul className="twin-tips">
+                    <ul className="replay-tips">
                       {flagTips.map((tip) => (
                         <li key={tip.id}>{tip.text}</li>
                       ))}
@@ -621,7 +621,7 @@ export function RecoveryTwinScreen() {
                   </>
                 ) : null}
                 <h3 className="m-0 mt-2">Every time</h3>
-                <ul className="twin-tips">
+                <ul className="replay-tips">
                   {GENERAL_CAPTURE_TIPS.map((tip) => (
                     <li key={tip.id}>{tip.text}</li>
                   ))}
@@ -635,9 +635,9 @@ export function RecoveryTwinScreen() {
           </>
         ) : (
           <StateMessage kind="empty" title="3D view is available for knee extension only">
-            This session measured an {measuredJoint ?? 'other'} joint, so the knee
-            recovery twin is not shown. The measured angles and the session result are still
-            available above; no knee rig is drawn for a non-knee session.
+            This session measured an {measuredJoint ?? 'other'} joint, so the knee movement replay
+            is not shown. The measured angles and the session result are still available above; no
+            knee rig is drawn for a non-knee session.
           </StateMessage>
         )
       ) : null}

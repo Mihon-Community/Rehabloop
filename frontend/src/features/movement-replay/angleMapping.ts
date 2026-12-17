@@ -1,7 +1,7 @@
 import type { AngleSample } from '@/types';
 
 /**
- * Pure geometry, frame-selection and comparison logic for the Recovery Twin.
+ * Pure geometry, frame-selection and comparison logic for the Movement Replay.
  *
  * It lives outside the R3F component so it can be tested without a WebGL
  * context — the angle-to-pose mapping was previously an inline expression

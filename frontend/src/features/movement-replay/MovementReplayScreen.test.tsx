@@ -8,7 +8,7 @@ import type { AngleSample, SessionDetail } from '../../types';
    them fast and free of a canvas. The angle it is handed IS asserted — that is
    the contract between the readout and the pose. */
 const avatarAngles: (number | null)[] = [];
-vi.mock('./TwinAvatar', () => ({
+vi.mock('./ReplayAvatar', () => ({
   default: ({ angle, context }: { angle: number | null; context?: string }) => {
     avatarAngles.push(angle);
     return <div data-testid={`avatar-${context ?? 'primary'}`} data-angle={String(angle)} />;
@@ -17,7 +17,7 @@ vi.mock('./TwinAvatar', () => ({
 
 vi.mock('../../lib/data', () => ({ loadSession: vi.fn() }));
 import { loadSession } from '../../lib/data';
-import { RecoveryTwinScreen } from './RecoveryTwinScreen';
+import { MovementReplayScreen } from './MovementReplayScreen';
 import { demoCompareTrace } from '../../lib/mocks/fixtures';
 import { SessionLinksContext } from '../sessions/sessionLinks';
 
@@ -68,7 +68,7 @@ async function renderScreen(trace: AngleSample[], exerciseType?: string) {
   } as never);
   render(
     <MemoryRouter>
-      <RecoveryTwinScreen />
+      <MovementReplayScreen />
     </MemoryRouter>,
   );
   await waitFor(() => {
@@ -81,7 +81,7 @@ async function renderScreen(trace: AngleSample[], exerciseType?: string) {
 
 const timeline = () => screen.getByLabelText(/timeline/i);
 
-describe('Recovery Twin — non-knee sessions', () => {
+describe('Movement Replay — non-knee sessions', () => {
   it('shows the non-knee state instead of a knee rig', async () => {
     await renderScreen([sample({ timestamp_ms: 0, angle_deg: 112.5 })], 'elbow_flexion');
     expect(
@@ -98,7 +98,7 @@ describe('Recovery Twin — non-knee sessions', () => {
     } as never);
     render(
       <MemoryRouter>
-        <RecoveryTwinScreen />
+        <MovementReplayScreen />
       </MemoryRouter>,
     );
     expect(
@@ -108,7 +108,7 @@ describe('Recovery Twin — non-knee sessions', () => {
   });
 });
 
-describe('Recovery Twin — frame selection', () => {
+describe('Movement Replay — frame selection', () => {
   it('shows the measured angle of the selected frame', async () => {
     await renderScreen([
       sample({ timestamp_ms: 0, angle_deg: 72 }),
@@ -138,7 +138,7 @@ describe('Recovery Twin — frame selection', () => {
   });
 });
 
-describe('Recovery Twin — missing frames', () => {
+describe('Movement Replay — missing frames', () => {
   it('labels an unmeasured frame instead of printing a number', async () => {
     await renderScreen([
       sample({ timestamp_ms: 0, angle_deg: 100 }),
@@ -170,7 +170,7 @@ describe('Recovery Twin — missing frames', () => {
   });
 });
 
-describe('Recovery Twin — earlier-session comparison', () => {
+describe('Movement Replay — earlier-session comparison', () => {
   const openCompare = () =>
     fireEvent.click(screen.getByRole('button', { name: /compare with earlier session/i }));
 
@@ -233,14 +233,14 @@ describe('Recovery Twin — earlier-session comparison', () => {
   });
 });
 
-describe('Recovery Twin — session states', () => {
+describe('Movement Replay — session states', () => {
   it('shows the empty state for a signed-in account with no completed session', async () => {
     avatarAngles.length = 0;
     vi.mocked(loadSession).mockResolvedValue({ data: undefined, source: 'live' } as never);
     render(
       <MemoryRouter>
         <SessionLinksContext.Provider value={{ mode: 'live', refresh: () => undefined }}>
-          <RecoveryTwinScreen />
+          <MovementReplayScreen />
         </SessionLinksContext.Provider>
       </MemoryRouter>,
     );
@@ -256,7 +256,7 @@ describe('Recovery Twin — session states', () => {
     } as never);
     render(
       <MemoryRouter>
-        <RecoveryTwinScreen />
+        <MovementReplayScreen />
       </MemoryRouter>,
     );
     expect(
@@ -270,7 +270,7 @@ describe('Recovery Twin — session states', () => {
     vi.mocked(loadSession).mockRejectedValue(new Error('network down'));
     render(
       <MemoryRouter>
-        <RecoveryTwinScreen />
+        <MovementReplayScreen />
       </MemoryRouter>,
     );
     expect(await screen.findByText('Could not load session')).toBeInTheDocument();

@@ -19,7 +19,7 @@ vi.mock('../../lib/data', async (importOriginal) => ({
 
 // The WebGL/canvas avatar is presentation-only and jsdom does not implement
 // its rendering context. Keep these record-screen tests focused on the data UI.
-vi.mock('../recovery-twin/TwinAvatar', () => ({ default: () => null }));
+vi.mock('../movement-replay/ReplayAvatar', () => ({ default: () => null }));
 
 import {
   loadRepEvents,

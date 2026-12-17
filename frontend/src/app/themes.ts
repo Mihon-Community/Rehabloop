@@ -68,7 +68,7 @@ export function pageTitle(pathname: string): string {
     '/home': 'Patient home',
     '/setup': 'Camera setup',
     '/clinician': 'Clinician',
-    '/twin': 'Recovery Twin',
+    '/replay': 'Movement Replay',
     '/notifications': 'Notifications',
   };
   return titles[pathname] ?? 'Overview';
