@@ -28,7 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
-import { api, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
+import { api, fetchCueAudioBytes, fetchCueAudioObjectUrl, sessionStreamUrl } from '../../lib/api';
+import { VoiceCuePlayer } from '../../lib/voicePlayback';
 import {
   frameSequenceStorageKey,
   frameTimestampStorageKey,
@@ -204,73 +205,90 @@ export function LiveSessionScreen() {
     audio_url: string | null;
   } | null>(null);
   const [voiceMuted, setVoiceMuted] = useState(false);
-  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceQueueRef = useRef<string[]>([]);
-  const voiceBusyRef = useRef(false);
-  const voiceStopRef = useRef<(() => void) | null>(null);
+  // Fallback playback (cue not preloaded): one <audio> element at a time,
+  // fetched with the bearer token and played from a blob URL.
+  const voiceFallbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceFallbackFinishRef = useRef<(() => void) | null>(null);
+  const voicePlayerRef = useRef<VoiceCuePlayer | null>(null);
 
-  const stopVoiceCueAudio = useCallback(() => {
-    const audio = voiceAudioRef.current;
-    voiceStopRef.current?.();
-    voiceAudioRef.current = null;
-    voiceStopRef.current = null;
-    audio?.pause();
+  const fallbackPlayCue = useCallback(async (audioUrl: string): Promise<void> => {
+    const objectUrl = await fetchCueAudioObjectUrl(audioUrl).catch(() => null);
+    if (!objectUrl) return;
+    await new Promise<void>((resolve) => {
+      const audio = new Audio(objectUrl);
+      voiceFallbackAudioRef.current = audio;
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        voiceFallbackFinishRef.current = null;
+        voiceFallbackAudioRef.current = null;
+        if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl);
+        resolve();
+      };
+      voiceFallbackFinishRef.current = finish;
+      audio.onended = finish;
+      audio.onerror = finish;
+      // Autoplay can be blocked before a user gesture; advancing on
+      // rejection avoids a stalled queue (the caption still shows).
+      void audio.play().catch(() => finish());
+    });
   }, []);
 
-  const drainVoiceCueQueue = useCallback(() => {
-    if (voiceMuted || voiceBusyRef.current) return;
-    // The backend requires the bearer token, so the cue URL is fetched as a
-    // normal request and played from a blob URL; <audio> cannot send it.
-    const pump = (): void => {
-      if (voiceMuted || voiceBusyRef.current) return;
-      const next = voiceQueueRef.current.shift();
-      if (!next) return;
-      voiceBusyRef.current = true;
-      const playFetchedAudio = (objectUrl: string | null) => {
-        if (!objectUrl) {
-          // Missing, unauthorized or non-MP3: captions remain authoritative,
-          // and the queue advances instead of stalling.
-          voiceBusyRef.current = false;
-          pump();
-          return;
-        }
-        const audio = new Audio(objectUrl);
-        voiceAudioRef.current = audio;
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          voiceStopRef.current = null;
-          voiceAudioRef.current = null;
-          if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl);
-          voiceBusyRef.current = false;
-          pump();
-        };
-        voiceStopRef.current = finish;
-        audio.onended = finish;
-        audio.onerror = finish;
-        // Autoplay can be blocked before a user gesture; the caption is the
-        // fallback. Advancing on rejection avoids a silent, stuck queue.
-        void audio.play().catch(() => finish());
-      };
-      void fetchCueAudioObjectUrl(next).then(playFetchedAudio, () => playFetchedAudio(null));
-    };
-    pump();
-  }, [voiceMuted]);
+  const fallbackStopCue = useCallback(() => {
+    voiceFallbackFinishRef.current?.();
+    voiceFallbackAudioRef.current?.pause();
+    voiceFallbackAudioRef.current = null;
+  }, []);
+
+  const getVoicePlayer = useCallback(() => {
+    if (!voicePlayerRef.current) {
+      voicePlayerRef.current = new VoiceCuePlayer({
+        fetchBytes: (cueId) =>
+          sessionId ? fetchCueAudioBytes(sessionId, cueId) : Promise.resolve(null),
+        createContext: () => new AudioContext(),
+        sessionElapsedMs: () => Math.max(0, Date.now() - sessionStartAtRef.current),
+        fallbackPlay: fallbackPlayCue,
+        fallbackStop: fallbackStopCue,
+        log: (entry) => {
+          const w = window as unknown as { __voicePlaybackLog?: unknown[] };
+          w.__voicePlaybackLog = [...(w.__voicePlaybackLog ?? []), entry].slice(-200);
+        },
+      });
+    }
+    return voicePlayerRef.current;
+  }, [fallbackPlayCue, fallbackStopCue, sessionId]);
+
+  // Preload + decode this exercise's cue set (plus rep cues) once, so a cue
+  // plays from memory instead of paying a network fetch when it arrives.
+  // Measured before: median 442 ms fetch per cue on localhost.
+  useEffect(() => {
+    if (!sessionId) return;
+    const repIds = Array.from({ length: 12 }, (_, i) => `rep_${i + 1}`);
+    void getVoicePlayer().preload([...(exercise?.cue_ids ?? []), ...repIds]);
+  }, [exercise, getVoicePlayer, sessionId]);
+
+  useEffect(() => {
+    getVoicePlayer().setMuted(voiceMuted);
+  }, [getVoicePlayer, voiceMuted]);
+
+  const stopVoiceCueAudio = useCallback(() => {
+    voicePlayerRef.current?.stopAll();
+  }, []);
 
   const handleVoiceCue = useCallback(
     (cue: VoiceCueEvent) => {
       setVoiceCue({ cue_id: cue.cue_id, text: cue.text, audio_url: cue.audio_url });
       if (voiceMuted) return;
-      if (!cue.audio_url) return;
-      if (cue.cue_id.startsWith('rep_')) {
-        voiceQueueRef.current = [];
-        stopVoiceCueAudio();
-      }
-      voiceQueueRef.current.push(cue.audio_url);
-      drainVoiceCueQueue();
+      // The player drops stale cues (>700 ms old on the session clock),
+      // pre-empts on rep cues, and keeps at most one pending cue.
+      getVoicePlayer().play({
+        cue_id: cue.cue_id,
+        timestamp_ms: cue.timestamp_ms,
+        audio_url: cue.audio_url,
+      });
     },
-    [voiceMuted, stopVoiceCueAudio, drainVoiceCueQueue],
+    [getVoicePlayer, voiceMuted],
   );
 
   // Recover the last frame timestamp after a remount so the first frame on a

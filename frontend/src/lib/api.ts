@@ -121,7 +121,7 @@ async function send(path: string, init?: RequestInit, token?: string | null): Pr
  * object URL. The backend requires that header, so a bare <audio> element
  * (which cannot send it) would receive the HTML error page instead.
  */
-export async function fetchCueAudioObjectUrl(audioUrl: string): Promise<string | null> {
+async function fetchCueAudioBlob(audioUrl: string): Promise<Blob | null> {
   const token = await currentToken();
   if (!token) return null;
   const url = new URL(audioUrl, BASE_URL).toString();
@@ -132,8 +132,26 @@ export async function fetchCueAudioObjectUrl(audioUrl: string): Promise<string |
   if (!response.ok) return null;
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.startsWith('audio/')) return null;
-  const blob = await response.blob();
-  return URL.createObjectURL(blob);
+  return response.blob();
+}
+
+export async function fetchCueAudioObjectUrl(audioUrl: string): Promise<string | null> {
+  const blob = await fetchCueAudioBlob(audioUrl);
+  return blob ? URL.createObjectURL(blob) : null;
+}
+
+/**
+ * Fetch one whitelisted cue's MP3 bytes for preloading at session start.
+ * The URL shape matches the audio_url the backend puts on voice_cue
+ * events (/api/v1/sessions/{id}/voice/{cue_id}); the route validates the
+ * cue id against its fixed whitelist and 404s unknown ids.
+ */
+export async function fetchCueAudioBytes(
+  sessionId: string,
+  cueId: string,
+): Promise<ArrayBuffer | null> {
+  const blob = await fetchCueAudioBlob(`/api/v1/sessions/${sessionId}/voice/${cueId}`);
+  return blob ? blob.arrayBuffer() : null;
 }
 
 export const api = {
