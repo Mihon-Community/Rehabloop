@@ -43,16 +43,15 @@ Must-have entries:
 |---|---|---|---|---|
 | knee_extension | knee | hip–knee–ankle | side | opens (existing) |
 | elbow_flexion | elbow | shoulder–elbow–wrist | side | closes |
-| shoulder_abduction | shoulder | hip–shoulder–elbow | front | closes |
-| shoulder_flexion | shoulder | hip–shoulder–elbow | side | closes |
+| shoulder_abduction | shoulder | hip–shoulder–elbow | front | opens |
+| shoulder_flexion | shoulder | hip–shoulder–elbow | side | opens |
 
-Both shoulder rows are `closes` with this triplet: at the shoulder, the hip
-vector points down and the elbow vector starts down when the arm hangs, so the
-interior angle is near 180°; abduction/flexion moves the elbow out or forward
-and the angle falls. The overnight brief's table said `opens`; geometry with
-this specified triplet says `closes`, so the catalog uses `closes` and the
-direction-aware validation/mirroring. This is a correction of the exercise
-direction, not an invented clinical threshold.
+Both shoulder rows are `opens` with this triplet: at the shoulder, the hip
+vector points down and the elbow vector starts down when the arm hangs at the
+side, so the interior angle is small (near 0°, arm at the side); abduction/
+flexion moves the elbow out or forward and the angle opens toward horizontal.
+The catalog uses `opens` and the direction-aware validation with no mirroring
+for shoulders.
 
 The stretch entries, only after the must-haves are gated and committed:
 

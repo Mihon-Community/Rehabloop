@@ -71,8 +71,8 @@ values (
   '00000000-0000-0000-0000-000000000002',
   'Shoulder abduction — demonstration protocol', 1,
   '{"exercise_type":"shoulder_abduction","side":"right","target_reps":8,
-    "target_min_deg":95,"target_max_deg":115,
-    "rest_min_deg":150,"rest_max_deg":175,"hold_ms":400}'::jsonb,
+    "target_min_deg":84,"target_max_deg":108,
+    "rest_min_deg":0,"rest_max_deg":25,"hold_ms":400}'::jsonb,
   now(), true
 ) on conflict (id) do update set parameters = excluded.parameters;
 
@@ -84,8 +84,8 @@ values (
   '00000000-0000-0000-0000-000000000002',
   'Shoulder flexion — demonstration protocol', 1,
   '{"exercise_type":"shoulder_flexion","side":"left","target_reps":8,
-    "target_min_deg":95,"target_max_deg":115,
-    "rest_min_deg":150,"rest_max_deg":175,"hold_ms":400}'::jsonb,
+    "target_min_deg":84,"target_max_deg":108,
+    "rest_min_deg":0,"rest_max_deg":25,"hold_ms":400}'::jsonb,
   now(), true
 ) on conflict (id) do update set parameters = excluded.parameters;
 

@@ -8,12 +8,12 @@
     "smoothing_alpha": 0.4
   },
   "expected_completed_reps": 8,
-  "note": "Eight complete closing cycles at a steady sample interval.",
+  "note": "Eight complete opening cycles at a steady sample interval.",
   "frames": [
     {
       "sequence": 1,
       "timestamp_ms": 0,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -53,26 +53,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -111,7 +111,7 @@
     {
       "sequence": 2,
       "timestamp_ms": 200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -151,26 +151,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -209,7 +209,7 @@
     {
       "sequence": 3,
       "timestamp_ms": 400,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -249,26 +249,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -307,7 +307,7 @@
     {
       "sequence": 4,
       "timestamp_ms": 600,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -347,26 +347,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -405,7 +405,7 @@
     {
       "sequence": 5,
       "timestamp_ms": 800,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -445,26 +445,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -503,7 +503,7 @@
     {
       "sequence": 6,
       "timestamp_ms": 1000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -543,26 +543,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -601,7 +601,7 @@
     {
       "sequence": 7,
       "timestamp_ms": 1200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -641,26 +641,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -699,7 +699,7 @@
     {
       "sequence": 8,
       "timestamp_ms": 1400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -739,26 +739,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -797,7 +797,7 @@
     {
       "sequence": 9,
       "timestamp_ms": 1600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -837,26 +837,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -895,7 +895,7 @@
     {
       "sequence": 10,
       "timestamp_ms": 1800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -935,26 +935,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -993,7 +993,7 @@
     {
       "sequence": 11,
       "timestamp_ms": 2000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1033,26 +1033,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1091,7 +1091,7 @@
     {
       "sequence": 12,
       "timestamp_ms": 2200,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1131,26 +1131,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1189,7 +1189,7 @@
     {
       "sequence": 13,
       "timestamp_ms": 2400,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1229,26 +1229,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1287,7 +1287,7 @@
     {
       "sequence": 14,
       "timestamp_ms": 2600,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1327,26 +1327,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1385,7 +1385,7 @@
     {
       "sequence": 15,
       "timestamp_ms": 2800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1425,26 +1425,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1483,7 +1483,7 @@
     {
       "sequence": 16,
       "timestamp_ms": 3000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1523,26 +1523,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1581,7 +1581,7 @@
     {
       "sequence": 17,
       "timestamp_ms": 3200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1621,26 +1621,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1679,7 +1679,7 @@
     {
       "sequence": 18,
       "timestamp_ms": 3400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1719,26 +1719,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1777,7 +1777,7 @@
     {
       "sequence": 19,
       "timestamp_ms": 3600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1817,26 +1817,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1875,7 +1875,7 @@
     {
       "sequence": 20,
       "timestamp_ms": 3800,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -1915,26 +1915,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -1973,7 +1973,7 @@
     {
       "sequence": 21,
       "timestamp_ms": 4000,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2013,26 +2013,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2071,7 +2071,7 @@
     {
       "sequence": 22,
       "timestamp_ms": 4200,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2111,26 +2111,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2169,7 +2169,7 @@
     {
       "sequence": 23,
       "timestamp_ms": 4400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2209,26 +2209,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2267,7 +2267,7 @@
     {
       "sequence": 24,
       "timestamp_ms": 4600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2307,26 +2307,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2365,7 +2365,7 @@
     {
       "sequence": 25,
       "timestamp_ms": 4800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2405,26 +2405,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2463,7 +2463,7 @@
     {
       "sequence": 26,
       "timestamp_ms": 5000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2503,26 +2503,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2561,7 +2561,7 @@
     {
       "sequence": 27,
       "timestamp_ms": 5200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2601,26 +2601,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2659,7 +2659,7 @@
     {
       "sequence": 28,
       "timestamp_ms": 5400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2699,26 +2699,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2757,7 +2757,7 @@
     {
       "sequence": 29,
       "timestamp_ms": 5600,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2797,26 +2797,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2855,7 +2855,7 @@
     {
       "sequence": 30,
       "timestamp_ms": 5800,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2895,26 +2895,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -2953,7 +2953,7 @@
     {
       "sequence": 31,
       "timestamp_ms": 6000,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -2993,26 +2993,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3051,7 +3051,7 @@
     {
       "sequence": 32,
       "timestamp_ms": 6200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3091,26 +3091,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3149,7 +3149,7 @@
     {
       "sequence": 33,
       "timestamp_ms": 6400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3189,26 +3189,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3247,7 +3247,7 @@
     {
       "sequence": 34,
       "timestamp_ms": 6600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3287,26 +3287,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3345,7 +3345,7 @@
     {
       "sequence": 35,
       "timestamp_ms": 6800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3385,26 +3385,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3443,7 +3443,7 @@
     {
       "sequence": 36,
       "timestamp_ms": 7000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3483,26 +3483,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3541,7 +3541,7 @@
     {
       "sequence": 37,
       "timestamp_ms": 7200,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3581,26 +3581,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3639,7 +3639,7 @@
     {
       "sequence": 38,
       "timestamp_ms": 7400,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3679,26 +3679,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3737,7 +3737,7 @@
     {
       "sequence": 39,
       "timestamp_ms": 7600,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3777,26 +3777,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3835,7 +3835,7 @@
     {
       "sequence": 40,
       "timestamp_ms": 7800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3875,26 +3875,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -3933,7 +3933,7 @@
     {
       "sequence": 41,
       "timestamp_ms": 8000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -3973,26 +3973,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4031,7 +4031,7 @@
     {
       "sequence": 42,
       "timestamp_ms": 8200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4071,26 +4071,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4129,7 +4129,7 @@
     {
       "sequence": 43,
       "timestamp_ms": 8400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4169,26 +4169,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4227,7 +4227,7 @@
     {
       "sequence": 44,
       "timestamp_ms": 8600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4267,26 +4267,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4325,7 +4325,7 @@
     {
       "sequence": 45,
       "timestamp_ms": 8800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4365,26 +4365,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4423,7 +4423,7 @@
     {
       "sequence": 46,
       "timestamp_ms": 9000,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4463,26 +4463,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4521,7 +4521,7 @@
     {
       "sequence": 47,
       "timestamp_ms": 9200,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4561,26 +4561,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4619,7 +4619,7 @@
     {
       "sequence": 48,
       "timestamp_ms": 9400,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4659,26 +4659,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4717,7 +4717,7 @@
     {
       "sequence": 49,
       "timestamp_ms": 9600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4757,26 +4757,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4815,7 +4815,7 @@
     {
       "sequence": 50,
       "timestamp_ms": 9800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4855,26 +4855,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -4913,7 +4913,7 @@
     {
       "sequence": 51,
       "timestamp_ms": 10000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -4953,26 +4953,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5011,7 +5011,7 @@
     {
       "sequence": 52,
       "timestamp_ms": 10200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5051,26 +5051,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5109,7 +5109,7 @@
     {
       "sequence": 53,
       "timestamp_ms": 10400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5149,26 +5149,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5207,7 +5207,7 @@
     {
       "sequence": 54,
       "timestamp_ms": 10600,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5247,26 +5247,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5305,7 +5305,7 @@
     {
       "sequence": 55,
       "timestamp_ms": 10800,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5345,26 +5345,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5403,7 +5403,7 @@
     {
       "sequence": 56,
       "timestamp_ms": 11000,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5443,26 +5443,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5501,7 +5501,7 @@
     {
       "sequence": 57,
       "timestamp_ms": 11200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5541,26 +5541,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5599,7 +5599,7 @@
     {
       "sequence": 58,
       "timestamp_ms": 11400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5639,26 +5639,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5697,7 +5697,7 @@
     {
       "sequence": 59,
       "timestamp_ms": 11600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5737,26 +5737,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5795,7 +5795,7 @@
     {
       "sequence": 60,
       "timestamp_ms": 11800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5835,26 +5835,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5893,7 +5893,7 @@
     {
       "sequence": 61,
       "timestamp_ms": 12000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -5933,26 +5933,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -5991,7 +5991,7 @@
     {
       "sequence": 62,
       "timestamp_ms": 12200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6031,26 +6031,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6089,7 +6089,7 @@
     {
       "sequence": 63,
       "timestamp_ms": 12400,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6129,26 +6129,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6187,7 +6187,7 @@
     {
       "sequence": 64,
       "timestamp_ms": 12600,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6227,26 +6227,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6285,7 +6285,7 @@
     {
       "sequence": 65,
       "timestamp_ms": 12800,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6325,26 +6325,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6383,7 +6383,7 @@
     {
       "sequence": 66,
       "timestamp_ms": 13000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6423,26 +6423,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6481,7 +6481,7 @@
     {
       "sequence": 67,
       "timestamp_ms": 13200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6521,26 +6521,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6579,7 +6579,7 @@
     {
       "sequence": 68,
       "timestamp_ms": 13400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6619,26 +6619,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6677,7 +6677,7 @@
     {
       "sequence": 69,
       "timestamp_ms": 13600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6717,26 +6717,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6775,7 +6775,7 @@
     {
       "sequence": 70,
       "timestamp_ms": 13800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6815,26 +6815,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6873,7 +6873,7 @@
     {
       "sequence": 71,
       "timestamp_ms": 14000,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -6913,26 +6913,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -6971,7 +6971,7 @@
     {
       "sequence": 72,
       "timestamp_ms": 14200,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7011,26 +7011,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7069,7 +7069,7 @@
     {
       "sequence": 73,
       "timestamp_ms": 14400,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7109,26 +7109,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7167,7 +7167,7 @@
     {
       "sequence": 74,
       "timestamp_ms": 14600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7207,26 +7207,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7265,7 +7265,7 @@
     {
       "sequence": 75,
       "timestamp_ms": 14800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7305,26 +7305,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7363,7 +7363,7 @@
     {
       "sequence": 76,
       "timestamp_ms": 15000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7403,26 +7403,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7461,7 +7461,7 @@
     {
       "sequence": 77,
       "timestamp_ms": 15200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7501,26 +7501,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7559,7 +7559,7 @@
     {
       "sequence": 78,
       "timestamp_ms": 15400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7599,26 +7599,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7657,7 +7657,7 @@
     {
       "sequence": 79,
       "timestamp_ms": 15600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7697,26 +7697,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7755,7 +7755,7 @@
     {
       "sequence": 80,
       "timestamp_ms": 15800,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7795,26 +7795,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7853,7 +7853,7 @@
     {
       "sequence": 81,
       "timestamp_ms": 16000,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7893,26 +7893,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -7951,7 +7951,7 @@
     {
       "sequence": 82,
       "timestamp_ms": 16200,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -7991,26 +7991,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8049,7 +8049,7 @@
     {
       "sequence": 83,
       "timestamp_ms": 16400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8089,26 +8089,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8147,7 +8147,7 @@
     {
       "sequence": 84,
       "timestamp_ms": 16600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8187,26 +8187,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8245,7 +8245,7 @@
     {
       "sequence": 85,
       "timestamp_ms": 16800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8285,26 +8285,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8343,7 +8343,7 @@
     {
       "sequence": 86,
       "timestamp_ms": 17000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8383,26 +8383,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8441,7 +8441,7 @@
     {
       "sequence": 87,
       "timestamp_ms": 17200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8481,26 +8481,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8539,7 +8539,7 @@
     {
       "sequence": 88,
       "timestamp_ms": 17400,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8579,26 +8579,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8637,7 +8637,7 @@
     {
       "sequence": 89,
       "timestamp_ms": 17600,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8677,26 +8677,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8735,7 +8735,7 @@
     {
       "sequence": 90,
       "timestamp_ms": 17800,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8775,26 +8775,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8833,7 +8833,7 @@
     {
       "sequence": 91,
       "timestamp_ms": 18000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8873,26 +8873,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -8931,7 +8931,7 @@
     {
       "sequence": 92,
       "timestamp_ms": 18200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -8971,26 +8971,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9029,7 +9029,7 @@
     {
       "sequence": 93,
       "timestamp_ms": 18400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9069,26 +9069,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9127,7 +9127,7 @@
     {
       "sequence": 94,
       "timestamp_ms": 18600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9167,26 +9167,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9225,7 +9225,7 @@
     {
       "sequence": 95,
       "timestamp_ms": 18800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9265,26 +9265,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9323,7 +9323,7 @@
     {
       "sequence": 96,
       "timestamp_ms": 19000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9363,26 +9363,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9421,7 +9421,7 @@
     {
       "sequence": 97,
       "timestamp_ms": 19200,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9461,26 +9461,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9519,7 +9519,7 @@
     {
       "sequence": 98,
       "timestamp_ms": 19400,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9559,26 +9559,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9617,7 +9617,7 @@
     {
       "sequence": 99,
       "timestamp_ms": 19600,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9657,26 +9657,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9715,7 +9715,7 @@
     {
       "sequence": 100,
       "timestamp_ms": 19800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9755,26 +9755,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9813,7 +9813,7 @@
     {
       "sequence": 101,
       "timestamp_ms": 20000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9853,26 +9853,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -9911,7 +9911,7 @@
     {
       "sequence": 102,
       "timestamp_ms": 20200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -9951,26 +9951,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10009,7 +10009,7 @@
     {
       "sequence": 103,
       "timestamp_ms": 20400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10049,26 +10049,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10107,7 +10107,7 @@
     {
       "sequence": 104,
       "timestamp_ms": 20600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10147,26 +10147,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10205,7 +10205,7 @@
     {
       "sequence": 105,
       "timestamp_ms": 20800,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10245,26 +10245,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10303,7 +10303,7 @@
     {
       "sequence": 106,
       "timestamp_ms": 21000,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10343,26 +10343,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10401,7 +10401,7 @@
     {
       "sequence": 107,
       "timestamp_ms": 21200,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10441,26 +10441,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10499,7 +10499,7 @@
     {
       "sequence": 108,
       "timestamp_ms": 21400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10539,26 +10539,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10597,7 +10597,7 @@
     {
       "sequence": 109,
       "timestamp_ms": 21600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10637,26 +10637,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10695,7 +10695,7 @@
     {
       "sequence": 110,
       "timestamp_ms": 21800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10735,26 +10735,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10793,7 +10793,7 @@
     {
       "sequence": 111,
       "timestamp_ms": 22000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10833,26 +10833,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10891,7 +10891,7 @@
     {
       "sequence": 112,
       "timestamp_ms": 22200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -10931,26 +10931,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -10989,7 +10989,7 @@
     {
       "sequence": 113,
       "timestamp_ms": 22400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11029,26 +11029,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11087,7 +11087,7 @@
     {
       "sequence": 114,
       "timestamp_ms": 22600,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11127,26 +11127,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11185,7 +11185,7 @@
     {
       "sequence": 115,
       "timestamp_ms": 22800,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11225,26 +11225,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11283,7 +11283,7 @@
     {
       "sequence": 116,
       "timestamp_ms": 23000,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11323,26 +11323,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11381,7 +11381,7 @@
     {
       "sequence": 117,
       "timestamp_ms": 23200,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11421,26 +11421,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11479,7 +11479,7 @@
     {
       "sequence": 118,
       "timestamp_ms": 23400,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11519,26 +11519,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11577,7 +11577,7 @@
     {
       "sequence": 119,
       "timestamp_ms": 23600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11617,26 +11617,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11675,7 +11675,7 @@
     {
       "sequence": 120,
       "timestamp_ms": 23800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11715,26 +11715,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11773,7 +11773,7 @@
     {
       "sequence": 121,
       "timestamp_ms": 24000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11813,26 +11813,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11871,7 +11871,7 @@
     {
       "sequence": 122,
       "timestamp_ms": 24200,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -11911,26 +11911,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -11969,7 +11969,7 @@
     {
       "sequence": 123,
       "timestamp_ms": 24400,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12009,26 +12009,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12067,7 +12067,7 @@
     {
       "sequence": 124,
       "timestamp_ms": 24600,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12107,26 +12107,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12165,7 +12165,7 @@
     {
       "sequence": 125,
       "timestamp_ms": 24800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12205,26 +12205,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12263,7 +12263,7 @@
     {
       "sequence": 126,
       "timestamp_ms": 25000,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12303,26 +12303,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12361,7 +12361,7 @@
     {
       "sequence": 127,
       "timestamp_ms": 25200,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12401,26 +12401,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12459,7 +12459,7 @@
     {
       "sequence": 128,
       "timestamp_ms": 25400,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12499,26 +12499,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12557,7 +12557,7 @@
     {
       "sequence": 129,
       "timestamp_ms": 25600,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 96.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12597,26 +12597,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.840916,
+          "y": 0.271679,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.010736,
+          "y": 0.263868,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12655,7 +12655,7 @@
     {
       "sequence": 130,
       "timestamp_ms": 25800,
-      "expected_projected_angle_deg": 110.0,
+      "expected_projected_angle_deg": 92.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12695,26 +12695,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.374844,
-          "y": 0.392666,
+          "x": 0.841056,
+          "y": 0.284319,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 1.011008,
+          "y": 0.288373,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12753,7 +12753,7 @@
     {
       "sequence": 131,
       "timestamp_ms": 26000,
-      "expected_projected_angle_deg": 120.0,
+      "expected_projected_angle_deg": 78.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12793,26 +12793,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.370096,
-          "y": 0.361603,
+          "x": 0.834633,
+          "y": 0.327992,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.998556,
+          "y": 0.373041,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12851,7 +12851,7 @@
     {
       "sequence": 132,
       "timestamp_ms": 26200,
-      "expected_projected_angle_deg": 150.0,
+      "expected_projected_angle_deg": 58.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12891,26 +12891,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.388397,
-          "y": 0.270096,
+          "x": 0.807687,
+          "y": 0.384826,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.946316,
+          "y": 0.483223,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -12949,7 +12949,7 @@
     {
       "sequence": 133,
       "timestamp_ms": 26400,
-      "expected_projected_angle_deg": 165.0,
+      "expected_projected_angle_deg": 36.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -12989,26 +12989,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.414585,
-          "y": 0.230993,
+          "x": 0.757665,
+          "y": 0.432517,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.84934,
+          "y": 0.57568,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -13047,7 +13047,7 @@
     {
       "sequence": 134,
       "timestamp_ms": 26600,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -13087,26 +13087,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -13145,7 +13145,7 @@
     {
       "sequence": 135,
       "timestamp_ms": 26800,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -13185,26 +13185,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
+          "x": 0.712706,
+          "y": 0.62713,
+          "confidence": 0.92,
           "valid": true
         },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },
@@ -13243,7 +13243,7 @@
     {
       "sequence": 136,
       "timestamp_ms": 27000,
-      "expected_projected_angle_deg": 180.0,
+      "expected_projected_angle_deg": 12.0,
       "person_count": 1,
       "landmarks": {
         "left_shoulder": {
@@ -13283,124 +13283,26 @@
           "valid": true
         },
         "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
+          "x": 0.66,
+          "y": 0.28,
           "confidence": 0.93,
           "valid": true
         },
         "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.687187,
+          "y": 0.459056,
           "confidence": 0.92,
           "valid": true
         },
         "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "right_knee": {
-          "x": 0.55,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "right_ankle": {
-          "x": 0.3,
-          "y": 0.8,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "selected_hip": {
-          "x": 0.25,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "selected_knee": {
-          "x": 0.45,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "selected_ankle": {
-          "x": 0.7,
-          "y": 0.8,
-          "confidence": 0.94,
-          "valid": true
-        }
-      }
-    },
-    {
-      "sequence": 137,
-      "timestamp_ms": 27200,
-      "expected_projected_angle_deg": 180.0,
-      "person_count": 1,
-      "landmarks": {
-        "left_shoulder": {
-          "x": 0.35,
-          "y": 0.3,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "left_elbow": {
-          "x": 0.55,
-          "y": 0.48,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "left_wrist": {
-          "x": 0.72,
-          "y": 0.62,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "left_hip": {
-          "x": 0.25,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "left_knee": {
-          "x": 0.45,
-          "y": 0.65,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "left_ankle": {
-          "x": 0.7,
-          "y": 0.8,
-          "confidence": 0.94,
-          "valid": true
-        },
-        "right_shoulder": {
-          "x": 0.55,
-          "y": 0.35,
-          "confidence": 0.93,
-          "valid": true
-        },
-        "right_elbow": {
-          "x": 0.45,
-          "y": 0.2,
+          "x": 0.712706,
+          "y": 0.62713,
           "confidence": 0.92,
           "valid": true
         },
-        "right_wrist": {
-          "x": 0.28,
-          "y": 0.62,
-          "confidence": 0.94,
-          "valid": true
-        },
         "right_hip": {
-          "x": 0.75,
-          "y": 0.65,
+          "x": 0.64,
+          "y": 0.62,
           "confidence": 0.94,
           "valid": true
         },

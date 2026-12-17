@@ -124,7 +124,7 @@ _EXERCISES: dict[ExerciseId, Exercise] = {
             "right": ("right_hip", "right_shoulder", "right_elbow"),
         },
         camera_view="front",
-        direction="closes",
+        direction="opens",
         visibility="arm",
         form_cues={
             "EXTENDING": "raise_arm",
@@ -154,7 +154,7 @@ _EXERCISES: dict[ExerciseId, Exercise] = {
             "right": ("right_hip", "right_shoulder", "right_elbow"),
         },
         camera_view="side",
-        direction="closes",
+        direction="opens",
         visibility="arm",
         form_cues={
             "EXTENDING": "raise_arm",

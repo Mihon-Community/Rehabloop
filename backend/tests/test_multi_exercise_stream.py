@@ -27,7 +27,8 @@ MUST_HAVE = (
     "shoulder_abduction",
     "shoulder_flexion",
 )
-CLOSING = {"elbow_flexion", "shoulder_abduction", "shoulder_flexion"}
+CLOSING = {"elbow_flexion"}
+SHOULDER = {"shoulder_abduction", "shoulder_flexion"}
 
 
 def _settings(**overrides: object) -> Settings:
@@ -50,7 +51,14 @@ def _parameters(exercise: str, side: str = "left") -> dict[str, object]:
         "side": side,
         "target_reps": 8,
     }
-    if exercise in CLOSING:
+    if exercise in SHOULDER:
+        parameters.update(
+            rest_min_deg=0,
+            rest_max_deg=25,
+            target_min_deg=84,
+            target_max_deg=108,
+        )
+    elif exercise in CLOSING:
         parameters.update(
             rest_min_deg=150,
             rest_max_deg=175,
@@ -172,6 +180,8 @@ def test_catalog_has_four_enabled_exercises_and_excludes_stretches() -> None:
         assert items["shoulder_flexion"]["camera_view"] == "side"
         assert items["elbow_flexion"]["direction"] == "closes"
         assert items["knee_extension"]["direction"] == "opens"
+        assert items["shoulder_abduction"]["direction"] == "opens"
+        assert items["shoulder_flexion"]["direction"] == "opens"
         assert all(item["enabled"] is True for item in items.values())
         assert "mini_squat" not in items
         assert "seated_hip_flexion" not in items
@@ -266,10 +276,34 @@ def test_direction_aware_band_validation() -> None:
         )
         assert response.status_code == 422
 
+        # Shoulder (opens) with target below rest is invalid.
+        bad_shoulder = _parameters("shoulder_abduction")
+        bad_shoulder.update(target_min_deg=0, target_max_deg=10)
+        response = client.post(
+            "/api/v1/protocols",
+            headers=CLINICIAN,
+            json={
+                "patient_id": DEV_PATIENT_ID,
+                "protocol_name": "Bad shoulder opening",
+                "parameters": bad_shoulder,
+            },
+        )
+        assert response.status_code == 422
+
 
 def _engine_for(exercise: str, side: Literal["left", "right"] = "left") -> MovementEngine:
     data = require_exercise(exercise)
-    if exercise in CLOSING:
+    if exercise in SHOULDER:
+        config = RepConfig(
+            rest_min_deg=0,
+            rest_max_deg=25,
+            target_min_deg=84,
+            target_max_deg=108,
+            dwell_ms=200,
+            hold_ms=400,
+            min_rep_duration_ms=250,
+        )
+    elif exercise in CLOSING:
         config = RepConfig(
             rest_min_deg=180 - 175,
             rest_max_deg=180 - 150,

@@ -48,6 +48,36 @@ CLOSING_CYCLE = (
     180.0,
     180.0,
 )
+# Shoulder raises open the hip-shoulder-elbow angle: the arm hangs at the
+# side at rest (~12, elbow below the shoulder) and rises to about horizontal
+# at the peak (~96). Plateaus at rest and peak let the smoothing=0.4 engine
+# settle; consecutive cycles meet at rest.
+OPEN_CYCLE = (
+    12.0,
+    12.0,
+    36.0,
+    58.0,
+    78.0,
+    92.0,
+    96.0,
+    96.0,
+    96.0,
+    96.0,
+    92.0,
+    78.0,
+    58.0,
+    36.0,
+    12.0,
+    12.0,
+    12.0,
+)
+# The sign picks which side of the hip->shoulder axis the elbow is placed on,
+# so the arm hangs below the shoulder at rest and lifts out to shoulder
+# height at the peak for each side's own anatomical side of the torso.
+ROTATION_SIGN: dict[str, dict[str, int]] = {
+    "shoulder_abduction": {"left": 1, "right": -1},
+    "shoulder_flexion": {"left": 1, "right": -1},
+}
 
 
 def landmarks_for_angle(angle_deg: float, jitter: random.Random | None = None) -> dict[str, Any]:
@@ -141,37 +171,37 @@ TRIANGLE_BASE: dict[
     "shoulder_abduction": {
         "left": (
             "left_hip",
-            (0.25, 0.65),
+            (0.36, 0.62),
             "left_shoulder",
-            (0.45, 0.35),
+            (0.34, 0.28),
             "left_elbow",
-            (0.60, 0.45),
+            (0.16, 0.30),
         ),
         "right": (
             "right_hip",
-            (0.75, 0.65),
+            (0.64, 0.62),
             "right_shoulder",
-            (0.55, 0.35),
+            (0.66, 0.28),
             "right_elbow",
-            (0.40, 0.45),
+            (0.84, 0.30),
         ),
     },
     "shoulder_flexion": {
         "left": (
             "left_hip",
-            (0.25, 0.65),
+            (0.46, 0.64),
             "left_shoulder",
-            (0.45, 0.35),
+            (0.44, 0.28),
             "left_elbow",
-            (0.60, 0.45),
+            (0.26, 0.30),
         ),
         "right": (
             "right_hip",
-            (0.75, 0.65),
+            (0.54, 0.64),
             "right_shoulder",
-            (0.55, 0.35),
+            (0.56, 0.28),
             "right_elbow",
-            (0.40, 0.45),
+            (0.74, 0.30),
         ),
     },
 }
@@ -201,10 +231,13 @@ def _place_triplet(exercise_id: str, side: str, angle_deg: float) -> dict[str, d
     a_name, a_xy, b_name, b_xy, c_name, c_xy = TRIANGLE_BASE[exercise_id][side]
     # Put c on the circle centred at b at the requested interior angle from
     # b->a. This is deterministic for every target and avoids sign flips when
-    # the triangle is folded back through 180 degrees.
+    # the triangle is folded back through 180 degrees. Shoulders choose the
+    # branch via ROTATION_SIGN so the elbow sits below the shoulder at rest
+    # and out at shoulder height at the peak for that side's anatomy.
     theta_a = math.atan2(a_xy[1] - b_xy[1], a_xy[0] - b_xy[0])
     radius_c = math.hypot(c_xy[0] - b_xy[0], c_xy[1] - b_xy[1])
-    theta_c = theta_a + math.radians(angle_deg)
+    sign = ROTATION_SIGN.get(exercise_id, {}).get(side, 1)
+    theta_c = theta_a + sign * math.radians(angle_deg)
     c_xy_new = (
         b_xy[0] + radius_c * math.cos(theta_c),
         b_xy[1] + radius_c * math.sin(theta_c),
@@ -232,6 +265,21 @@ def landmarks_for_exercise(
     landmarks = {name: _point(x, y, 0.94, jitter) for name, (x, y) in BASE_POSE.items()}
     for name, point in _place_triplet(exercise_id, side, angle_deg).items():
         landmarks[name] = point
+    if exercise_id in ROTATION_SIGN:
+        # Keep the forearm attached to the moved elbow so the full skeleton
+        # stays coherent for overlays and vision replay.
+        shoulder = landmarks[f"{side}_shoulder"]
+        elbow = landmarks[f"{side}_elbow"]
+        dx, dy = elbow["x"] - shoulder["x"], elbow["y"] - shoulder["y"]
+        length = math.hypot(dx, dy)
+        if length:
+            ux, uy = dx / length, dy / length
+            landmarks[f"{side}_wrist"] = _point(
+                elbow["x"] + ux * 0.17,
+                elbow["y"] + uy * 0.17,
+                0.92,
+                jitter,
+            )
     # Keep the legacy knee keys present for clients that still request them.
     landmarks["selected_hip"] = landmarks["left_hip"]
     landmarks["selected_knee"] = landmarks["left_knee"]
@@ -365,9 +413,29 @@ def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
     fixture is labelled with the multi-landmark mapping version and always
     carries ``simulated: true``.
     """
-    clean_angles = [180.0] + list(CLOSING_CYCLE) * 8
-    dropout_angles = [180.0, 150.0, 120.0, 180.0, 180.0, 180.0, 180.0, 180.0] + list(CLOSING_CYCLE)
-    partial_angles = [180.0, 120.0, 100.0, 180.0]
+    if exercise_id in ROTATION_SIGN:
+        clean_angles = list(OPEN_CYCLE) * 8
+        dropout_angles = [
+            12.0,
+            36.0,
+            58.0,
+            96.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+        ] + list(OPEN_CYCLE)
+        partial_angles = [12.0, 96.0, 12.0]
+        low_angles = [12.0] + list(OPEN_CYCLE)
+        clean_note = "Eight complete opening cycles at a steady sample interval."
+    else:
+        clean_angles = [180.0] + list(CLOSING_CYCLE) * 8
+        dropout_angles = [180.0, 150.0, 120.0, 180.0, 180.0, 180.0, 180.0, 180.0] + list(
+            CLOSING_CYCLE
+        )
+        partial_angles = [180.0, 120.0, 100.0, 180.0]
+        low_angles = [180.0] + list(CLOSING_CYCLE)
+        clean_note = "Eight complete closing cycles at a steady sample interval."
     result: dict[str, dict[str, Any]] = {}
     for side in ("left", "right"):
         suffix = "" if side == "left" else f"_{side}"
@@ -378,7 +446,7 @@ def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
         dropout[3]["landmarks"][joint]["confidence"] = 0.2
         for index in range(4, len(dropout)):
             dropout[index]["timestamp_ms"] = 2000 + (index - 4) * 200
-        low = build_exercise_frames(exercise_id, [180.0] + list(CLOSING_CYCLE), side=side)
+        low = build_exercise_frames(exercise_id, low_angles, side=side)
         for frame in low:
             frame["landmarks"][joint]["confidence"] = 0.3
         partial = build_exercise_frames(exercise_id, partial_angles, side=side)
@@ -386,7 +454,7 @@ def exercise_fixtures(exercise_id: str) -> dict[str, dict[str, Any]]:
             f"synthetic-{exercise_id}-clean-8-reps",
             clean,
             8,
-            "Eight complete closing cycles at a steady sample interval.",
+            clean_note,
             mapping_version=MULTI_MAPPING,
             exercise_type=exercise_id,
             side=side,
