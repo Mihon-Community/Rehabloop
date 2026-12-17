@@ -141,6 +141,25 @@ leave-one-participant-out CV over all 674 clips / 9 participants
 - Person-crop re-extraction experiment deferred with recorded reasoning
   (see `CROSS_VALIDATION.md`); raw videos retained.
 
+## Phase 1 (taxonomy mapping): DONE 2026-12-17 — retraining blocked on data
+
+Full analysis: `ml/experiments/TAXONOMY_MAPPING.md`; measured probe:
+`ml/src/training/taxonomy_probe.py` (joint-angle percentiles per class on
+confidence-gated frames).
+
+- Only E01 Abduction (+E02 lowering phase) maps onto the catalogue, as the
+  shoulder-abduction pattern family (measured right hip-shoulder-elbow
+  sweep 17°→147°). E08 Both Leg Flexion shares the knee triplet but is a
+  different movement in the opposite direction — rejected as a
+  knee_extension stand-in, deliberately.
+- elbow_flexion, shoulder_flexion and knee_extension have no MobiPhysio
+  coverage. Retraining onto the product taxonomy is blocked on licensed
+  data, not modelling: WLU (MIT, closest match) needs Kaggle credentials
+  that don't exist here; the Mendeley upper-limb dataset (listed CC BY)
+  is the next candidate pending on-page licence verification.
+- MobiPhysio can still support shadow deployment over its own 9-class
+  taxonomy (Phase 2) while the data decision is open.
+
 ## The one blocked decision — history (resolved 2026-11-26 23:59, commit c4a22a9)
 
 The mission brief's core objective — exercise recognition, repetition-phase
